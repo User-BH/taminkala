@@ -25,6 +25,15 @@ if ($Root -match '[^\x00-\x7F]') { Fail "Move this folder to a path with English
 if (-not (Test-Path $PyW))    { Fail "python\pythonw.exe not found. Extract the whole zip file first." }
 if (-not (Test-Path $Server)) { Fail "server.py not found. Extract the whole zip file first." }
 
+# Remove only the obsolete application code; retain data and logs.
+$legacyPayroll = Join-Path $Root 'bime\payroll'
+if ((Test-Path (Join-Path $Root 'bime\reconciliation\index.html')) -and (Test-Path -LiteralPath $legacyPayroll)) {
+  $legacy = Get-Item -LiteralPath $legacyPayroll
+  if ($legacy.Attributes -band [IO.FileAttributes]::ReparsePoint) { Fail "Legacy payroll path is a reparse point; remove it manually." }
+  Say "Removing retired Payroll application files"
+  Remove-Item -LiteralPath $legacyPayroll -Recurse -Force
+}
+
 # 2) files from a downloaded zip are blocked by Windows until unblocked
 Say "Unblocking files"
 Get-ChildItem -Path $Root -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
@@ -116,6 +125,7 @@ function Check([string]$name, [string]$url) {
 $a = Check 'Website'          "http://localhost:$site/"
 $b = Check 'Cheque inquiry'   "http://localhost:$($cfg.pichak_port)/api/health"
 $c = Check 'Insurance system' "http://localhost:$($cfg.bime_port)/"
+$d = Check 'Bank reconciliation' "http://localhost:$($cfg.bime_port)/reconciliation/"
 
 Write-Host ""
 $ips = Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } | Select-Object -ExpandProperty IPAddress
@@ -126,5 +136,5 @@ foreach ($ip in $ips) {
   Write-Host "  Insurance system: http://${ip}:$($cfg.bime_port)/" -ForegroundColor White
 }
 Write-Host ""
-if ($a -and $b -and $c) { Ok "Done." } else { Warn "Installed, but some parts did not answer. Run status.bat or send logs\server.log for support." }
+if ($a -and $b -and $c -and $d) { Ok "Done." } else { Warn "Installed, but some parts did not answer. Run status.bat or send logs\server.log for support." }
 Start-Process "http://localhost:$site/"

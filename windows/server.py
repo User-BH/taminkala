@@ -257,7 +257,7 @@ def pichak_app(cfg, log, stats):
 
 
 # ---------------------------------------------------------------- dispatch
-INTERNAL_SYSTEMS = {"/": "bime", "/index.html": "bime", "/ras-chek/": "ras-chek", "/tohfe/": "tohfe", "/inventory/": "inventory", "/payroll/": "payroll"}
+INTERNAL_SYSTEMS = {"/": "bime", "/index.html": "bime", "/ras-chek/": "ras-chek", "/tohfe/": "tohfe", "/inventory/": "inventory", "/reconciliation/": "reconciliation"}
 
 
 def build(cfg, log):
@@ -291,6 +291,9 @@ def build(cfg, log):
             log.warning("bime blocked for %s (host %s)", environ.get("REMOTE_ADDR"), environ.get("HTTP_HOST"))
             return _internal_only(start_response)
         path = environ.get("PATH_INFO", "/")
+        # Retired application: refuse even if an older installation left files behind.
+        if path.lower().rstrip("/") == "/payroll" or path.lower().startswith("/payroll/"):
+            return _page(start_response, "404 Not Found", "404.html", b"404 Not Found")
         if path == "/stats/api.json":   # داشبورد آمار (فقط شبکه‌ی داخلی)
             qs = parse_qs(environ.get("QUERY_STRING", ""))
             try:
