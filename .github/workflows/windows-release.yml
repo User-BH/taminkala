@@ -29,6 +29,8 @@ jobs:
         with:
           path: .cache/windows
           key: windows-${{ hashFiles('windows/build.sh') }}
+      - name: Test reconciliation engine
+        run: node tools/test-reconciliation.cjs
       - name: Build and publish
         run: |
           git config user.name github-actions

@@ -7,4 +7,7 @@ assert(run([p],[b],[]).issues.some(x=>x.type.includes("بدون ثبت")));
 assert(run([p],[b],[{...a,date:"1405/01/02"}]).issues.some(x=>x.type.includes("اختلاف تاریخ")));
 assert.equal(run([p,{...p,row:2}],[b],[a]).summary.settled,0);
 assert(run([p],[{...b,amount:51}],[a]).issues.some(x=>x.type.includes("تجمیعی نامنطبق")));
+assert(run([p],[b],[{...a,ref:"345678",amount:51}]).issues.some(x=>x.type.includes("اختلاف مبلغ")));
+assert.equal(run([p],[b],[{...a,ref:"9999",amount:50}]).issues.filter(x=>x.type.includes("احتمالی")).length,1);
+assert.equal(run([p],[b],[{...a,ref:"5678",amount:50},{...a,row:2,ref:"5678",amount:50}]).issues.filter(x=>x.type.includes("بدون تراکنش")).length,2);
 console.log("reconciliation tests passed");

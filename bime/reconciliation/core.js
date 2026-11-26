@@ -64,13 +64,15 @@ else {let d=non.filter(x=>!bu.has(x)&&x.date===y.date&&x.amount<0);if(d.length&&
 }
 let candidates=a.filter(x=>!au.has(x)&&acctClass(x)==="receipt"&&x.amount>0);
 function link(x,y,mode){pa.add(x);au.add(y);let flags=[];if(x.date!==y.date)flags.push("اختلاف تاریخ");if(!suffix(x.ref,y.ref))flags.push("اختلاف شماره قبض");if(x.amount!==y.amount)flags.push("اختلاف مبلغ");if(mode==="amount")flags.push("تطبیق احتمالی بر اساس مبلغ");if(flags.length)issue(flags.join(" / "),x.amount!==y.amount?"error":"warning",[x],[],[y]);else match("پوز و کارآمد",[x],[],[y]);}
-function pairs(rule,mode){let changed=true;while(changed){changed=false;for(let x of p.filter(x=>!pa.has(x)&&!blocked.has(x))){let ys=candidates.filter(y=>!au.has(y)&&rule(x,y));if(ys.length!==1)continue;let y=ys[0];let xs=p.filter(z=>!pa.has(z)&&!blocked.has(z)&&rule(z,y));if(xs.length===1){link(x,y,mode);changed=true;}}}}
+function pairs(rule,mode){let changed=true;while(changed){changed=false;for(let x of p.filter(x=>!pa.has(x)&&!blocked.has(x))){if(pa.has(x))continue;let ys=candidates.filter(y=>!au.has(y)&&rule(x,y));if(ys.length!==1)continue;let y=ys[0];let xs=p.filter(z=>!pa.has(z)&&!blocked.has(z)&&rule(z,y));if(xs.length===1){link(x,y,mode);changed=true;}}}}
 pairs((x,y)=>x.amount===y.amount&&suffix(x.ref,y.ref)&&x.date===y.date,"ref");
 pairs((x,y)=>x.amount===y.amount&&suffix(x.ref,y.ref),"ref");
 // Non-POS receipts (e.g. cheque entered as receipt), before amount-only POS matching.
 for(let x of non.filter(x=>!bu.has(x)&&x.amount>0)){let c=candidates.filter(y=>!au.has(y)&&y.date===x.date&&y.amount===x.amount);if(c.length===1&&!p.some(z=>!pa.has(z)&&z.amount===x.amount)){bu.add(x);au.add(c[0]);issue("ثبت دریافت بانکی با نوع متفاوت","warning",[],[x],c,"مبلغ و تاریخ برابر؛ نوع ثبت نیازمند تأیید است.");}}
 pairs((x,y)=>x.amount===y.amount&&x.date===y.date,"amount");
 pairs((x,y)=>x.amount===y.amount,"amount");
+// A longer unique receipt suffix with same date is evidence of a possible amount discrepancy, not an exact match.
+pairs((x,y)=>y.ref.length>=6&&suffix(x.ref,y.ref)&&x.date===y.date,"ref");
 for(let x of p.filter(x=>!pa.has(x)&&!blocked.has(x)))issue("پوز بدون ثبت متناظر کارآمد","error",[x]);
 for(let x of a.filter(x=>!au.has(x)))issue("ثبت کارآمد بدون تراکنش متناظر","error",[],[],[x]);
 for(let x of non.filter(x=>!bu.has(x)))issue("گردش بانک بدون ثبت متناظر","error",[],[x]);
