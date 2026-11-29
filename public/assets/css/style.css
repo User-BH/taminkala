@@ -699,6 +699,7 @@ figure.media { margin: 0; }
 }
 
 /* برند شاخص: ردیف اختصاصی با همان افکت بزرگ‌نمایی و گرادیان سایر برندها */
+.bs-grid > .bs-item[data-spotlight] { flex: 0 0 100%; }
 .bs-item[data-spotlight] { border: 1px solid #b99745; }
 .bs-item[data-spotlight] img { object-fit: contain; }
 .cat-media.cat-zareen { background: #201710; }

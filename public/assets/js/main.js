@@ -197,30 +197,6 @@
       grid.classList.add('rows');
     };
     later(layout);
-    // بنر جدید فقط پس از تأیید بارگذاری تصویر اصلی نمایش داده می‌شود.
-    var spotlightTemplate = document.getElementById('zareenSpotlight');
-    if (spotlightTemplate && spotlightTemplate.content) {
-      var spotlightCard = document.importNode(spotlightTemplate.content.firstElementChild, true);
-      var spotlightImage = spotlightCard.querySelector('img');
-      var activateSpotlight = function () {
-        if (items.indexOf(spotlightCard) !== -1) return;
-        items.unshift(spotlightCard);
-        var categoryImage = document.getElementById('teaCategoryImage');
-        if (categoryImage) {
-          categoryImage.removeAttribute('srcset');
-          categoryImage.removeAttribute('sizes');
-          categoryImage.src = spotlightImage.getAttribute('src');
-          categoryImage.width = 1536;
-          categoryImage.height = 864;
-          categoryImage.alt = 'بنر چای زرین';
-          categoryImage.style.objectPosition = 'center';
-          categoryImage.closest('.cat-media').classList.add('cat-zareen');
-        }
-        layout();
-      };
-      spotlightImage.addEventListener('load', activateSpotlight, { once: true });
-      if (spotlightImage.complete && spotlightImage.naturalWidth) activateSpotlight();
-    }
     var rsz; window.addEventListener('resize', function () { clearTimeout(rsz); rsz = setTimeout(layout, 150); });
     var setFilter = function (f) {
       filter = f;
