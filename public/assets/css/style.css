@@ -698,13 +698,9 @@ figure.media { margin: 0; }
   .hero h1 { margin-top: 16px; }
 }
 
-/* همکاری جدید: ردیف اختصاصی و تصویر کامل، بدون برش یا پوشاندن نوشته‌های بنر */
-.bs-item[data-spotlight] { aspect-ratio: auto; border: 1px solid #b99745; }
-.bs-item[data-spotlight] img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; }
-.bs-item[data-spotlight]:hover img { transform: none; }
-.bs-item[data-spotlight] .bs-cap { position: static; padding: 10px 16px; background: var(--surface); color: var(--ink); align-items: center; }
-.bs-item[data-spotlight] .bs-tag { background: var(--soft); color: var(--red); }
-.bs-item[data-spotlight] .bs-cap small { color: var(--ink); }
+/* برند شاخص: ردیف اختصاصی با همان افکت بزرگ‌نمایی و گرادیان سایر برندها */
+.bs-item[data-spotlight] { border: 1px solid #b99745; }
+.bs-item[data-spotlight] img { object-fit: contain; }
 .cat-media.cat-zareen { background: #201710; }
 .cat-media.cat-zareen img { object-fit: contain; }
 .cat:hover .cat-media.cat-zareen img { transform: none; }
