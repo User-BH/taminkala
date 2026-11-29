@@ -705,5 +705,4 @@ figure.media { margin: 0; }
 .cat-media.cat-zareen { background: #201710; }
 .cat-media.cat-zareen img { object-fit: contain; }
 .cat:hover .cat-media.cat-zareen img { transform: none; }
-.cat-media.cat-zareen::after { display: none; }
-.cat-media.cat-zareen .cat-no { top: 8px; bottom: auto; left: 8px; font-size: 18px; color: #fff; -webkit-text-stroke: 0; background: #24180dcc; padding: 4px 7px; border-radius: 6px; }
+
