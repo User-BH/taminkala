@@ -704,7 +704,7 @@ figure.media { margin: 0; }
 .bs-item[data-spotlight]:hover img { transform: none; }
 .bs-item[data-spotlight] .bs-cap { position: static; padding: 10px 16px; background: var(--surface); color: var(--ink); align-items: center; }
 .bs-item[data-spotlight] .bs-tag { background: var(--soft); color: var(--red); }
-.bs-new { margin-inline-start: auto; flex: none; font-size: 12px; font-weight: 800; color: #fff; background: #87621e; padding: 4px 10px; border-radius: 99px; }
+.bs-item[data-spotlight] .bs-cap small { color: var(--ink); }
 .cat-media.cat-zareen { background: #201710; }
 .cat-media.cat-zareen img { object-fit: contain; }
 .cat:hover .cat-media.cat-zareen img { transform: none; }
