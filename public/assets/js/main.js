@@ -181,12 +181,13 @@
     var layout = function () {
       visible = items.filter(function (el) { return filter === 'همه' || el.getAttribute('data-cat') === filter; });
       // برندهای اصلی (data-featured) اول و در ردیف‌های کم‌جمعیت‌تر، یعنی کارت‌های بزرگ‌تر
-      var big = visible.filter(function (el) { return el.hasAttribute('data-featured'); });
-      var rest = visible.filter(function (el) { return !el.hasAttribute('data-featured'); });
-      visible = big.concat(rest);
+      var spotlight = visible.filter(function (el) { return el.hasAttribute('data-spotlight'); });
+      var big = visible.filter(function (el) { return el.hasAttribute('data-featured') && !el.hasAttribute('data-spotlight'); });
+      var rest = visible.filter(function (el) { return !el.hasAttribute('data-featured') && !el.hasAttribute('data-spotlight'); });
+      visible = spotlight.concat(big, rest);
       var phone = grid.clientWidth < 600;
       // گوشی: هر برند اصلی یک ردیف کامل
-      var rows = (phone ? big.map(function (el) { return [el]; }) : split(big, 4.8)).concat(split(rest, phone ? 2.6 : 7));
+      var rows = spotlight.map(function (el) { return [el]; }).concat(phone ? big.map(function (el) { return [el]; }) : split(big, 4.8), split(rest, phone ? 2.6 : 7));
       grid.textContent = '';
       rows.forEach(function (r) {
         var row = document.createElement('div'); row.className = 'bs-row';
@@ -196,6 +197,30 @@
       grid.classList.add('rows');
     };
     later(layout);
+    // بنر جدید فقط پس از تأیید بارگذاری تصویر اصلی نمایش داده می‌شود.
+    var spotlightTemplate = document.getElementById('zareenSpotlight');
+    if (spotlightTemplate && spotlightTemplate.content) {
+      var spotlightCard = document.importNode(spotlightTemplate.content.firstElementChild, true);
+      var spotlightImage = spotlightCard.querySelector('img');
+      var activateSpotlight = function () {
+        if (items.indexOf(spotlightCard) !== -1) return;
+        items.unshift(spotlightCard);
+        var categoryImage = document.getElementById('teaCategoryImage');
+        if (categoryImage) {
+          categoryImage.removeAttribute('srcset');
+          categoryImage.removeAttribute('sizes');
+          categoryImage.src = spotlightImage.getAttribute('src');
+          categoryImage.width = 1536;
+          categoryImage.height = 864;
+          categoryImage.alt = 'بنر چای زرین';
+          categoryImage.style.objectPosition = 'center';
+          categoryImage.closest('.cat-media').classList.add('cat-zareen');
+        }
+        layout();
+      };
+      spotlightImage.addEventListener('load', activateSpotlight, { once: true });
+      if (spotlightImage.complete && spotlightImage.naturalWidth) activateSpotlight();
+    }
     var rsz; window.addEventListener('resize', function () { clearTimeout(rsz); rsz = setTimeout(layout, 150); });
     var setFilter = function (f) {
       filter = f;

@@ -80,7 +80,7 @@
       "dayOfWeek": ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"],
       "opens": "07:00", "closes": "17:00"
     }],
-    "brand": [{ "@type": "Brand", "name": "کنسرو تحفه" }, { "@type": "Brand", "name": "سرکه قزوین" }, { "@type": "Brand", "name": "چای دوغزال" }, { "@type": "Brand", "name": "رب دلند" }, { "@type": "Brand", "name": "صابون فیکس" }, { "@type": "Brand", "name": "قهوه کلاسنو" }, { "@type": "Brand", "name": "دورتو" }, { "@type": "Brand", "name": "چای سوفیا" }, { "@type": "Brand", "name": "فربال" }, { "@type": "Brand", "name": "شامپو پرژک" }, { "@type": "Brand", "name": "قهوه رجینا" }, { "@type": "Brand", "name": "هوم کر" }],
+    "brand": [{ "@type": "Brand", "name": "چای زرین" }, { "@type": "Brand", "name": "کنسرو تحفه" }, { "@type": "Brand", "name": "سرکه قزوین" }, { "@type": "Brand", "name": "چای دوغزال" }, { "@type": "Brand", "name": "رب دلند" }, { "@type": "Brand", "name": "صابون فیکس" }, { "@type": "Brand", "name": "قهوه کلاسنو" }, { "@type": "Brand", "name": "دورتو" }, { "@type": "Brand", "name": "چای سوفیا" }, { "@type": "Brand", "name": "فربال" }, { "@type": "Brand", "name": "شامپو پرژک" }, { "@type": "Brand", "name": "قهوه رجینا" }, { "@type": "Brand", "name": "هوم کر" }],
     "knowsAbout": ["پخش مویرگی", "مواد غذایی", "محصولات بهداشتی", "شوینده", "چای و قهوه"]
   }
   </script>
@@ -413,7 +413,7 @@
       </article>
       <article class="cat reveal" style="--c:#9a5630">
         <div class="cat-media">
-          <img src="assets/img/brands/w/doghazal-800.webp" srcset="assets/img/brands/w/doghazal-480.webp 480w, assets/img/brands/w/doghazal-800.webp 800w, assets/img/brands/w/doghazal-1200.webp 1200w" sizes="(max-width: 560px) 92vw, (max-width: 1080px) 46vw, 300px"
+          <img id="teaCategoryImage" src="assets/img/brands/w/doghazal-800.webp" srcset="assets/img/brands/w/doghazal-480.webp 480w, assets/img/brands/w/doghazal-800.webp 800w, assets/img/brands/w/doghazal-1200.webp 1200w" sizes="(max-width: 560px) 92vw, (max-width: 1080px) 46vw, 300px"
                width="1400" height="583" alt="" style="object-position:55% 60%" loading="lazy" decoding="async">
           <span class="cat-no">۰۴</span>
         </div>
@@ -511,6 +511,13 @@
       <button type="button" class="" data-filter="شوینده" aria-pressed="false">شوینده</button>
       <button type="button" class="" data-filter="بهداشتی" aria-pressed="false">بهداشتی</button>
     </div>
+    <!-- تا زمان بارگذاری بنر اصلی زرین، ویترین و تصویر گروه فعلی بدون تغییر می‌ماند. -->
+    <template id="zareenSpotlight">
+      <button type="button" class="bs-item" data-spotlight data-featured data-cat="چای و قهوه" style="--r:1.7777778" aria-label="چای زرین — همکاری جدید">
+        <img src="assets/img/brands/zareen.webp" data-full="assets/img/brands/zareen.webp" alt="بنر چای زرین" width="1536" height="864" decoding="async">
+        <span class="bs-cap"><span><b>چای زرین</b><small></small></span><span class="bs-new">همکاری جدید</span><span class="bs-tag">چای و قهوه</span></span>
+      </button>
+    </template>
     <div class="bs-grid reveal" id="brandGrid">
       <button type="button" class="bs-item" data-featured data-cat="چای و قهوه" style="--r:1.500" aria-label="چای دوغزال — شرکت بهشت قندیل">
         <img src="assets/img/brands/w/doghazal-800.webp" srcset="assets/img/brands/w/doghazal-480.webp 480w, assets/img/brands/w/doghazal-800.webp 800w, assets/img/brands/w/doghazal-1200.webp 1200w" sizes="(max-width: 600px) 92vw, 46vw" data-full="assets/img/brands/w/doghazal-1200.webp" alt="بنر چای دوغزال" width="1200" height="800" loading="lazy" decoding="async">
