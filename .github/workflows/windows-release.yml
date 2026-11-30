@@ -5,7 +5,7 @@ name: Windows package
 
 on:
   push:
-    paths: [public/**, bime/**, pichak/**, pichak-ocr/**, windows/**, .github/workflows/windows-release.yml]
+    paths: [public/**, bime/**, pichak/**, pichak-ocr/**, windows/**, tools/site_performance.py, .github/workflows/windows-release.yml]
   workflow_dispatch:
 
 permissions:

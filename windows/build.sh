@@ -27,6 +27,11 @@ rm -rf "$STAGE/python/Lib/site-packages/bin"
 
 echo "▸ application"
 cp -r "$REPO/public" "$REPO/bime" "$STAGE/"
+# Generate smaller responsive copies and versioned assets only in the release staging tree.
+# Keep source files, original images and the original variable font unchanged.
+echo "▸ optimize public site"
+python3 -m pip install -q --target "$CACHE/site-optimizer" --upgrade --cache-dir "$CACHE/pip" "Pillow>=10,<13" "fonttools[woff]>=4.50,<5" "rcssmin>=1.1,<2"
+PYTHONPATH="$CACHE/site-optimizer${PYTHONPATH:+:$PYTHONPATH}" python3 "$REPO/tools/site_performance.py" "$STAGE/public"
 mkdir -p "$STAGE/pichak"
 cp -r "$REPO/pichak/static" "$STAGE/pichak/"
 cp "$REPO"/pichak/{app.py,captcha_inline.py,index.html,logo.png} "$STAGE/pichak/"

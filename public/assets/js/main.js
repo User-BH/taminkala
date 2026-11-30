@@ -142,7 +142,28 @@
     };
     window.addEventListener('scroll', function () { if (!panoQueued) { panoQueued = true; requestAnimationFrame(panoMove); } }, { passive: true });
     window.addEventListener('resize', panoLayout);
-    later(function () { if (panoImg.complete) panoLayout(); else panoImg.addEventListener('load', panoLayout); });
+    // Reserve the scroll geometry before downloading the full-resolution panorama.
+    later(panoLayout);
+    panoImg.addEventListener('load', panoLayout);
+    function loadPanorama() {
+      var src = panoImg.getAttribute('data-pano-src');
+      if (!src) return;
+      panoImg.setAttribute('sizes', panoImg.getAttribute('data-pano-sizes'));
+      panoImg.setAttribute('srcset', panoImg.getAttribute('data-pano-srcset'));
+      panoImg.src = src;
+      panoImg.removeAttribute('data-pano-src');
+    }
+    if ('IntersectionObserver' in window) {
+      var panoObserver = new IntersectionObserver(function (entries) {
+        if (entries.some(function (entry) { return entry.isIntersecting; })) {
+          panoObserver.disconnect();
+          loadPanorama();
+        }
+      }, { rootMargin: '320px' });
+      panoObserver.observe(stage);
+    } else {
+      later(loadPanorama);
+    }
   }
 
   /* ---------- آمار: کدام بخش‌ها دیده شده‌اند و کدام برندها باز شده‌اند (روی سرور شرکت؛ بدون کوکی) ---------- */
