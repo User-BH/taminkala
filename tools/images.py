@@ -2,10 +2,9 @@
 
     python3 tools/images.py
 
-For every JPG/WebP master in public/assets/img/{photos,brands} it writes
+For every WebP/JPG master in public/assets/img/{photos,brands} it writes
 public/assets/img/<dir>/w/<name>-<width>.webp for the widths below (never upscaled),
-plus small logo files. Run it again after adding or replacing a photo.
-Designed and developed by Rahvar Peyvand Dadeh
+plus small logo files and social preview images. Run it again after adding or replacing a photo.
 """
 from pathlib import Path
 
@@ -27,10 +26,10 @@ def main():
         out_dir = src_dir / "w"
         out_dir.mkdir(exist_ok=True)
         for src in sorted(list(src_dir.glob("*.jpg")) + list(src_dir.glob("*.webp"))):
-            if src.stem.endswith("-1200"):          # old hand-made size, not a master
+            if src.stem.endswith("-1200"):
                 continue
             im = Image.open(src).convert("RGB")
-            for w in [w for w in WIDTHS if w < im.width] + [im.width]:   # never upscaled; full size included
+            for w in [w for w in WIDTHS if w < im.width] + [im.width]:
                 webp(im, out_dir / f"{src.stem}-{w}.webp", w)
             print(src.name, im.size)
     logo = Image.open(ROOT / "logo.png").convert("RGBA")
@@ -38,7 +37,6 @@ def main():
         small = logo.resize((size, size), Image.LANCZOS)
         small.save(ROOT / f"logo-{size}.webp", "WEBP", quality=88, method=6)
         small.save(ROOT / f"logo-{size}.png", optimize=True)
-    # social preview 1200x630: office photo with the logo
     og = Image.open(ROOT / "photos" / "office.webp").convert("RGB")
     scale = max(1200 / og.width, 630 / og.height)
     og = og.resize((round(og.width * scale), round(og.height * scale)), Image.LANCZOS)
@@ -46,6 +44,7 @@ def main():
     og = og.crop((left, top, left + 1200, top + 630))
     badge = logo.resize((150, 150), Image.LANCZOS)
     og.paste(badge, (1200 - 150 - 40, 40), badge)
+    og.save(ROOT / "og-image.webp", "WEBP", quality=84, method=6)
     og.save(ROOT / "og-image.jpg", quality=84, optimize=True, progressive=True)
 
 

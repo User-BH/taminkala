@@ -161,7 +161,7 @@ def main(root):
     office = "(max-width: 560px) calc(100vw - 32px), (max-width: 920px) calc(100vw - 44px), (max-width: 1240px) calc(47.5vw - 49.4px), 540px"
     half = "(max-width: 560px) calc(50vw - 23px), (max-width: 920px) calc(50vw - 29px), (max-width: 1240px) calc(23.75vw - 31.7px), 263px"
     for name, file, widths, sizes in [
-        ("loading", "loading.jpg", (560, 680), hero),
+        ("loading", "loading.webp", (560, 680), hero),
         ("office", "office.webp", (560, 680), office),
         ("courtyard", "courtyard.webp", (280, 360, 400), half),
         ("warehouse-overview", "warehouse-overview.webp", (280, 360, 400), half),

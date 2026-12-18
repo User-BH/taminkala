@@ -51,8 +51,13 @@ class Stats:
             ts INTEGER NOT NULL, day TEXT NOT NULL, hour INTEGER NOT NULL, kind TEXT NOT NULL, target TEXT NOT NULL,
             visitor TEXT, device TEXT, source TEXT)""")
         self.db.execute("CREATE INDEX IF NOT EXISTS ev_day ON events(day, kind)")
+        self.db.execute("""CREATE TABLE IF NOT EXISTS inquiry_logs (
+            ts INTEGER NOT NULL, day TEXT NOT NULL, result TEXT NOT NULL, status INTEGER NOT NULL,
+            reason TEXT NOT NULL, message TEXT NOT NULL)""")
+        self.db.execute("CREATE INDEX IF NOT EXISTS inq_day ON inquiry_logs(day, result)")
         cutoff = (datetime.now(TEHRAN) - timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%d")
         self.db.execute("DELETE FROM events WHERE day < ?", (cutoff,))
+        self.db.execute("DELETE FROM inquiry_logs WHERE day < ?", (cutoff,))
 
     # ------------------------------------------------------------ recording
     @staticmethod
@@ -93,6 +98,27 @@ class Stats:
         except Exception:   # آمار هرگز نباید سایت را از کار بیندازد
             if self.log:
                 self.log.exception("stats record failed")
+
+    @staticmethod
+    def _clean_message(text: str) -> str:
+        msg = re.sub(r"\s+", " ", str(text or "")).strip()
+        msg = re.sub(r"[0-9۰-۹٠-٩]{10,16}", "[شماره]", msg)
+        return msg[:320]
+
+    def record_inquiry(self, environ, result: str, status: int = 200, reason: str = "", message: str = ""):
+        self.record(environ, "inquiry", result)
+        if result == "registered":
+            return
+        try:
+            now = datetime.now(TEHRAN)
+            day = now.strftime("%Y-%m-%d")
+            clean = self._clean_message(message) or (f"HTTP {status}" if status else "بدون متن")
+            row = (int(time.time()), day, result[:24], int(status or 0), str(reason or "")[:40], clean)
+            with self.lock:
+                self.db.execute("INSERT INTO inquiry_logs VALUES (?,?,?,?,?,?)", row)
+        except Exception:
+            if self.log:
+                self.log.exception("stats inquiry_logs failed")
 
     def beacon(self, environ, start_response):
         """POST /__s از صفحه: {"k": "section", "t": "brands"}"""
@@ -156,6 +182,19 @@ class Stats:
         hours = [0] * 24
         for h, n in q("SELECT hour, COUNT(*) FROM events WHERE day >= ? AND kind IN ('view','inquiry','system') GROUP BY hour", start):
             hours[h] = n
+        inquiry_messages = [
+            {"result": r[0], "reason": r[1], "message": r[2], "count": r[3], "last_ts": r[4]}
+            for r in q("""SELECT result, reason, message, COUNT(*) c, MAX(ts) last_ts
+                          FROM inquiry_logs WHERE day >= ?
+                          GROUP BY result, reason, message
+                          ORDER BY c DESC, last_ts DESC LIMIT 20""", start)
+        ]
+        inquiry_recent = [
+            {"ts": r[0], "result": r[1], "status": r[2], "reason": r[3], "message": r[4]}
+            for r in q("""SELECT ts, result, status, reason, message
+                          FROM inquiry_logs WHERE day >= ?
+                          ORDER BY ts DESC LIMIT 30""", start)
+        ]
         return {
             "days": days, "from": start, "to": today.isoformat(),
             "kpi": {
@@ -168,5 +207,7 @@ class Stats:
             "devices": devices, "sources": sources, "hours": hours,
             "sections": top("section"), "brands": top("brand"),
             "inquiry_results": dict(q("SELECT target, COUNT(*) FROM events WHERE day >= ? AND kind = 'inquiry' GROUP BY target", start)),
+            "inquiry_messages": inquiry_messages,
+            "inquiry_recent": inquiry_recent,
             "systems": top("system"),
         }

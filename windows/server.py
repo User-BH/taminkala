@@ -215,15 +215,27 @@ def pichak_app(cfg, log, stats):
             captured["status"] = status
             return start_response(status, headers, exc_info) if exc_info else start_response(status, headers)
         body = b"".join(flask_app(environ, sr))
+        status_str = captured.get("status", "")
+        try:
+            status_code = int(status_str.split(" ", 1)[0])
+        except ValueError:
+            status_code = 500
         result = "error"
-        if captured.get("status", "").startswith("200"):
-            try:
-                reg = json.loads(body).get("is_registered")
-                result = "registered" if reg is True else "not_registered" if reg is False else "unknown"
-            except ValueError:
-                pass
+        reason = f"http_{status_code}"
+        message = ""
+        try:
+            payload = json.loads(body)
+            if isinstance(payload, dict):
+                message = str(payload.get("message") or "")
+                if payload.get("reason"):
+                    reason = str(payload["reason"])
+                if status_code == 200:
+                    reg = payload.get("is_registered")
+                    result = "registered" if reg is True else "not_registered" if reg is False else "unknown"
+        except ValueError:
+            pass
         if not stats.is_bot(environ):
-            stats.record(environ, "inquiry", result)
+            stats.record_inquiry(environ, result, status_code, reason, message)
         return [body]
 
     def app(environ, start_response):
@@ -257,7 +269,15 @@ def pichak_app(cfg, log, stats):
 
 
 # ---------------------------------------------------------------- dispatch
-INTERNAL_SYSTEMS = {"/": "bime", "/index.html": "bime", "/ras-chek/": "ras-chek", "/tohfe/": "tohfe", "/inventory/": "inventory", "/reconciliation/": "reconciliation"}
+INTERNAL_SYSTEMS = {
+    "/": "bime",
+    "/index.html": "bime",
+    "/ras-chek/": "ras-chek",
+    "/tohfe/": "tohfe",
+    "/inventory/": "inventory",
+    "/reconciliation/": "reconciliation",
+    "/ntsw/": "ntsw",
+}
 
 
 def build(cfg, log):

@@ -2,10 +2,30 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://tkbp.ir/</loc>
-    <lastmod>2026-10-26</lastmod>
-    <changefreq>monthly</changefreq>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>weekly</changefreq>
     <priority>1.0</priority>
-    <image:image><image:loc>https://tkbp.ir/assets/img/og-image.jpg</image:loc></image:image>
-    <image:image><image:loc>https://tkbp.ir/assets/img/photos/w/warehouse-panorama-2129.webp</image:loc></image:image>
+    <image:image>
+      <image:loc>https://tkbp.ir/assets/img/photos/w/loading-1600.webp</image:loc>
+      <image:title>بارگیری و پخش مویرگی در انبار تأمین کالا باختر</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://tkbp.ir/assets/img/photos/w/office-1600.webp</image:loc>
+      <image:title>ساختمان اداری شرکت تأمین کالا باختر در تبریز</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://tkbp.ir/assets/img/photos/w/warehouse-panorama-2129.webp</image:loc>
+      <image:title>نمای پانورامای انبار و قفسه‌بندی تأمین کالا باختر</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://tkbp.ir/assets/img/og-image.webp</image:loc>
+      <image:title>تأمین کالا باختر</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://tkbp.ir/llms.txt</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
   </url>
 </urlset>

@@ -1,6 +1,6 @@
 {
   "id": "/",
-  "name": "استعلام چک تامین کالا",
+  "name": "استعلام چک تأمین کالا باختر",
   "short_name": "استعلام چک",
   "description": "استعلام وضعیت ثبتی چک صیادی برای همکاران فروش شرکت تأمین کالا باختر",
   "lang": "fa",
@@ -9,8 +9,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F1F3F6",
-  "theme_color": "#8E0000",
+  "background_color": "#f8f7f5",
+  "theme_color": "#140d13",
   "icons": [
     { "src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

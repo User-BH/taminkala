@@ -1,73 +1,209 @@
-/* پوسته‌ی مشترک سامانه‌های داخلی (رأس‌گیری چک، گزارش فروش تحفه، کنترل موجودی)
-   هم‌خوان با سایت اصلی و استعلام چک: هدر تیره-زرشکی، قرمز سازمانی، پس‌زمینه‌ی گرم.
-   فقط نمایش صفحه را عوض می‌کند؛ چاپ همان قالب خود سامانه است.
-   طراحی و توسعه: شرکت رهوار پیوند داده */
 @font-face {
   font-family: "Vazirmatn";
-  src: url("/assets/fonts/Vazirmatn-wght.woff2") format("woff2");
-  font-weight: 100 900; font-display: swap;
+  src: url("/assets/fonts/Vazirmatn-wght.woff2") format("woff2-variations"), url("/assets/fonts/Vazirmatn-wght.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
 }
 
 @media screen {
-  :root { --tk-red: #cf1725; --tk-red-dark: #a3121d; --tk-soft: #fff1ef; --tk-bg: #f7f3ef; --tk-line: #ebe2db;
-          --tk-head: linear-gradient(115deg, #18191d 0%, #340f15 55%, #8f1020 100%); }
-  html, body, :root { background: var(--tk-bg); }
+  :root {
+    --tk-red: #cf1725;
+    --tk-red-2: #eb3644;
+    --tk-red-dark: #960f1b;
+    --tk-soft: rgba(207, 23, 37, 0.08);
+    --tk-bg: #f8f7f5;
+    --tk-surface: #ffffff;
+    --tk-surface-2: #f4f2ee;
+    --tk-ink: #0f131a;
+    --tk-muted: #525b6a;
+    --tk-line: rgba(15, 19, 26, 0.09);
+    --tk-line-strong: rgba(15, 19, 26, 0.16);
+    --tk-shadow: 0 12px 32px rgba(15, 19, 26, 0.06), 0 2px 8px rgba(15, 19, 26, 0.03);
+    --tk-shadow-red: 0 10px 24px rgba(207, 23, 37, 0.3);
+    --tk-head: radial-gradient(circle at 86% 14%, rgba(235, 54, 68, 0.34), transparent 44%), linear-gradient(125deg, #0b0e15 0%, #1d1016 54%, #6d0e1a 100%);
+  }
 
-  /* ---------- هدر یکسان ---------- */
-  .topbar, .site-header, .sys-bar {
-    position: relative; overflow: hidden; color: #fff; border: 0 !important;
-    background: var(--tk-head) !important; box-shadow: 0 10px 30px rgba(52, 15, 21, .25);
+  html, body {
+    background: var(--tk-bg);
+    color: var(--tk-ink);
+    font-family: "Vazirmatn", Tahoma, "Segoe UI", sans-serif;
+    font-feature-settings: "ss01";
+    min-height: 100vh;
   }
-  .topbar::before, .site-header::before, .sys-bar::before {
-    content: ""; position: absolute; left: -120px; top: -150px; width: 380px; height: 380px; border-radius: 50%; pointer-events: none;
-    border: 1px solid #ffffff14; box-shadow: 0 0 0 60px #ffffff06, 0 0 0 120px #ffffff04;
+
+  body {
+    display: flex;
+    flex-direction: column;
   }
+
+  .topbar, .site-header, .sys-bar, body.sys-bime .header {
+    position: relative;
+    overflow: hidden;
+    color: #fff !important;
+    border: 0 !important;
+    background: var(--tk-head) !important;
+    box-shadow: 0 14px 36px rgba(11, 14, 21, 0.24) !important;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .topbar::before, .site-header::before, .sys-bar::before, body.sys-bime .header::before {
+    content: "";
+    position: absolute;
+    left: -100px;
+    top: -140px;
+    width: 340px;
+    height: 340px;
+    border-radius: 50%;
+    pointer-events: none;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: 0 0 0 56px rgba(255, 255, 255, 0.03), 0 0 0 112px rgba(255, 255, 255, 0.02);
+  }
+
   .site-header::after { display: none; }
   .topbar-inner, .header-inner, .sys-bar-in { position: relative; z-index: 1; }
-  .brand-logo, .sys-brand img { background: #fff; border-radius: 50%; box-shadow: 0 6px 20px rgba(207, 23, 37, .45) !important; }
-  .topbar .brand span, .site-header .brand .eyebrow, .sys-brand span { color: #ffb3ac !important; }
-  .offline-pill, .header-tag { background: #ffffff10 !important; border-color: #ffffff24 !important; color: #f1e3e1 !important; }
 
-  .sys-bar-in { max-width: 1480px; margin: auto; padding: 18px 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .brand-logo, .sys-brand img, body.sys-bime .header img {
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 6px 20px rgba(207, 23, 37, 0.42) !important;
+  }
+
+  .topbar .brand span, .site-header .brand .eyebrow, .sys-brand span { color: #ffb8be !important; }
+  .offline-pill, .header-tag, .top-tag {
+    background: rgba(255, 255, 255, 0.1) !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    color: #f3e4e6 !important;
+    backdrop-filter: blur(8px);
+  }
+
+  .sys-bar-in {
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
   .sys-brand { display: flex; align-items: center; gap: 14px; }
-  .sys-brand img { width: 58px; height: 58px; object-fit: contain; }
+  .sys-brand img { width: 52px; height: 52px; object-fit: cover; flex-shrink: 0; }
   .sys-brand span { display: block; font-size: 12px; font-weight: 700; }
-  .sys-brand h1 { margin: 4px 0 0; font-size: 23px; line-height: 1.3; color: #fff; }
+  .sys-brand h1 { margin: 2px 0 0; font-size: 21px; font-weight: 900; line-height: 1.3; color: #fff; }
   .sys-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 
-  /* دکمه‌ی بازگشت به فهرست سامانه‌ها (روی سایت شرکت) */
   .sys-back {
-    display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; text-decoration: none;
-    font-size: 12.5px; font-weight: 800; color: #fff; padding: 9px 15px; border-radius: 99px;
-    background: #ffffff14; border: 1px solid #ffffff2e; transition: background .2s, border-color .2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 800;
+    color: #fff !important;
+    padding: 9px 16px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    backdrop-filter: blur(8px);
+    transition: background-color 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
   }
-  .sys-back:hover { background: var(--tk-red); border-color: var(--tk-red); }
+  .sys-back:hover {
+    background: var(--tk-red);
+    border-color: var(--tk-red);
+    transform: translateY(-1px);
+  }
   .sys-back svg { width: 16px; height: 16px; }
 
-  /* ---------- رنگ‌های اصلی ---------- */
-  .primary-button { background: var(--tk-red) !important; box-shadow: 0 8px 18px rgba(207, 23, 37, .28) !important; }
-  .primary-button:hover:not(:disabled) { background: var(--tk-red-dark) !important; }
+  .primary-button, .btn-primary {
+    background: linear-gradient(135deg, var(--tk-red-2), var(--tk-red) 55%, var(--tk-red-dark)) !important;
+    color: #fff !important;
+    box-shadow: var(--tk-shadow-red) !important;
+    border: 0 !important;
+    border-radius: 13px !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+  }
+  .primary-button:hover:not(:disabled), .btn-primary:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 14px 30px rgba(207, 23, 37, 0.4) !important;
+  }
+
   .eyebrow, .section-kicker, .report-company { color: var(--tk-red) !important; }
   .kicker-line { background: var(--tk-red) !important; }
-  .result-hero { background: radial-gradient(circle at 0% 0%, rgba(207, 23, 37, .35), transparent 55%), linear-gradient(150deg, #1d1b20, #3a0f17) !important; }
-  .origin-card, .checks-card, .result-details, .control-card, .stat-card, .metric-card { border-color: var(--tk-line) !important; border-radius: 18px !important; }
+  .result-hero {
+    background: radial-gradient(circle at 88% 12%, rgba(235, 54, 68, 0.32), transparent 50%), linear-gradient(145deg, #0e121a, #360f16) !important;
+    border-radius: 22px !important;
+  }
+  .origin-card, .checks-card, .result-details, .control-card, .stat-card, .metric-card, .panel, .card {
+    border-color: var(--tk-line) !important;
+    border-radius: 20px !important;
+    box-shadow: var(--tk-shadow);
+  }
 
-  /* کنترل موجودی: پالت روشن و هماهنگ با دیگر سامانه‌های داخلی */
   body.sys-inventory {
-    --bg: #f7f3ef; --panel: #fff; --sunk: #f1ebe5; --line: #e7ddd6; --fg: #26343c; --muted: #6e7983;
-    --accent: #cf1725; --accent-ink: #fff; --accent-soft: #fdecea;
-    --good: #1f7a4d; --good-bg: #e1f2e8; --bad: #b4342d; --bad-bg: #fbe5e3; --warn: #9a6200; --warn-bg: #fdf0d6;
-    --info: #8f2530; --info-bg: #f9e9e8; --mute-bg: #eee8e3; color-scheme: light;
+    --bg: #f8f7f5;
+    --panel: #ffffff;
+    --sunk: #f3f1ed;
+    --line: rgba(15, 19, 26, 0.1);
+    --fg: #0f131a;
+    --muted: #525b6a;
+    --accent: #cf1725;
+    --accent-ink: #ffffff;
+    --accent-soft: rgba(207, 23, 37, 0.08);
+    --good: #0b8764;
+    --good-bg: #e1f5ee;
+    --bad: #c0282f;
+    --bad-bg: #fdebec;
+    --warn: #9a6200;
+    --warn-bg: #fdf0d6;
+    --info: #8f2530;
+    --info-bg: #f9e9e8;
+    --mute-bg: #eeebe6;
+    color-scheme: light;
   }
   body.sys-inventory .wrap > .head h1 { display: none; }
+
+  .sys-footer {
+    margin-top: auto;
+    background: #0e1118;
+    color: #b4bcc9;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 12.5px;
+  }
+  .sys-footer-in {
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 18px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .sys-footer .ltr { direction: ltr; display: inline-block; unicode-bidi: isolate; font-feature-settings: "ss01", "tnum"; }
+  .sys-credit a {
+    color: #fff;
+    text-decoration: none;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.45);
+    transition: color 0.2s ease, border-color 0.2s ease;
+  }
+  .sys-credit a:hover { color: #ff8a93; border-color: #ff8a93; }
 }
 
 @media (max-width: 640px) {
-  .sys-bar-in { padding: 14px 14px; }
-  .sys-brand img { width: 46px; height: 46px; }
-  .sys-brand h1 { font-size: 18px; }
-  .sys-back span { display: none; }   /* فقط آیکون */
+  .sys-bar-in { padding: 14px 16px; }
+  .sys-brand img { width: 44px; height: 44px; }
+  .sys-brand h1 { font-size: 17px; }
+  .sys-back span { display: none; }
   .sys-back { padding: 9px; }
+  .sys-footer-in { padding: 16px; justify-content: center; text-align: center; }
 }
-@media print { .sys-back { display: none !important; } .sys-bar { background: #fff !important; color: #000 !important; box-shadow: none !important; }
-  .sys-bar::before { display: none; } .sys-brand h1 { color: #000 !important; } .sys-brand span { color: #444 !important; } }
+
+@media print {
+  .sys-back, .sys-footer { display: none !important; }
+  .sys-bar { background: #fff !important; color: #000 !important; box-shadow: none !important; }
+  .sys-bar::before { display: none; }
+  .sys-brand h1 { color: #000 !important; }
+  .sys-brand span { color: #444 !important; }
+}

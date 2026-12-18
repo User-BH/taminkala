@@ -220,9 +220,19 @@ class CBISessionHandler:
 
 _FA_NORM = str.maketrans({"ي": "ی", "ك": "ک", "\u200c": " ", "\u200f": "", "\u200e": "", "\xa0": " "})
 _FA_LITERAL = re.compile(r"""(['"])((?:(?!\1)[^\\\n]|\\.)*?[\u0600-\u06FF](?:(?!\1)[^\\\n]|\\.)*?)\1""")
-NOT_REGISTERED = ("ثبت نشده", "ثبت نگردیده", "ثبت نشد")
-UNCERTAIN = ("کد امنیتی", "کد تصویر", "کپچا", "captcha", "منقضی", "مجدد", "خطا", "نامعتبر", "معتبر نمی", "اشتباه",
-             "صحیح نیست", "صحیح نمی", "مطابقت ندارد", "مطابقت نداشت", "مغایرت", "یافت نشد", "وجود ندارد")
+NOT_REGISTERED = (
+    "ثبت نشده", "ثبت نگردیده", "ثبت نشد", "عدم ثبت",
+    "چکی با این مشخصات یافت نشد", "چکی با مشخصات وارد شده یافت نشد",
+    "اطلاعاتی برای این چک یافت نشد", "اطلاعاتی یافت نشد",
+    "رکوردی یافت نشد", "در سامانه صیاد یافت نشد",
+    "در سامانه صیاد وجود ندارد", "چک مورد نظر یافت نشد",
+)
+CAPTCHA_ERRORS = ("کد امنیتی", "کد تصویر", "کپچا", "captcha", "منقضی")
+UNCERTAIN = (
+    "کد امنیتی", "کد تصویر", "کپچا", "captcha", "منقضی", "مجدد", "خطا",
+    "نامعتبر", "معتبر نمی", "اشتباه", "صحیح نیست", "صحیح نمی",
+    "مطابقت ندارد", "مطابقت نداشت", "مغایرت", "یافت نشد", "وجود ندارد",
+)
 REGISTERED = ("ثبت شده", "ثبت شد", "ثبت گردیده", "ثبت گردید")
 DUMP_DIR = Path(os.getenv("PICHAK_DUMP_DIR") or HERE / "logs" / "cbi")
 DUMP_KEEP = 30
@@ -325,10 +335,10 @@ def parse_cbi_response(raw, baseline=frozenset()):
     else:
         for typ, _pid, content in parts:
             if typ == "error":
-                return {"success": False, "is_registered": None, "holders": [], "note": "",
+                return {"success": False, "is_registered": None, "holders": [], "note": "", "reason": "cbi_delta_error",
                         "message": "بانک خطا برگرداند: " + _norm(content)[:300]}
             if typ == "pageRedirect":
-                return {"success": False, "is_registered": None, "holders": [], "note": "",
+                return {"success": False, "is_registered": None, "holders": [], "note": "", "reason": "cbi_redirect",
                         "message": "بانک صفحه را به نشانی دیگری فرستاد؛ نتیجه را در سامانه رسمی بررسی کنید."}
         fragments = [c for t, _i, c in parts if t == "updatePanel"]
         scripts = [c for t, _i, c in parts if t.startswith("scriptBlock") or t.startswith("ScriptContent")
@@ -345,29 +355,43 @@ def parse_cbi_response(raw, baseline=frozenset()):
             seen.add(t)
             answer.append(t)
     low = " ".join(answer).lower()
-    status = next((t for t in answer if any(w in t for w in REGISTERED + NOT_REGISTERED)), "")
+    status = next((t for t in answer if any(w in t for w in NOT_REGISTERED)), "") or next(
+        (t for t in answer if any(w in t for w in REGISTERED)), ""
+    )
     note = " ".join(_sentence(t) for t in answer if t != status)[:600]
-    registered = any(w in status for w in REGISTERED) and not any(w in status for w in NOT_REGISTERED)
+    has_not_registered = any(w in status for w in NOT_REGISTERED)
+    registered = any(w in status for w in REGISTERED) and not has_not_registered
+    has_captcha_err = any(w in low for w in CAPTCHA_ERRORS)
 
-    def result(ok, reg, message, rows=(), with_note=True):
-        return {"success": ok, "is_registered": reg, "message": message, "holders": list(rows), "note": note if with_note else ""}
+    def result(ok, reg, message, rows=(), with_note=True, reason=""):
+        return {
+            "success": ok,
+            "is_registered": reg,
+            "message": message,
+            "holders": list(rows),
+            "note": note if with_note else "",
+            "reason": reason,
+        }
 
-    if registered and holders:   # explicit wording plus the bank's holder table: unambiguous
-        # form-validation leftovers ("... معتبر نمی باشد") contradict the holder table; keep only the bank's remarks
+    if registered and holders:
         note = " ".join(_sentence(t) for t in answer if t != status and not any(w in t.lower() for w in UNCERTAIN))[:600]
-        return result(True, True, _sentence(status), holders)
-    if any(w in status for w in NOT_REGISTERED) and not any(w in low for w in UNCERTAIN):
-        return result(True, False, _sentence(status))
+        return result(True, True, _sentence(status), holders, reason="registered")
+    if has_captcha_err:
+        return result(False, None, "پیام بانک: " + " ".join(_sentence(t) for t in answer)[:500], with_note=False, reason="captcha_error")
+    if has_not_registered:
+        clean_note = " ".join(_sentence(t) for t in answer if t != status)[:600]
+        note = clean_note
+        return result(True, False, _sentence(status), reason="not_registered")
     if any(w in low for w in UNCERTAIN):
-        return result(False, None, "پیام بانک: " + " ".join(_sentence(t) for t in answer)[:500], with_note=False)
+        return result(False, None, "پیام بانک: " + " ".join(_sentence(t) for t in answer)[:500], with_note=False, reason="bank_message")
     if registered or holders:
-        return result(True, True, _sentence(status) if status else "ثبت چک توسط بانک مرکزی تأیید شد.", holders)
+        return result(True, True, _sentence(status) if status else "ثبت چک توسط بانک مرکزی تأیید شد.", holders, reason="registered")
     _dump(raw, "unknown")
     if answer:
         return result(False, None, "پیام بانک: " + " ".join(_sentence(t) for t in answer)[:500]
-                      + "\nنتیجه خودکار تشخیص داده نشد؛ متن بالا پاسخ خود بانک است.", with_note=False)
+                      + "\nنتیجه خودکار تشخیص داده نشد؛ متن بالا پاسخ خود بانک است.", with_note=False, reason="unknown_response")
     return result(False, None, "پاسخ بانک متن قابل نمایشی نداشت؛ این به معنی ثبت‌نشدن چک نیست. در سامانه رسمی بررسی کنید.",
-                  with_note=False)
+                  with_note=False, reason="empty_response")
 
 
 def save_session(handler):
@@ -454,26 +478,26 @@ def get_captcha():
 def inquire():
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
-        return jsonify({"success": False, "message": "بدنه درخواست JSON معتبر نیست.", "is_registered": None}), 400
+        return jsonify({"success": False, "message": "بدنه درخواست JSON معتبر نیست.", "is_registered": None, "reason": "invalid_json"}), 400
     try:
         args = validate_input(data)
     except ValueError as exc:
-        return jsonify({"success": False, "message": str(exc), "is_registered": None}), 400
+        return jsonify({"success": False, "message": str(exc), "is_registered": None, "reason": "validation_error"}), 400
     session_key = data.get("session_key")
     if not isinstance(session_key, str) or not re.fullmatch(r"[a-f0-9]{32}", session_key):
-        return jsonify({"success": False, "message": "نشست کپچا معتبر نیست.", "is_registered": None}), 400
+        return jsonify({"success": False, "message": "نشست کپچا معتبر نیست.", "is_registered": None, "reason": "invalid_session"}), 400
     handler = take_session(session_key)
     if handler is None:
-        return jsonify({"success": False, "message": "نشست کپچا منقضی یا استفاده شده است.", "is_registered": None}), 400
+        return jsonify({"success": False, "message": "نشست کپچا منقضی یا استفاده شده است.", "is_registered": None, "reason": "session_expired"}), 400
     try:
         return jsonify(handler.submit_inquiry(*args))
     except requests.RequestException:
         app.logger.warning("CBI inquiry network failure")
-        return jsonify({"success": False, "is_registered": None,
+        return jsonify({"success": False, "is_registered": None, "reason": "cbi_network",
                         "message": "اتصال به بانک مرکزی قطع شد یا پاسخ به‌موقع دریافت نشد."}), 502
     except Exception:
         app.logger.exception("Unexpected CBI response")
-        return jsonify({"success": False, "is_registered": None,
+        return jsonify({"success": False, "is_registered": None, "reason": "cbi_parse_error",
                         "message": "خطا در پردازش پاسخ بانک؛ نتیجه استعلام نامشخص است."}), 502
     finally:
         handler.close()
