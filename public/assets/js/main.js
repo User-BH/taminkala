@@ -343,8 +343,8 @@
       });
       galPop.addEventListener('click', function (e) { if (e.target === galPop) galPop.close(); });
       galPop.addEventListener('keydown', function (e) {
-        if (e.key === 'ArrowRight') { selectGallery(galActive + 1, false); openGalleryModal(galActive); }
-        else if (e.key === 'ArrowLeft') { selectGallery(galActive - 1, false); openGalleryModal(galActive); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); selectGallery(galActive + 1, false); openGalleryModal(galActive); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); selectGallery(galActive - 1, false); openGalleryModal(galActive); }
       });
       var gx = null;
       galPop.addEventListener('touchstart', function (e) { gx = e.touches[0].clientX; }, { passive: true });
@@ -499,8 +499,8 @@
       pop.querySelector('.bp-next').addEventListener('click', function () { showBrand(brandIndex + 1); });
       pop.addEventListener('click', function (e) { if (e.target === pop) pop.close(); });
       pop.addEventListener('keydown', function (e) {
-        if (e.key === 'ArrowRight') showBrand(brandIndex + 1);
-        else if (e.key === 'ArrowLeft') showBrand(brandIndex - 1);
+        if (e.key === 'ArrowLeft') { e.preventDefault(); showBrand(brandIndex + 1); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); showBrand(brandIndex - 1); }
       });
       var tx = null;
       pop.addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; }, { passive: true });
