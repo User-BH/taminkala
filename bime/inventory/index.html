@@ -242,7 +242,7 @@ footer{color:var(--muted);font-size:12px}
       <div class="tw"><table class="hist" id="hist"></table></div>
     </div>
   </section>
-  <footer id="foot"></footer>
+  <footer id="foot" hidden></footer>
 </div>
 
 <script>
@@ -1064,10 +1064,11 @@ renderSources(); renderReport(); renderHistory(); runInvoice(false);
   const [db, user] = await Promise.all([tkbStore.use('db'), tkbStore.use('user')]);
   S.db = db; S.user = user;
   if (user) { try { S.uid = await user.id(); } catch (e) {} }
-  if (!db) { $('#liveText').textContent = 'بدون ذخیره‌سازی'; $('#foot').textContent = 'در این نما داده‌ها ذخیره نمی‌شوند؛ فایل‌ها را بیندازید تا نتیجه فقط برای همین بازدید ساخته شود.'; renderHistory(); return; }
+  if (!db) { $('#liveText').textContent = 'آماده بررسی فایل‌ها'; $('#foot').hidden = true; renderHistory(); return; }
   $('#live').classList.add('on');
-  if (window.tkbStore.local) { $('#liveText').textContent = 'نسخه محلی – روی همین رایانه ذخیره می‌شود'; $('#foot').textContent = 'نسخه آفلاین: داده‌ها و تاریخچه در مرورگر همین رایانه نگه داشته می‌شوند. با پاک کردن داده‌های مرورگر، این اطلاعات هم پاک می‌شود؛ فایل‌های اصلی دست نمی‌خورند.'; }
-  else $('#liveText').textContent = 'زنده – با هر بارگذاری برای همه به‌روز می‌شود';
+  $('#foot').hidden = true;
+  if (window.tkbStore.local) $('#liveText').textContent = 'آماده به کار — آخرین فایل‌ها ذخیره می‌شوند';
+  else $('#liveText').textContent = 'متصل — به‌روزرسانی خودکار';
   db.collection('sources').onSnapshot(snap => {
     const ids = [];
     for (const d of snap.docs) {

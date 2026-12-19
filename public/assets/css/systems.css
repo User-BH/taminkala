@@ -24,6 +24,10 @@
     --tk-head: radial-gradient(circle at 86% 14%, rgba(235, 54, 68, 0.34), transparent 44%), linear-gradient(125deg, #0b0e15 0%, #1d1016 54%, #6d0e1a 100%);
   }
 
+  html {
+    scrollbar-gutter: stable;
+  }
+
   html, body {
     background: var(--tk-bg);
     color: var(--tk-ink);
@@ -35,6 +39,18 @@
   body {
     display: flex;
     flex-direction: column;
+  }
+
+  body > main,
+  body > .wrap,
+  body > .app-shell,
+  body > .workspace,
+  body > .main {
+    width: 100% !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    margin-inline: auto !important;
+    flex: 1 0 auto;
   }
 
   .topbar, .site-header, .sys-bar, body.sys-bime .header {
@@ -164,12 +180,17 @@
   }
   body.sys-inventory .wrap > .head h1 { display: none; }
 
-  .sys-footer {
-    margin-top: auto;
-    background: #0e1118;
-    color: #b4bcc9;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    font-size: 12.5px;
+  footer.sys-footer {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: auto 0 0 !important;
+    padding: 0 !important;
+    text-align: initial !important;
+    background: #0e1118 !important;
+    color: #b4bcc9 !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+    font-size: 12.5px !important;
   }
   .sys-footer-in {
     max-width: 1380px;

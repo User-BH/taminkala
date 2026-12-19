@@ -477,7 +477,7 @@
     bars($('sections'), d.sections.map(function (r) { return [SECTIONS[r[0]] || r[0], r[1]]; }), { base: views || 1 });
     bars($('brands'), d.brands);
     bars($('sources'), d.sources);
-    bars($('systems'), d.systems.map(function (r) { return [SYSTEMS[r[0]] || r[0], r[1]]; }));
+    bars($('systems'), d.systems.filter(function (r) { return r[0] !== 'payroll'; }).map(function (r) { return [SYSTEMS[r[0]] || r[0], r[1]]; }));
     stack($('devBar'), $('devKeys'), [['گوشی', d.devices.mobile || 0, '#cf1725'], ['کامپیوتر', d.devices.desktop || 0, '#0f131a']]);
     var ir = d.inquiry_results;
     stack($('inqBar'), $('inqKeys'), [

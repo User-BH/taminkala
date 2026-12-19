@@ -144,7 +144,8 @@ class Stats:
         def totals(lo, hi):
             r = {}
             for kind, target, n, u in q("""SELECT kind, target, COUNT(*), COUNT(DISTINCT day || visitor) FROM events
-                                           WHERE day >= ? AND day < ? GROUP BY kind, target""", lo, hi):
+                                           WHERE day >= ? AND day < ? AND NOT (kind = 'system' AND target = 'payroll')
+                                           GROUP BY kind, target""", lo, hi):
                 r.setdefault(kind, {})[target] = [n, u]
             return r
         end = (today + timedelta(days=1)).isoformat()
@@ -160,7 +161,9 @@ class Stats:
         daily = {d: {"site": 0, "visitors": 0, "pichak": 0, "inquiries": 0, "systems": 0}
                  for d in ((today - timedelta(days=i)).isoformat() for i in range(days - 1, -1, -1))}
         for day, kind, target, n, u in q("""SELECT day, kind, target, COUNT(*), COUNT(DISTINCT visitor) FROM events
-                                           WHERE day >= ? AND kind IN ('view','inquiry','system') GROUP BY day, kind, target""", start):
+                                           WHERE day >= ? AND kind IN ('view','inquiry','system')
+                                           AND NOT (kind = 'system' AND target = 'payroll')
+                                           GROUP BY day, kind, target""", start):
             if day not in daily:
                 continue
             if kind == "view" and target == "site":
@@ -180,7 +183,9 @@ class Stats:
         sources = [list(r) for r in q("""SELECT source, COUNT(*) c FROM events WHERE day >= ? AND kind = 'view' AND target = 'site'
                                         AND source IS NOT NULL AND source != 'داخل سایت' GROUP BY source ORDER BY c DESC LIMIT 8""", start)]
         hours = [0] * 24
-        for h, n in q("SELECT hour, COUNT(*) FROM events WHERE day >= ? AND kind IN ('view','inquiry','system') GROUP BY hour", start):
+        for h, n in q("""SELECT hour, COUNT(*) FROM events
+                         WHERE day >= ? AND kind IN ('view','inquiry','system')
+                         AND NOT (kind = 'system' AND target = 'payroll') GROUP BY hour""", start):
             hours[h] = n
         inquiry_messages = [
             {"result": r[0], "reason": r[1], "message": r[2], "count": r[3], "last_ts": r[4]}
@@ -209,5 +214,5 @@ class Stats:
             "inquiry_results": dict(q("SELECT target, COUNT(*) FROM events WHERE day >= ? AND kind = 'inquiry' GROUP BY target", start)),
             "inquiry_messages": inquiry_messages,
             "inquiry_recent": inquiry_recent,
-            "systems": top("system"),
+            "systems": top("system", "AND target != 'payroll'"),
         }

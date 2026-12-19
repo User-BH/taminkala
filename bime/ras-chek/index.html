@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#1e2b35">
-  <meta name="description" content="محاسبه آفلاین و دقیق رأس چک با تاریخ شمسی و میانگین وزنی مبالغ">
+  <meta name="description" content="محاسبه دقیق رأس چک با تاریخ شمسی و میانگین وزنی مبالغ">
   <title>محاسبه رأس چک | شرکت تأمین کالا باختر</title>
   <link rel="icon" type="image/png" href="/assets/img/favicon-32.png">
   <style>
@@ -70,7 +70,7 @@
         <img class="brand-logo" src="/assets/img/logo-192.webp" alt="لوگوی شرکت تأمین کالا باختر">
         <div><span>شرکت تأمین کالا باختر</span><h1>راس‌گیری چک‌ها</h1></div>
       </div>
-      <div class="sys-tools"><div class="offline-pill"><span class="green-dot"></span> محاسبه آفلاین و بدون ارسال اطلاعات</div><a class="sys-back" href="/" title="بازگشت به فهرست سامانه‌ها"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>سامانه‌ها</span></a></div>
+      <div class="sys-tools"><a class="sys-back" href="/" title="بازگشت به فهرست سامانه‌ها"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>سامانه‌ها</span></a></div>
     </div>
   </header>
 
@@ -126,11 +126,9 @@
         <div class="detail standout"><span>روز رأس پس از گرد کردن</span><strong id="result-days">—</strong></div>
       </div>
       <div class="calculation-note"><span class="note-icon">i</span><div><strong>نحوه محاسبه</strong><p>جمع «مبلغ × روز» تقسیم بر جمع مبالغ می‌شود. روزها از تقویم واقعی شمسی محاسبه می‌شوند و سال‌های کبیسه نیز رعایت می‌شوند.</p></div></div>
-      <div class="local-note">اطلاعات چک‌ها در این صفحه به سرور ارسال یا ذخیره نمی‌شود.</div>
     </aside>
   </main>
 
-  <footer class="footer"><span>شرکت تأمین کالا باختر</span><span>فرم محاسبه رأس چک — قابل استفاده بدون اینترنت</span></footer>
   <script>
 /* محاسبه دقیق رأس چک با روزهای واقعی تقویم شمسی و حساب صحیح BigInt */
 (function (root) {
