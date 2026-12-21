@@ -1,2 +1,201 @@
-<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تأمین کالا | مغایرت‌گیری جامع تجارت</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#340f15"><link rel="stylesheet" href="/assets/css/systems.css"><link rel="stylesheet" href="style.css?v=034"></head><body class="sys-ntsw"><header class="sys-bar no-print"><div class="sys-bar-in"><div class="sys-brand"><img src="/assets/img/logo-192.webp" alt="لوگوی تأمین کالا باختر" width="58" height="58"><div><span>شرکت تأمین کالا باختر</span><h1>مغایرت‌گیری جامع تجارت</h1></div></div><div class="sys-tools"><a class="sys-back" href="/" title="بازگشت به سامانه‌ها"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>سامانه‌ها</span></a></div></div></header><main><div class="note warn notice-ready" id="readiness" role="status"></div><nav id="nav"><button data-tab="dashboard" class="active">داشبورد</button><button data-tab="import">ورود فایل‌ها</button><button data-tab="results">مغایرت‌گیری</button><button data-tab="rules">تعاریف و قواعد</button><button data-tab="pending">فاکتورهای سندنشده <span id="pendingCount"></span></button><button data-tab="quality">کنترل اطلاعات پایه</button></nav><section id="dashboard"><h1>مغایرت‌گیری جامع تجارت</h1><div class="muted">کنترل خرید، تعداد کالا و پوشش اسناد | کارآمد ↔ جامع تجارت</div><div class="toolbar no-print"><button class="btn" onclick="run()">اجرای مغایرت‌گیری</button><button class="btn alt" onclick="tab('import')">بارگذاری اکسل</button><span id="sourceLabel" class="muted"></span></div><div id="metrics" class="grid"></div><div id="pendingAlert" class="note warn" hidden></div><div class="panel"><h2>وضعیت تأمین‌کنندگان</h2><div id="supplierSummary" class="scroll"></div></div><div class="panel"><h2>راهنمای آزمون</h2><div class="note">ابتدا پنج فایل ضروری را وارد کنید؛ فایل تفکیک سند اختیاری است. داده نمونه در سایت وجود ندارد. سپس در تعاریف و قواعد، ضرایب و نگاشت‌ها را بررسی کنید. هیچ سندی در جامع تجارت یا کارآمد تغییر نمی‌کند.</div><p>مغایرت تعداد فقط پس از شناسایی فاکتور و یکسان‌سازی واحدها معتبر است. نبود کالا در خروجی فعلی جامع تجارت ممکن است به دلیل فیلتر وضعیت اسناد باشد.</p></div></section><section id="import" class="hide"><h1>ورود فایل‌های اکسل</h1><p class="muted">فایل XLSX با قالب گزارش‌های ارسالی؛ سطر جمع انتهای گزارش حذف می‌شود. فایل سند اختیاری است.</p><div class="toolbar"><button class="btn" onclick="if(run())tab('results')">پردازش فایل‌ها</button><button class="btn alt" onclick="clearData()">شروع با داده خالی</button></div><div id="uploads" class="grid"></div><div id="importLog" class="panel small"></div></section><section id="results" class="hide"><h1>نتایج تطبیق</h1><p class="muted">هر ردیف یک گروه سند جامع تجارت است. جزئیات کالاها و فاکتور متناظر را باز کنید.</p><div class="toolbar no-print"><input id="search" placeholder="جستجوی سند، شرکت، فاکتور..." oninput="renderResults()"><select id="supplierFilter" onchange="renderResults()"><option value="">همه تأمین‌کنندگان</option></select><select id="statusFilter" onchange="renderResults()"><option value="">همه وضعیت‌ها</option></select><button class="btn alt" onclick="exportCSV()">خروجی CSV نتایج</button><button class="btn alt" onclick="window.print()">چاپ گزارش</button></div><div id="resultInfo" class="muted small"></div><div class="panel scroll" id="resultTable"></div></section><section id="rules" class="hide"><h1>تعاریف و قواعد تطبیق</h1><div class="note warn">ضریب پایه کارآمد، پیشنهاد سند و ضریب تأییدشده مستقل‌اند. تا پیش از تأیید، محاسبه با ضریب پایه انجام می‌شود. نسبت مقدار تجارت به تعداد کارآمد صرفاً پیشنهاد است؛ پس از کنترل مستقل، مقدار را وارد یا پیشنهاد را انتخاب کنید و تأیید را فعال کنید.</div><div class="panel"><h2>قواعد شماره فاکتور</h2><p>حریر ایران: شماره پایه قبل از نقطه؛ زرین پخش: شماره سفارش DS_OR در شرح سند و «س» در توضیحات خرید؛ محصولات پارس: شماره بعد از خط تیره در شرح سند؛ سایر تأمین‌کنندگان: شماره صورتحساب.</p><div class="toolbar"><label>حد مجاز اختلاف ریالی <input type="number" id="tol" value="0" min="0" style="width:140px" onchange="run()"></label><button class="btn" onclick="run();tab('results')">اجرای مجدد</button></div></div><div class="panel"><h2>نگاشت تأمین‌کنندگان</h2><p class="muted">کدهای کارآمد مرتبط با شناسه فروشنده تجارت، با کاما جدا شوند. نگاشت دستی نیازمند تأیید است.</p><div id="supplierRules" class="scroll"></div></div><div class="panel"><h2>نگاشت کالا و تبدیل واحد</h2><div class="toolbar"><input id="ruleSearch" placeholder="کد کالا یا شناسه یا نام" oninput="renderRules()"><button class="btn alt" onclick="saveSettings()">ذخیره تنظیمات</button><button class="btn alt" onclick="downloadSettings()">خروجی تنظیمات JSON</button><label class="btn alt">ورود تنظیمات<input type="file" accept=".json" style="display:none" onchange="loadSettings(this.files[0])"></label></div><div id="ruleTable" class="scroll"></div></div></section><section id="pending" class="hide"><h1>فاکتورهای سندنشده / ناقص</h1><div class="note warn">فاکتورهای سندنشده در شناسایی و مقایسه آزمایشی بررسی می‌شوند؛ اما تا داشتن تاریخ و شماره سند حسابداری معتبر، تطبیق نهایی ندارند. پس از سند شدن، خروجی جدید کارآمد را بارگذاری کنید.</div><div id="pendingTable" class="panel scroll"></div></section><section id="quality" class="hide"><h1>کنترل سلامت داده</h1><div id="qualityContent"></div></section></main>
-<script src="app.js?v=034"></script><script src="/assets/js/systems.js"></script></body></html>
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>مغایرت‌گیری جامع تجارت | تأمین کالا باختر</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#140d13">
+  <link rel="icon" href="/assets/img/favicon-32.png" sizes="32x32">
+  <link rel="stylesheet" href="/assets/css/systems.css">
+  <link rel="stylesheet" href="style.css?v=100">
+</head>
+<body class="sys-ntsw">
+  <header class="sys-bar no-print">
+    <div class="sys-bar-in">
+      <div class="sys-brand">
+        <img src="/assets/img/logo-192.webp" alt="لوگوی تأمین کالا باختر" width="52" height="52">
+        <div>
+          <span>شرکت تأمین کالا باختر</span>
+          <h1>مغایرت‌گیری جامع تجارت</h1>
+        </div>
+      </div>
+      <div class="sys-tools">
+        <a class="sys-back" href="/" title="بازگشت به فهرست سامانه‌ها">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>سامانه‌ها</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <nav id="nav" class="ntsw-nav no-print" role="tablist" aria-label="بخش‌های سامانه">
+      <button type="button" role="tab" data-tab="import" class="active" aria-selected="true">
+        <span class="tab-step">۱</span>
+        <span>بارگذاری فایل‌ها</span>
+        <span class="tab-badge" id="filesBadge">۰ از ۵</span>
+      </button>
+      <button type="button" role="tab" data-tab="results" aria-selected="false">
+        <span class="tab-step">۲</span>
+        <span>نتایج مغایرت‌گیری</span>
+        <span class="tab-badge" id="resultsBadge" hidden></span>
+      </button>
+      <button type="button" role="tab" data-tab="quality" aria-selected="false">
+        <span class="tab-step">۳</span>
+        <span>فهرست اصلاحات و سندنشده‌ها</span>
+        <span class="tab-badge warn" id="fixBadge" hidden></span>
+      </button>
+      <button type="button" role="tab" data-tab="settings" aria-selected="false">
+        <span class="tab-step">۴</span>
+        <span>تنظیمات</span>
+      </button>
+    </nav>
+
+    <section id="import" class="tab-pane">
+      <div class="page-head">
+        <div>
+          <h2>ورود فایل‌های اکسل کارآمد و جامع تجارت</h2>
+          <p class="muted">تمام فایل‌های خروجی را می‌توانید یک‌جا انتخاب کنید یا داخل کادر زیر بکشید؛ نوع هر فایل به‌طور خودکار تشخیص داده می‌شود.</p>
+        </div>
+        <div class="head-actions">
+          <button type="button" class="btn btn-primary" id="btnRun" disabled>مشاهده نتایج مغایرت‌گیری</button>
+          <button type="button" class="btn alt" id="btnClear">پاک‌کردن فایل‌ها</button>
+        </div>
+      </div>
+
+      <label class="dropzone" id="dropzone" for="multiInput">
+        <div class="dz-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <div class="dz-text">
+          <strong>انتخاب یا رهاکردن هم‌زمان فایل‌های اکسل (.xlsx)</strong>
+          <span>جامع تجارت (تفکیک کالا و سند)، اطلاعات پایه کالا (شامل ستون ضریب)، تأمین‌کنندگان، فاکتور خرید و گزارش تجمیعی خرید</span>
+        </div>
+        <span class="dz-btn">انتخاب فایل‌ها</span>
+        <input type="file" id="multiInput" accept=".xlsx" multiple>
+      </label>
+
+      <div class="file-grid" id="uploads"></div>
+
+      <div class="panel log-panel" id="logPanel" hidden>
+        <div class="panel-top">
+          <h3>گزارش بارگذاری</h3>
+          <button type="button" class="btn-link" id="btnClearLog">پاک‌کردن گزارش</button>
+        </div>
+        <div id="importLog" class="log-list"></div>
+      </div>
+    </section>
+
+    <section id="results" class="tab-pane hide">
+      <div class="note warn" id="readiness" role="status" hidden></div>
+
+      <div id="resultsBody">
+        <div class="page-head">
+          <div>
+            <h2>نتایج مغایرت‌گیری</h2>
+            <p class="muted">مقایسه مقدار هر قلم بر اساس ستون «ضریب» در اطلاعات پایه کالا: <strong class="formula-pill">تعداد کارآمد × ضریب = مقدار جامع تجارت</strong></p>
+          </div>
+          <div class="head-actions no-print">
+            <button type="button" class="btn alt" id="btnExport">خروجی اکسل (CSV)</button>
+            <button type="button" class="btn alt" onclick="window.print()">چاپ گزارش</button>
+          </div>
+        </div>
+
+        <div id="metrics" class="kpi-grid"></div>
+
+        <div id="pendingAlert" class="note warn no-print" hidden></div>
+
+        <details class="panel fold-panel" id="supplierFold" open>
+          <summary>
+            <span>خلاصه وضعیت به تفکیک تأمین‌کننده</span>
+            <span class="muted small" id="supplierCountNote"></span>
+          </summary>
+          <div id="supplierSummary" class="scroll fold-body"></div>
+        </details>
+
+        <div class="panel">
+          <div class="filter-bar no-print">
+            <div class="filter-controls">
+              <input type="search" id="search" placeholder="جستجوی سند، فاکتور، تأمین‌کننده یا مرجع...">
+              <select id="supplierFilter" aria-label="فیلتر تأمین‌کننده"><option value="">همه تأمین‌کنندگان</option></select>
+              <select id="statusFilter" aria-label="فیلتر وضعیت"><option value="">همه وضعیت‌ها</option></select>
+            </div>
+            <div class="tol-inline">
+              <label for="tol">حد مجاز اختلاف ریالی:</label>
+              <input type="number" id="tol" value="0" min="0" step="1">
+              <span class="muted small">ریال</span>
+            </div>
+          </div>
+
+          <div class="status-pills no-print" id="quickStatus"></div>
+          <div id="resultInfo" class="muted small result-meta"></div>
+          <div class="scroll" id="resultTable"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="quality" class="tab-pane hide">
+      <div class="page-head">
+        <div>
+          <h2>فهرست اصلاحات کارآمد و فاکتورهای سندنشده</h2>
+          <p class="muted">مواردی که برای تطبیق کامل باید در اطلاعات پایه کالا یا اسناد حسابداری کارآمد اصلاح شوند.</p>
+        </div>
+        <div class="head-actions no-print">
+          <button type="button" class="btn alt" id="btnExportFixes" disabled>خروجی فهرست اصلاحات کالا (CSV)</button>
+        </div>
+      </div>
+      <div id="qualityContent"></div>
+    </section>
+
+    <section id="settings" class="tab-pane hide">
+      <div class="page-head">
+        <div>
+          <h2>تنظیمات و نگاشت‌ها</h2>
+          <p class="muted">مبنای اصلی مقایسه، شناسه و ستون «ضریب» در فایل اطلاعات پایه کالا است. تنظیمات زیر فقط برای موارد استثنایی یا بررسی موقت استفاده می‌شوند.</p>
+        </div>
+        <div class="head-actions no-print">
+          <button type="button" class="btn btn-primary" id="btnSaveSettings">ذخیره تنظیمات</button>
+          <button type="button" class="btn alt" id="btnDownloadSettings">خروجی JSON</button>
+          <label class="btn alt">ورود JSON<input type="file" id="settingsFile" accept=".json" hidden></label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>نگاشت تأمین‌کنندگان</h3>
+        <p class="muted small">تأمین‌کنندگان به‌طور خودکار با شناسه ملی تطبیق داده می‌شوند. برای تأمین‌کنندگانی که شناسه ملی در کارآمد ندارند، کد کارآمد را وارد کنید (چند کد با کاما جدا شود).</p>
+        <div id="supplierRules" class="scroll"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-top">
+          <div>
+            <h3>اصلاح موقت شناسه یا ضریب کالا</h3>
+            <p class="muted small">اگر پیش از اصلاح نهایی در کارآمد می‌خواهید ضریب یا شناسه یک کالا را موقتاً بررسی کنید، اینجا ویرایش کنید.</p>
+          </div>
+          <div class="head-actions">
+            <input type="search" id="ruleSearch" placeholder="جستجوی کد، نام یا شناسه کالا...">
+            <button type="button" class="btn alt" id="btnResetOverrides">حذف اصلاحات موقت</button>
+          </div>
+        </div>
+        <div id="ruleTable" class="scroll"></div>
+      </div>
+
+      <div class="panel info-card">
+        <h3>قواعد تطبیق شماره فاکتور</h3>
+        <ul class="rule-list">
+          <li><strong>دستکش حریر ایران:</strong> شماره پایه پیش از نقطه در شماره صورتحساب</li>
+          <li><strong>زرین پخش تهران:</strong> شماره سفارش <code>DS_OR</code> در شرح سند تجارت معادل کد <code>س</code> در توضیحات فاکتور کارآمد</li>
+          <li><strong>محصولات بین‌المللی پارس:</strong> شماره پس از خط تیره در شرح سند تجارت</li>
+          <li><strong>سایر تأمین‌کنندگان:</strong> تطبیق مستقیم شماره صورتحساب با ستون فاکتور تأمین‌کننده</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js?v=100"></script>
+  <script src="/assets/js/systems.js"></script>
+</body>
+</html>

@@ -1,107 +1,1389 @@
-const schemas={"trade": ["شماره سند", "شماره صورتحساب", "تاریخ سند", "فروشنده", "مقصد", "شرح سند", "وضعیت", "شناسه کالا", "شرح کالا", "واحداندازه گیری", "تعداد / مقدار کالا", "مبلغ نهایی"], "docs": ["شماره سند", "شماره صورتحساب", "تاریخ سند", "فروشنده", "وضعیت", "مبلغ کل"], "items": ["کد", "نام", "تامین کننده", "واحد کل", "واحد جز", "مبنا", "وزن", "سامانه جامع تجارت"], "suppliers": ["کد", "نام", "شناسه ملی"], "headers": ["نوع", "شعبه", "شماره فاکتور", "فاکتور تامین کننده", "تاریخ", "کد تامین کننده", "نام تامین کننده", "مبلغ کل", "توضیحات", "تاریخ سند", "شناسه", "شماره سند"], "buy": ["نوع فاکتور", "سال مالی", "تاریخ فاکتور", "شماره فاکتور", "نام شعبه", "کد تامین کننده", "نام تامین کننده", "کد کالا", "نام کالا", "مبنا", "واحد کل کالا", "واحد جز کالا", "تعداد کارتن", "تعداد جز", "مجموع تعداد", "قابل پرداخت"]};
-const labels={trade:'جامع تجارت — تفکیک کالا',docs:'جامع تجارت — تفکیک سند (اختیاری)',items:'اطلاعات پایه کالا',suppliers:'اطلاعات تأمین‌کنندگان',headers:'فاکتور خرید کارآمد',buy:'گزارش تجمیعی خرید'};
-const $=id=>document.getElementById(id), E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ').trim(), N=s=>{if(s===null||s===undefined||norm(s)==='')return NaN;return Number(norm(s).replace(/[,٬]/g,'').replace(/٫/g,'.'))}, fmt=n=>Number.isFinite(n)?n.toLocaleString('fa-IR',{maximumFractionDigits:4}):'—', num=n=>`<span class="num">${fmt(n)}</span>`, id=s=>norm(s), seller=s=>norm(s).match(/\((\d{10,11})\)/)?.[1]||norm(s), name=s=>norm(s).split(' (')[0], key=(branch,no,sc)=>[norm(branch),id(no),id(sc)].join('|'), groupBy=(a,f)=>{const m=new Map;for(const x of a){const k=f(x);if(!m.has(k))m.set(k,[]);m.get(k).push(x)}return m}, sum=(a,f)=>a.reduce((s,x)=>s+f(x),0), good=n=>Number.isFinite(n)&&n>0;
-let data={}, results=[], rules={}, maps={}, manual={}, logs=[], source='هنوز فایلی وارد نشده', observed=[], quality={}, openRows=new Set();
-const seeds={'14007334673':['402007','402011'],'10100373846':['401024']};
-const statusText={ok:'تطبیق کامل',provisional:'تعداد برابر آزمایشی؛ نیازمند تأیید',money:'تعداد برابر؛ اختلاف ریالی',partial:'پوشش ناقص فاکتور',diff:'اختلاف تعدادی',mapping:'نیازمند بررسی کالا / واحد',review:'ارتباط پیشنهادی',none:'فاکتور یافت نشد',unposted:'در انتظار سند حسابداری — آزمایشی',conflict:'ارتباط مبهم / تکراری'};
-const tone={ok:'green',provisional:'blue',money:'amber',partial:'amber',diff:'red',mapping:'amber',review:'amber',none:'red',unposted:'amber',conflict:'red'};const tag=s=>`<span class="tag ${tone[s]||''}">${statusText[s]||E(s)}</span>`;
-function tab(t){for(const x of ['dashboard','import','results','rules','pending','quality'])$(x).classList.toggle('hide',x!==t);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));if(t==='rules')renderRules();if(t==='results')renderResults();if(t==='quality')renderQuality();if(t==='pending')renderPending()}
-$('nav').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)tab(b.dataset.tab)};
+(function () {
+  'use strict';
 
-function clearData(){if(!confirm('داده‌های فعلی پاک شوند؟ تنظیمات باقی می‌مانند.'))return;data={};manual={};source='ورودی جدید';logs=[];refreshUploads();run()}
-function refreshUploads(){$('uploads').innerHTML=Object.entries(labels).map(([k,l])=>`<div class="upload"><h3>${l}</h3><div class="muted">${data[k]?fmt(data[k].length)+' ردیف بارگذاری شده':'بارگذاری نشده'}</div><input type="file" accept=".xlsx" onchange="upload('${k}',this.files[0])"></div>`).join('');$('importLog').innerHTML=logs.map(E).join('<br>')||'هنوز گزارشی ثبت نشده است.';$('sourceLabel').textContent=source}
-// Minimal XLSX reader: ZIP central directory + built-in browser decompressor; no network.
-async function readXlsx(file){const bytes=new Uint8Array(await file.arrayBuffer()),v=new DataView(bytes.buffer),u16=o=>v.getUint16(o,true),u32=o=>v.getUint32(o,true),dec=new TextDecoder();let end=-1;for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65557);i--)if(u32(i)===0x06054b50){end=i;break}if(end<0)throw Error('فایل ZIP/XLSX معتبر نیست');let p=u32(end+16);const entries={};for(let i=0;i<u16(end+10);i++){if(u32(p)!==0x02014b50)throw Error('ساختار ZIP پشتیبانی نمی‌شود');const len=u16(p+28),extra=u16(p+30),comment=u16(p+32),fname=dec.decode(bytes.slice(p+46,p+46+len));entries[fname]={method:u16(p+10),size:u32(p+20),offset:u32(p+42)};p+=46+len+extra+comment}async function get(path){let e=entries[path];if(!e)return null;let off=e.offset+30+u16(e.offset+26)+u16(e.offset+28),b=bytes.slice(off,off+e.size);if(e.method===0)return dec.decode(b);if(e.method!==8)throw Error('روش فشرده‌سازی پشتیبانی نمی‌شود');if(!window.DecompressionStream)throw Error('مرورگر قدیمی است؛ Chrome یا Edge جدید استفاده کنید');return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}
-const parse=s=>new DOMParser().parseFromString(s,'application/xml'), els=(x,n)=>Array.from(x.getElementsByTagNameNS('*',n));let shared=[];const st=await get('xl/sharedStrings.xml');if(st)shared=els(parse(st),'si').map(x=>els(x,'t').map(y=>y.textContent).join(''));let path='xl/worksheets/sheet1.xml';const wb=await get('xl/workbook.xml'), rel=await get('xl/_rels/workbook.xml.rels');if(wb&&rel){const s=els(parse(wb),'sheet')[0],rid=s?.getAttribute('r:id'),r=els(parse(rel),'Relationship').find(x=>x.getAttribute('Id')===rid);if(r){let t=r.getAttribute('Target');path=t.startsWith('/')?t.slice(1):'xl/'+t}}let xml=await get(path);if(!xml)throw Error('برگه اول پیدا نشد');return els(parse(xml),'row').map(r=>{let a=[];for(const c of els(r,'c')){let ref=c.getAttribute('r')||'A',i=0;for(const l of ref.match(/^[A-Z]+/)[0])i=i*26+l.charCodeAt(0)-64;i--;let t=c.getAttribute('t'),val=els(c,'v')[0]?.textContent??'';a[i]=t==='s'?shared[Number(val)]:t==='inlineStr'?els(c,'t').map(x=>x.textContent).join(''):t==='b'?val==='1':t==='str'||t==='e'?val:val===''?'':Number.isFinite(Number(val))?Number(val):val}return a})}
-async function upload(k,f){if(!f)return;try{let rows=await readXlsx(f),h=rows.shift().map(norm),indexes=schemas[k].map(s=>h.indexOf(norm(s)));if(indexes.some((i,j)=>i<0&&!(k==='headers'&&j>=9)))throw Error('ستون‌های لازم یافت نشد: '+schemas[k].filter((s,i)=>indexes[i]<0).join('، '));const rowKey={trade:0,docs:0,items:0,suppliers:0,headers:2,buy:3}[k];let out=rows.map(r=>indexes.map(i=>r[i]??null)).filter(r=>norm(r[rowKey])!=='');if(!out.length)throw Error('ردیف معتبری یافت نشد');data[k]=out;manual={};source='فایل‌های بارگذاری‌شده';logs.unshift('✓ '+f.name+' — '+fmt(out.length)+' ردیف');run()}catch(e){logs.unshift('خطا: '+f.name+' — '+e.message)}refreshUploads()}
+  const SCHEMAS = {
+    trade: ['شماره سند', 'شماره صورتحساب', 'تاریخ سند', 'فروشنده', 'مقصد', 'شرح سند', 'وضعیت', 'شناسه کالا', 'شرح کالا', 'واحداندازه گیری', 'تعداد / مقدار کالا', 'مبلغ نهایی'],
+    docs: ['شماره سند', 'شماره صورتحساب', 'تاریخ سند', 'فروشنده', 'وضعیت', 'مبلغ کل'],
+    items: ['کد', 'نام', 'تامین کننده', 'واحد کل', 'واحد جز', 'مبنا', 'وزن', 'سامانه جامع تجارت', 'ضریب'],
+    suppliers: ['کد', 'نام', 'شناسه ملی'],
+    headers: ['نوع', 'شعبه', 'شماره فاکتور', 'فاکتور تامین کننده', 'تاریخ', 'کد تامین کننده', 'نام تامین کننده', 'مبلغ کل', 'توضیحات', 'تاریخ سند', 'شناسه', 'شماره سند'],
+    buy: ['نوع فاکتور', 'سال مالی', 'تاریخ فاکتور', 'شماره فاکتور', 'نام شعبه', 'کد تامین کننده', 'نام تامین کننده', 'کد کالا', 'نام کالا', 'مبنا', 'واحد کل کالا', 'واحد جز کالا', 'تعداد کارتن', 'تعداد جز', 'مجموع تعداد', 'قابل پرداخت']
+  };
 
-function mapping(s,sp){if(maps[s])return maps[s];let exact=(sp||[]).filter(r=>id(r[2])===s).map(r=>id(r[0]));return {codes:exact.length?exact:(seeds[s]||[]),confirmed:exact.length>0}}
-function orderTrade(t){return norm(t[5]).match(/DS_OR_0*(\d+)/i)?.[1]||''}function orderBuy(h){return norm(h[8]).match(/(?:^|\s)س\s*0*(\d+)/)?.[1]||''}
-function tradeRef(t){let s=seller(t[3]);if(s==='10100756864')return id(t[1]).split('.')[0];if(s==='14007334673')return orderTrade(t);if(s==='10100373846')return norm(t[5]).match(/[-–]\s*(\d+)\s*(?:,|،|$)/)?.[1]||id(t[1]);return id(t[1])}
-const defaultFactors={'107155|عدد':10,'107166|عدد':10,'107162|عدد':7,'107167|عدد':8,'107237|عدد':7,'107245|عدد':7,'10157|عدد':50,'10158|عدد':50,'10134|عدد':50,'10135|عدد':50};
-function baseRule(b,it,unit){const c=id(b[7]),k=c+'|'+unit;let factor=defaultFactors[k],why='ضریب پیشنهادی از مشخصات بسته';if(factor===undefined){if(unit==='کیلوگرم'){factor=N(it?.[6])/1000;why='وزن بانک کالا (نیازمند کنترل وزن خالص)'}else if(unit==='کارتن'){factor=1/N(b[9]);why='مبنای گزارش خرید'}else if(unit==='بسته'||unit==='جفت'||unit==='عدد'){factor=1;why='فرض یک واحد جز معادل یک واحد تجارت'}else{factor=NaN;why='واحد ناشناخته'}}return {factor,confirmed:false,tradeId:id(it?.[7]),why}}
-function ruleFor(b,it,unit){const base=baseRule(b,it,unit),saved=rules[id(b[7])+'|'+unit];if(!saved)return base;const confirmed=saved.confirmed===true&&good(N(saved.factor))&&validId(saved.tradeId);return {...base,...saved,factor:confirmed?N(saved.factor):base.factor,confirmed,why:confirmed?'ضریب تأییدشده کاربر':base.why}}
-const validId=x=>/^\d{13}$/.test(id(x))&&!/^0+$/.test(id(x));
-// Near amounts are evidence for a proposed link, never permission to ignore monetary differences.
-function nearLineAmount(a,b){return Number.isFinite(a)&&Number.isFinite(b)&&a>0&&b>0&&Math.abs(a-b)<=Math.min(1000,Math.max(1,Math.abs(a)*0.000001))}
-function compare(g,h,bu,items){
- let bs=bu.get(key(h[1],h[2],h[5]))||[],tr=g.rows,trGroups=groupBy(tr,t=>id(t[7])+'|'+norm(t[9])),details=[],consumed=new Set(),ambig=false,unconfirmed=false,qtyDiff=false,extra=false,issue=false;
- let tradeUnits=new Map, exactByGroup=new Map, reserved=new Set, exactOwner=new Map;
- for(let [k,ts] of trGroups){let [i,u]=k.split('|');if(!tradeUnits.has(i))tradeUnits.set(i,[]);tradeUnits.get(i).push(u);let exact=validId(i)?bs.filter(b=>{let it=items.get(id(b[7]));let override=rules[id(b[7])+'|'+u];return (override?.tradeId||id(it?.[7]))===i}):[];exactByGroup.set(k,exact);exact.forEach(b=>{reserved.add(b);if(!exactOwner.has(b))exactOwner.set(b,[]);exactOwner.get(b).push(k)})}
- // A candidate must be unique in both directions, within the linked invoice. No reuse.
- let edges=new Map,reverse=new Map;
- for(let [k,ts] of trGroups){let [i,u]=k.split('|');if(!validId(i)||exactByGroup.get(k).length||(tradeUnits.get(i)||[]).length!==1)continue;let tq=sum(ts,t=>N(t[10])),ta=sum(ts,t=>N(t[11]));let c=bs.filter(b=>{let it=items.get(id(b[7])),rk=id(b[7])+'|'+u,r=ruleFor(b,it,u),q=N(b[14]);if(reserved.has(b)||rules[rk]?.confirmed||!good(q)||!good(tq)||!nearLineAmount(ta,N(b[15])))return false;
- // Weight is not trusted without review. Other units need matching quantity, or a missing factor.
- return u==='کیلوگرم'||!good(N(r.factor))||Math.abs(q*N(r.factor)-tq)<1e-6});edges.set(k,c);for(let b of c){if(!reverse.has(b))reverse.set(b,[]);reverse.get(b).push(k)}}
- for(const [k,ts] of trGroups){let [i,u]=k.split('|'),candidates=exactByGroup.get(k),proposal=false;let edge=edges.get(k)||[];if(!candidates.length&&edge.length===1&&reverse.get(edge[0]).length===1){candidates=edge;proposal=true;issue=true;}
- let tq=sum(ts,t=>N(t[10])),bq=0,br=0,codes=[],raw=[],uncertain=false,reason=[],baseIds=[],messages=[];
- if(!validId(i)){issue=true;reason.push('شناسه جامع تجارت در سند خالی یا نامعتبر است')}
- if((tradeUnits.get(i)||[]).length>1){ambig=true;reason.push('این شناسه در سند با چند واحد آمده؛ تخصیص اقلام نیازمند بررسی است')}
- if(candidates.length>1)reason.push(fmt(candidates.length)+' کد/ردیف کارآمد با شناسه مشترک؛ مقایسه مقدار و مبلغ به‌صورت تجمیعی است');
- for(const b of candidates){if(consumed.has(b)||(exactOwner.get(b)||[]).length>1){ambig=true;reason.push('کد '+id(b[7])+' بین چند گروه قابل تخصیص است؛ به هیچ‌کدام تخصیص قطعی داده نشد');continue}consumed.add(b);let it=items.get(id(b[7])),r=ruleFor(b,it,u),q=N(b[14]),baseId=id(it?.[7]),code=id(b[7]),m=[];
- if(proposal)r={...r,tradeId:i,confirmed:false,why:'پیشنهاد از نزدیکی مبلغ در فاکتور متناظر؛ شناسه پایه: '+(baseId||'فاقد شناسه')};
- codes.push(`${code} — ${b[8]}`);baseIds.push(baseId||'فاقد شناسه');
- if(!it)m.push(['red','کالا در بانک اطلاعات پایه موجود نیست']);
- if(!validId(baseId))m.push(['red',baseId?'شناسه پایه نامعتبر: '+baseId:'فاقد شناسه جامع تجارت در کارآمد']);
- else if(baseId!==i)m.push([r.confirmed&&!proposal?'blue':'amber','شناسه متفاوت: کارآمد '+baseId+' / تجارت '+i+(r.confirmed&&!proposal?' (نگاشت تأیید شده)':' — نیازمند تأیید نگاشت')]);
- if(proposal)m.push(['amber','ارتباط پیشنهادی از مبلغ نزدیک همین فاکتور'+(good(N(r.factor))&&Math.abs(q*N(r.factor)-tq)<1e-6?' و تعداد برابر':'؛ تعداد هنوز مستقل بررسی می‌شود')]);
- let factor=N(r.factor),converted=good(factor)&&Number.isFinite(q)?q*factor:NaN;
- const baseFactor=N(baseRule(b,it,u).factor),suggestedFactor=u==='کیلوگرم'&&candidates.length===1&&good(q)&&good(tq)?tq/q:NaN,confirmedFactor=r.confirmed?factor:NaN;
- if(u==='کیلوگرم'&&good(suggestedFactor))m.push(['amber','ضریب پیشنهادی از سند: '+fmtFactor(suggestedFactor)+' کیلوگرم/جز ('+fmt(tq)+' ÷ '+fmt(q)+')؛ نیازمند تأیید مستقل']);
- if(u==='کیلوگرم'&&candidates.length>1)m.push(['amber','ضریب مستقل از این گروه قابل استنتاج نیست؛ چند قلم کارآمد شناسه مشترک دارند']);
- if(r.confirmed)m.push(['green','ضریب تأییدشده: '+fmtFactor(factor)]);
- if(!good(factor)){m.push(['red',u==='کیلوگرم'?'ضریب تبدیل وزن تعریف نشده یا نامعتبر است':u==='کارتن'?'ضریب تبدیل کارتن تعریف نشده یا نامعتبر است':'ضریب تبدیل به '+u+' تعریف نشده یا نامعتبر است']);issue=true}
- else if(!r.confirmed){m.push(['amber','ضریب پیشنهادی '+fmt(factor)+' '+u+' به ازای هر واحد جز؛ '+(r.why||'نیازمند تأیید')]);}
- if(!Number.isFinite(q)){m.push(['red','تعداد واحد جز کارآمد نامعتبر است']);issue=true}
- if(candidates.length===1&&Number.isFinite(converted)&&Math.abs(converted-tq)>1e-6){m.push([r.confirmed?'red':'amber',(r.confirmed?'اختلاف تعداد پس از تبدیل: ':'اختلاف آزمایشی با ضریب پایه: ')+fmt(converted-tq)+' '+u]);}
- if(!m.length)m.push(['green','شناسه و ضریب تأیید شده']);
- messages.push({code,m});raw.push({code,carton:N(b[12]),part:N(b[13]),qty:q,base:N(b[9]),unit:b[11],factor,baseFactor,suggestedFactor,confirmedFactor,amount:N(b[15])});br+=N(b[15]);if(!Number.isFinite(converted))bq=NaN;else bq+=converted;if(!r.confirmed){uncertain=true;unconfirmed=true}observed.push({code,name:b[8],unit:u,it,b,r,proposal,baseFactor,suggestedFactor,tradeId:i,docs:g.docs});}
- if(!raw.length){bq=NaN;br=NaN;issue=true;reason.push(edge.length?'ارتباط احتمالی مبهم است؛ انتخاب قطعی انجام نشد':candidates.length?'قلم قابل تخصیص قطعی نیست':'قلم متناظر در فاکتور یافت نشد')}
- let diff=bq-tq,ta=sum(ts,t=>N(t[11]));if(Number.isFinite(diff)&&Math.abs(diff)>1e-6){qtyDiff=true;if(raw.length>1)reason.push('اختلاف مقدار تجمیعی: '+fmt(diff)+' '+u+'؛ وزن هر کد به‌تنهایی از این سند قابل استنتاج نیست')}
- if(Number.isFinite(diff)&&Math.abs(diff)<=1e-6&&raw.length)reason.push('مقدار '+(uncertain?'با ضرایب پیشنهادی':'پس از تبدیل')+' برابر است');
- if(Number.isFinite(br)&&Number.isFinite(ta)&&Math.abs(br-ta)>0.00001)reason.push('اختلاف ریالی این قلم/گروه: '+fmt(br-ta)+' ریال');
- details.push({i,u,name:ts[0][8],tq,bq,d:diff,ta,ba:br,codes,raw,baseIds,proposal,uncertain,messages,reason:reason.join('؛ ')})}
- for(const b of bs.filter(b=>!consumed.has(b))){extra=true;let it=items.get(id(b[7])),baseId=id(it?.[7]),code=id(b[7]),m=[];if(!it)m.push(['red','کالا در بانک اطلاعات پایه موجود نیست']);if(!validId(baseId))m.push(['red',baseId?'شناسه پایه نامعتبر: '+baseId:'فاقد شناسه جامع تجارت در کارآمد']);else if(!tr.some(t=>id(t[7])===baseId))m.push(['amber','شناسه '+baseId+' در اسناد این گروه وجود ندارد']);if((reverse.get(b)||[]).length)m.push(['amber','ارتباط پیشنهادی مبهم؛ نیازمند انتخاب کاربر']);if((exactOwner.get(b)||[]).length>1)m.push(['amber','شناسه دارای چند واحد؛ تخصیص نیازمند بررسی']);m.push(['amber','قلم کارآمد بدون ردیف متناظر در خروجی فعلی تجارت؛ ثبت‌نشدن قطعی نیست']);details.push({i:'—',u:'—',name:b[8],tq:NaN,bq:NaN,d:NaN,ta:NaN,ba:N(b[15]),codes:[code+' — '+b[8]],raw:[{code,carton:N(b[12]),part:N(b[13]),qty:N(b[14]),base:N(b[9]),unit:b[11],factor:NaN,amount:N(b[15])}],baseIds:[baseId||'فاقد شناسه'],uncertain:false,messages:[{code,m}],reason:'واحد تجارت مشخص نیست؛ ضریب برای این قلم محاسبه نشده است'});for(const u of [...new Set(tr.map(t=>norm(t[9])))])observed.push({code,name:b[8],unit:u,it,b,r:ruleFor(b,it,u)})}
- if(!bs.length)issue=true;const amount=N(h[7]),delta=amount-g.amount;let status=ambig||issue?'mapping':qtyDiff?(unconfirmed||!g.map.confirmed?'mapping':'diff'):extra?'partial':unconfirmed||!g.map.confirmed?'provisional':!Number.isFinite(delta)||Math.abs(delta)>Math.max(0,N($('tol').value)||0)?'money':'ok';return {details,delta,status,buyAmount:amount,bs,unconfirmed:unconfirmed||!g.map.confirmed}}
-const requiredFiles=['trade','items','suppliers','headers','buy'];
-function postingIssue(h){const date=norm(h[9]),no=norm(h[11]),m=date.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})$/),validDate=!!m&&Number(m[1])>0&&Number(m[2])>=1&&Number(m[2])<=12&&Number(m[3])>=1&&Number(m[3])<=31,validNo=/^\d+$/.test(no)&&Number(no)>0;return [!validDate?'تاریخ سند ندارد یا نامعتبر است':'',!validNo?'شماره سند ندارد یا نامعتبر است':''].filter(Boolean).join('؛ ')}
-function renderPending(){const all=(data.headers||[]).filter(h=>norm(h[0])==='فاکتور عادی'),pending=all.filter(h=>postingIssue(h));$('pendingCount').textContent=data.headers?'('+fmt(pending.length)+')':'';$('pendingAlert').hidden=!pending.length;$('pendingAlert').innerHTML=pending.length?fmt(pending.length)+' فاکتور سندنشده یا ناقص؛ فقط بررسی آزمایشی، بدون تطبیق نهایی. <button class="btn alt" onclick="tab(\'pending\')">مشاهده فهرست</button>':'';$('pendingTable').innerHTML=data.headers?'<p class="muted">'+fmt(all.length-pending.length)+' فاکتور سندشده / '+fmt(pending.length)+' فاکتور سندنشده یا ناقص</p>'+table(['شعبه','شماره فاکتور','تأمین‌کننده','تاریخ خرید','فاکتور تأمین‌کننده','مبلغ (ریال)','تاریخ سند','شماره سند','علت عدم تأیید نهایی'],pending.map(h=>[E(h[1]),E(h[2]),E(h[6]),E(h[4]),E(h[3]),num(N(h[7])),E(h[9])||'—',E(h[11])||'—','<span class="tag amber">'+E(postingIssue(h))+'</span>'])):'هنوز فایل فاکتور خرید وارد نشده است.'}
-function run(){renderPending();const missing=requiredFiles.filter(k=>!data[k]?.length);$('readiness').hidden=!missing.length;$('readiness').textContent=missing.length?'برای اجرای مغایرت‌گیری، فایل‌های زیر را وارد کنید: '+missing.map(k=>labels[k]).join('، '):'';if(missing.length){results=[];observed=[];quality={};openRows.clear();renderDashboard();renderResults();renderRules();renderQuality();return false}observed=[];let trade=data.trade||[],allHeaders=(data.headers||[]).filter(h=>norm(h[0])==='فاکتور عادی'),headers=allHeaders,buy=data.buy||[],items=new Map((data.items||[]).map(r=>[id(r[0]),r])),bu=groupBy(buy.filter(b=>norm(b[0])==='خرید'),b=>key(b[4],b[3],b[5]));let groups=groupBy(trade,t=>{let s=seller(t[3]),ref=tradeRef(t);return s+'|'+(s==='10100756864'&&ref?ref:id(t[0]))});results=[];
-for(const [gid,rows] of groups){let t=rows[0],s=seller(t[3]),ref=tradeRef(t),map=mapping(s,data.suppliers),docs=[...new Set(rows.map(r=>id(r[0])))],g={gid,rows,s,sname:name(t[3]),ref,docs,invoice:[...new Set(rows.map(r=>id(r[1])))].filter(Boolean).join('، '),date:t[2],amount:sum(rows,r=>N(r[11])),map};let pool=allHeaders.filter(h=>map.codes.includes(id(h[5]))),matchesRef=h=>ref&&(s==='14007334673'?orderBuy(h)===ref:id(h[3])===ref);let direct=pool.filter(matchesRef),exact=direct.length===1?direct[0]:null;let ranked=pool.map(h=>{let lines=bu.get(key(h[1],h[2],h[5]))||[],ids=new Set(lines.map(b=>id(items.get(id(b[7]))?.[7]))),count=rows.filter(t=>ids.has(id(t[7]))).length;let rel=Math.abs(N(h[7])-g.amount)/Math.max(1,Math.abs(g.amount));const exactAmount=good(g.amount)&&Number.isFinite(N(h[7]))&&Math.abs(N(h[7])-g.amount)<=1;return {h,count,rel,exactAmount,hasLines:lines.length>0,score:count/rows.length*4+Math.max(0,1-rel)*2+(norm(h[4])===norm(t[2])?1:0)}}).filter(x=>x.count>0||x.rel<0.02||x.exactAmount).sort((a,b)=>Number(b.exactAmount)-Number(a.exactAmount)||b.score-a.score);
-const equal=ranked.filter(x=>x.exactAmount),preview=!direct.length&&equal.length===1&&equal[0].hasLines&&postingIssue(equal[0].h)?equal[0].h:null;
-let chosen=manual[gid]!==undefined?pool.find(h=>key(h[1],h[2],h[5])===manual[gid]):exact||preview;
-let r={...g,candidates:ranked.slice(0,5),direct,chosen,manual:manual[gid]!==undefined,autoPreview:!!preview&&chosen===preview&&manual[gid]===undefined,status:direct.length>1?'conflict':ranked.length?'review':'none'};
-if(chosen){Object.assign(r,compare(g,chosen,bu,items));r.accountingIssue=postingIssue(chosen);if(r.accountingIssue){r.previewStatus=r.status;r.status='unposted'}}results.push(r)}
-let reuse=groupBy(results.filter(r=>r.chosen),r=>key(r.chosen[1],r.chosen[2],r.chosen[5]));for(let a of reuse.values())if(a.length>1)for(let r of a){r.reuseConflict=true;if(r.accountingIssue){r.previewStatus='conflict';r.status='unposted'}else r.status='conflict'}quality={items,bu,trade,headers:allHeaders,buy,reuse};renderDashboard();renderResults();renderRules();renderQuality();return true}
-function renderDashboard(){let count=s=>sum(results.filter(r=>r.status===s),r=>r.docs.length),n=sum(results,r=>r.docs.length);$('metrics').innerHTML=[[n,'اسناد تجارت'],[results.length,'گروه سند'],[sum(results.filter(r=>r.chosen),r=>r.docs.length),'اسناد مرتبط با فاکتور'],[count('ok'),'تطبیق کامل تأییدشده'],[count('provisional'),'برابر با قواعد پیشنهادی'],[count('unposted'),'اسناد در انتظار سند حسابداری'],[n-count('ok')-count('provisional')-count('unposted'),'سایر وضعیت‌ها']].map(([v,l])=>`<div class="metric"><span>${l}</span><strong>${fmt(v)}</strong></div>`).join('');let su=groupBy(results,r=>r.s);$('supplierSummary').innerHTML=table(['تأمین‌کننده','اسناد','گروه','مرتبط','برابر آزمایشی / قطعی','نیازمند بررسی'],[...su.values()].map(a=>[E(a[0].sname),fmt(sum(a,r=>r.docs.length)),fmt(a.length),fmt(sum(a.filter(r=>r.chosen),r=>r.docs.length)),fmt(sum(a.filter(r=>['ok','provisional','money'].includes(r.status)),r=>r.docs.length)),fmt(sum(a.filter(r=>!['ok','provisional','money'].includes(r.status)),r=>r.docs.length))]))}
-function table(head,rows){return `<table><thead><tr>${head.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
-function options(el,values){let old=el.value;el.innerHTML='<option value="">همه</option>'+values.map(([v,l])=>`<option value="${E(v)}">${E(l)}</option>`).join('');el.value=old}
-function filtered(){let q=norm($('search').value),s=$('supplierFilter').value,st=$('statusFilter').value;return results.filter(r=>(!s||r.s===s)&&(!st||r.status===st)&&(!q||norm([r.sname,r.docs,r.invoice,r.ref,r.chosen?.[2],r.chosen?.[3],r.chosen?.[1],r.chosen?.[4],r.chosen?.[8],r.chosen?.[9],r.chosen?.[10],r.chosen?.[11],...(r.candidates||[]).flatMap(c=>[c.h[2],c.h[3],c.h[10]])].join(' ')).includes(q)))}
-function renderResults(){options($('supplierFilter'),[...new Map(results.map(r=>[r.s,r.sname]))]);options($('statusFilter'),Object.entries(statusText));let a=filtered();$('resultInfo').textContent=fmt(a.length)+' گروه / '+fmt(sum(a,r=>r.docs.length))+' سند';$('resultTable').innerHTML=`<table><thead><tr><th>تأمین‌کننده / مرجع</th><th>اسناد</th><th>فاکتور کارآمد</th><th>مبلغ تجارت</th><th>اختلاف ریالی</th><th>وضعیت</th><th class="no-print">جزئیات</th></tr></thead><tbody>${a.map(r=>{let i=results.indexOf(r);return `<tr><td>${E(r.sname)}<br><span class="muted num">${E(r.ref||r.invoice||r.docs[0])}</span></td><td>${fmt(r.docs.length)}</td><td>${r.chosen?E(r.chosen[1])+' / <b class="num">'+E(r.chosen[2])+'</b><br><span class="muted">تاریخ خرید: <bdi>'+E(r.chosen[4])+'</bdi></span>':'—'}</td><td>${num(r.amount)}</td><td>${num(r.delta)}</td><td>${tag(r.status)}</td><td class="no-print"><button class="btn alt" onclick="toggle(${i})">${openRows.has(i)?'بستن':'مشاهده'}</button></td></tr>${openRows.has(i)?`<tr><td colspan="7" class="details">${detailHTML(r,i)}</td></tr>`:''}`}).join('')}</tbody></table>`}
-function toggle(i){openRows.has(i)?openRows.delete(i):openRows.add(i);renderResults()}
-function field(label,value,wide=false){return `<div class="meta-box ${wide?'meta-wide':''}"><small>${label}</small><b class="${wide?'note-text':''}">${E(value??'')||'—'}</b></div>`}
-function detailHTML(r,i){let opts=[...new Map([...r.direct,...r.candidates.map(x=>x.h),...(r.chosen?[r.chosen]:[])].map(h=>[key(h[1],h[2],h[5]),h]))],h=r.chosen;
- let tradeMeta=`<div class="section-label">اطلاعات سند جامع تجارت</div><div class="meta-grid">${field('شماره سند',r.docs.join('، '))}${field('شماره صورتحساب',r.invoice||'فاقد شماره')}${field('تاریخ سند تجارت',[...new Set(r.rows.map(t=>t[2]))].join('، '))}${field('مقصد',r.rows[0][4])}${field('وضعیت',r.rows[0][6])}${field('شرح سند تجارت',[...new Set(r.rows.map(t=>t[5]))].join(' / '),true)}</div>`;
- let buyMeta=h?`<div class="section-label">اطلاعات فاکتور خرید کارآمد</div><div class="meta-grid">${field('شماره فاکتور خرید (جستجو در کارآمد)',h[2])}${field('شعبه',h[1])}${field('تاریخ فاکتور خرید',h[4])}${field('فاکتور تأمین‌کننده',h[3])}${field('شناسه فاکتور',h[10])}${field('شماره سند حسابداری',h[11])}${field('تاریخ سند حسابداری',h[9])}${field('مبلغ قابل پرداخت (ریال)',fmt(N(h[7])))}${field('توضیحات فاکتور خرید کارآمد',h[8],true)}</div>`:'';
- let rows=r.details?`<div class="section-label">مقایسه اقلام</div><div class="small muted">${r.autoPreview?'ارتباط پیشنهادی از مبلغ کل برابر تا یک ریال (غیرقطعی)':r.manual?'ارتباط دستی':'ارتباط از مرجع سند'} | ${fmt(r.rows.length)} ردیف واقعی تجارت / ${fmt(r.bs.length)} ردیف واقعی کارآمد / ${fmt(r.details.length)} گروه مقایسه (کدهای مشترک در یک گروه؛ اقلام بدون ارتباط جدا) | اختلاف تعداد = کارآمد تبدیل‌شده منهای تجارت</div><div class="scroll compare-table">${table(['شناسه / شرح کالا در تجارت','کد و شرح کارآمد / شناسه پایه','واحد تجارت','مقدار تجارت','تعداد واقعی کارآمد / ضریب','کارآمد تبدیل‌شده','اختلاف تعداد','مبلغ تجارت / کارآمد (ریال)','تشخیص و اقدام برای هر کالا'],r.details.map(d=>[E(d.i)+'<div class="muted" style="white-space:normal;min-width:185px;max-width:270px">'+E(d.name)+'</div>','<div style="white-space:normal;min-width:185px">'+d.codes.map(E).join('<br>')+((d.baseIds||[]).length?'<br><span class="muted">شناسه پایه: '+d.baseIds.map(x=>'<bdi>'+E(x)+'</bdi>').join('، ')+'</span>':'')+'</div>',E(d.u),num(d.tq),(d.raw||[]).map(b=>`<div>${num(b.qty)} ${E(b.unit)}<br><span class="muted">${fmt(b.carton)} کل × ${fmt(b.base)} + ${fmt(b.part)} جز<br></span>${d.u==='کیلوگرم'?factorDetails(b):'<span class="factor-line">ضریب محاسبه: '+fmtFactor(b.factor)+'</span>'}</div>`).join('')||'—',num(d.bq),num(d.d),num(d.ta)+'<br>'+num(d.ba),rowDiagnostics(d,i,r.details.indexOf(d))]))}</div>`:'<div class="note warn">فاکتور قطعی یافت نشد. پیشنهادها با اشتراک شناسه و نزدیکی مبلغ رتبه‌بندی شده‌اند و فقط با انتخاب کاربر ارتباط برقرار می‌شود.</div>';
- return tradeMeta+buyMeta+candidateEvidence(r)+`<div class="toolbar no-print"><select id="candidate${i}"><option value="">انتخاب فاکتور پیشنهادی</option>${opts.map(([k,h])=>`<option ${r.chosen&&key(r.chosen[1],r.chosen[2],r.chosen[5])===k?'selected':''} value="${E(k)}">${E(h[1])} / ${E(h[2])} — ${E(h[3])} — ${E(h[4])} — ${fmt(N(h[7]))} ریال — ${postingIssue(h)?'سندنشده':'سندشده'}</option>`).join('')}</select><button class="btn alt" onclick="choose(${i})">انتخاب فاکتور برای بررسی</button><button class="btn alt" onclick="delete manual[results[${i}].gid];run()">بازگشت به خودکار</button></div>`+rows}
-function candidateEvidence(r){let notice=r.accountingIssue?'<div class="note warn"><b>در انتظار سند حسابداری — مقایسه آزمایشی</b><br>'+E(r.accountingIssue)+'؛ نتیجه مقایسه: '+E(statusText[r.previewStatus]||r.previewStatus)+(r.autoPreview?'<br>فاکتور پیشنهادی از مبلغ کل برابر تا یک ریال در همین تأمین‌کننده؛ شماره مرجع متفاوت است و ارتباط قطعی نیست.':'')+(r.reuseConflict?'<br>فاکتور به بیش از یک گروه مرتبط شده؛ بررسی دستی الزامی است.':'')+'</div>':'';if((r.chosen&&!r.accountingIssue)||!r.candidates.length)return notice;return notice+'<div class="section-label">فاکتورهای پیشنهادی (غیرقطعی)</div><p class="muted small">اشتراک شناسه یا نزدیکی مبلغ فقط دلیل پیشنهاد است. فاکتور سندنشده تنها برای مقایسه آزمایشی قابل انتخاب است.</p><div class="scroll">'+table(['شعبه / فاکتور','شناسه فاکتور','فاکتور تأمین‌کننده','تاریخ خرید','وضعیت سند','مبلغ کل کارآمد','اقلام تجارت با شناسه مشترک','اختلاف مبلغ کل'],r.candidates.map(x=>[E(x.h[1])+' / '+E(x.h[2]),E(x.h[10]),E(x.h[3]),E(x.h[4]),postingIssue(x.h)?'<span class="tag amber">سندنشده</span>':E(x.h[11])+' / '+E(x.h[9]),num(N(x.h[7])),fmt(x.count)+' از '+fmt(r.rows.length),num(N(x.h[7])-r.amount)]))+'</div>'}
-function fmtFactor(v){return Number.isFinite(v)?v.toLocaleString('fa-IR',{maximumFractionDigits:10}):'—'}
-function factorDetails(b){return '<span class="factor-line">ضریب پایه کارآمد: <b>'+fmtFactor(b.baseFactor)+'</b></span><span class="factor-line factor-proposed">پیشنهاد سند: <b>'+fmtFactor(b.suggestedFactor)+'</b></span><span class="factor-line factor-confirmed">ضریب تأییدشده: <b>'+fmtFactor(b.confirmedFactor)+'</b></span><span class="factor-line">ضریب محاسبه: <b>'+fmtFactor(b.factor)+'</b></span>'}
-function rowDiagnostics(d,i,j){return `<div class="diagnostics">${(d.messages||[]).map((x,k)=>`<div class="diag-item"><b class="num">${E(x.code)}</b>${x.m.map(([tone,msg])=>`<div class="diag-message"><span class="diag-dot ${tone}"></span><span>${E(msg)}</span></div>`).join('')}${d.u!=='—'?`<button class="btn alt no-print" onclick="inspectRule(${i},${j},${k})">تنظیم شناسه / ضریب</button>`:''}</div>`).join('')}${d.reason?`<div class="diag-summary">${E(d.reason)}</div>`:''}</div>`}
-function inspectRule(i,j,k=0){let d=results[i].details[j];$('ruleSearch').value=d.raw[k].code;tab('rules');renderRules();$('ruleTable').scrollIntoView({block:'start'})}
-function choose(i){let v=$('candidate'+i).value;if(!v)return;manual[results[i].gid]=v;run()}
-function renderRules(){let ss=[...new Map(results.map(r=>[r.s,r.sname]))];$('supplierRules').innerHTML=table(['فروشنده','شناسه ملی','کدهای کارآمد','تأیید'],ss.map(([s,n])=>{let m=mapping(s,data.suppliers);return [E(n),E(s),`<input value="${E(m.codes.join(','))}" data-seller="${E(s)}" onchange="setMap(this.dataset.seller,this.value,null)">`,`<input type="checkbox" ${m.confirmed?'checked':''} data-seller="${E(s)}" onchange="setMap(this.dataset.seller,null,this.checked)">`]}));let q=norm($('ruleSearch').value),groups=groupBy(observed,o=>o.code+'|'+o.unit);
- const rows=[...groups.entries()].map(([k,a])=>{const o=a.find(x=>x.proposal)||a[0],base=baseRule(o.b,o.it,o.unit),saved=rules[k],r=saved||{...base,tradeId:o.r.tradeId,confirmed:false};
- const suggestions=[...new Map(a.filter(x=>good(x.suggestedFactor)).map(x=>[x.suggestedFactor.toPrecision(10),x])).values()];
- const ids=[...new Set(a.filter(x=>good(x.suggestedFactor)).map(x=>x.tradeId))];
- const distinct=suggestions.length,unique=distinct===1&&ids.length===1;const proposalHTML=distinct?suggestions.map(x=>'<span class="factor-line factor-proposed">'+fmtFactor(x.suggestedFactor)+' <small class="muted">سند '+E((x.docs||[]).join('، '))+'</small></span>').join('')+(unique?'<button class="btn alt" data-rule="'+E(k)+'" onclick="useProposal(this.dataset.rule)">انتخاب پیشنهاد</button>':'<span class="factor-line factor-proposed">پیشنهادهای متفاوت؛ بررسی دستی</span>'):'—';
- return {k,o,r,base,proposalHTML};}).filter(({o,r})=>!q||norm([o.code,o.name,r.tradeId,o.unit].join(' ')).includes(q));
- $('ruleTable').innerHTML='<div class="muted small">'+fmt(rows.length)+' قاعده مرتبط؛ پیشنهاد سند فقط با تأیید مستقل به ضریب محاسبه تبدیل می‌شود.</div>'+table(['کد / نام کالا','واحد تجارت','شناسه تجارت','ضریب پایه کارآمد','ضریب پیشنهادی سند','ضریب قابل ثبت / تأیید','ضریب تأییدشده','تأیید'],rows.map(({k,o,r,base,proposalHTML})=>[E(o.code)+'<br>'+E(o.name),E(o.unit),'<input style="width:145px" value="'+E(r.tradeId)+'" data-rule="'+E(k)+'" onchange="setRule(this.dataset.rule,\'tradeId\',this.value)">',fmtFactor(base.factor),'<div class="factor-options">'+proposalHTML+'</div>','<input aria-label="ضریب قابل ثبت" type="number" step="any" min="0" style="width:120px" value="'+(good(N(r.factor))&&(rules[k]||o.unit!=='کیلوگرم')?N(r.factor):'')+'" data-rule="'+E(k)+'" onchange="setRule(this.dataset.rule,\'factor\',this.value)">',r.confirmed?fmtFactor(N(r.factor)):'—','<input aria-label="تأیید ضریب" type="checkbox" '+(r.confirmed?'checked':'')+' data-rule="'+E(k)+'" onchange="setRule(this.dataset.rule,\'confirmed\',this.checked)">']));}
-function useProposal(k){const a=observed.filter(o=>o.code+'|'+o.unit===k&&good(o.suggestedFactor)),values=new Set(a.map(o=>o.suggestedFactor.toPrecision(10))),ids=new Set(a.map(o=>o.tradeId));if(values.size!==1||ids.size!==1)return;const o=a[0];rules[k]={...(rules[k]||o.r),tradeId:o.tradeId,factor:o.suggestedFactor,confirmed:false,why:'پیشنهاد سند؛ در انتظار بررسی مستقل'};run()}
-function setMap(s,v,c){let m=mapping(s,data.suppliers);maps[s]={codes:v===null?m.codes:v.split(/[,،;\s]+/).map(norm).filter(Boolean),confirmed:c===null?false:c};}
-function setRule(k,f,v){let o=observed.find(o=>o.code+'|'+o.unit===k&&o.proposal)||observed.find(o=>o.code+'|'+o.unit===k);if(!o)return;let r={...(rules[k]||{...o.r,factor:o.unit==='کیلوگرم'?NaN:o.r.factor})};r[f]=f==='factor'?N(v):f==='tradeId'?id(v):v;if(f!=='confirmed')r.confirmed=false;if(r.confirmed&&(!good(N(r.factor))||!validId(r.tradeId))){r.confirmed=false;alert('شناسه ۱۳ رقمی و ضریب مثبت لازم است.')}if(r.confirmed)r.why='ضریب تأییدشده کاربر';rules[k]=r;run()}
-function renderQuality(){let {items=new Map,trade=[],buy=[],headers=[],bu=new Map}=quality,ti=new Set(trade.map(t=>id(t[7]))),ii=new Set([...items.values()].map(r=>id(r[7])).filter(x=>/^\d{13}$/.test(x))),missing=[...ti].filter(i=>!ii.has(i)),qtybad=buy.filter(b=>!Number.isFinite(N(b[14]))||Math.abs(N(b[12])*N(b[9])+(Number.isFinite(N(b[13]))?N(b[13]):0)-N(b[14]))>1e-6),orphans=headers.filter(h=>!bu.has(key(h[1],h[2],h[5]))),returns=buy.filter(b=>norm(b[0])==='برگشت از خرید'),duplicates=[...groupBy([...items.values()].filter(r=>/^\d{13}$/.test(id(r[7]))),r=>id(r[7])).values()].filter(a=>a.length>1),docMap=new Map((data.docs||[]).map(r=>[id(r[0]),r])),docCheck=[...groupBy(trade,t=>id(t[0]))].filter(([i,a])=>!docMap.has(i)||Math.abs(sum(a,t=>N(t[11]))-N(docMap.get(i)[5]))>0.1);$('qualityContent').innerHTML=`<div class="grid">${[[items.size,'کد کالای پایه'],[missing.length,'شناسه تجارت فاقد نگاشت پایه'],[qtybad.length,'خطای فرمول تعداد خرید'],[orphans.length,'سربرگ بدون ریز خرید'],[returns.length,'ردیف برگشت خرید (جدا از تطبیق)'],[duplicates.length,'شناسه مشترک چند کالا'],[data.docs?docCheck.length:NaN,'اختلاف سربرگ و ریز تجارت']].map(([v,l])=>`<div class="metric"><span>${l}</span><strong>${fmt(v)}</strong></div>`).join('')}</div><div class="panel"><h2>شناسه‌های فاقد نگاشت پایه</h2><div class="scroll">${table(['شناسه','تأمین‌کننده','شرح کالا'],missing.map(i=>{let t=trade.find(t=>id(t[7])===i);return [E(i),E(name(t[3])),`<div style="white-space:normal">${E(t[8])}</div>`]}))}</div></div><div class="panel"><h2>موارد دارای شناسه مشترک در خریدهای فعلی</h2><div class="scroll">${table(['شناسه','کدها و نام کالاها'],duplicates.filter(a=>a.some(r=>buy.some(b=>id(b[7])===id(r[0])))).slice(0,100).map(a=>[E(a[0][7]),`<div style="white-space:normal">${a.map(r=>E(r[0]+' — '+r[1])).join('<br>')}</div>`]))}</div></div>`}
-function download(content,filename,type){let url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}function exportCSV(){let safe=v=>{let s=String(typeof v==='number'&&!Number.isFinite(v)?'':v??'');if(/^[\s]*[=+@\-]/.test(s)&&!/^[-+]?\d+(\.\d+)?$/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};let rows=[['تامین کننده','اسناد','صورتحساب','مرجع','شعبه','فاکتور داخلی','تاریخ فاکتور خرید','فاکتور تامین کننده','توضیحات خرید','مبلغ تجارت','مبلغ کارآمد','اختلاف ریالی','وضعیت','نتیجه مقایسه آزمایشی','وضعیت سند حسابداری'],...filtered().map(r=>[r.sname,r.docs.join(' '),r.invoice,r.ref,r.chosen?.[1],r.chosen?.[2],r.chosen?.[4],r.chosen?.[3],r.chosen?.[8],r.amount,r.buyAmount,r.delta,statusText[r.status],r.accountingIssue?statusText[r.previewStatus]||'':'',r.chosen?(r.accountingIssue||'سندشده'):'نامشخص'])];download('\ufeff'+rows.map(r=>r.map(safe).join(',')).join('\r\n'),'reconciliation.csv','text/csv;charset=utf-8')}
-function saveSettings(){try{localStorage.setItem('taminkala-ntsw-v1',JSON.stringify({rules,maps,tol:$('tol').value}));alert('تنظیمات ذخیره شد.')}catch(e){alert('ذخیره مرورگر ممکن نیست؛ خروجی JSON بگیرید.')}}function downloadSettings(){download(JSON.stringify({rules,maps,tol:$('tol').value},null,2),'ntsw-settings.json','application/json')}
-async function loadSettings(f){if(!f)return;try{let s=JSON.parse(await f.text());rules=s.rules||{};maps=s.maps||{};$('tol').value=s.tol||0;run()}catch(e){alert('فایل تنظیمات معتبر نیست')}}try{let s=JSON.parse(localStorage.getItem('taminkala-ntsw-v1')||'null');if(s){rules=s.rules||{};maps=s.maps||{};$('tol').value=s.tol||0}}catch(e){}refreshUploads();run();tab("import");
+  const FILE_META = [
+    { key: 'trade', title: 'جامع تجارت — تفکیک کالا', desc: 'خروجی ریز اقلام اسناد از سامانه جامع تجارت', required: true },
+    { key: 'items', title: 'اطلاعات پایه کالا', desc: 'خروجی کالاهای کارآمد شامل ستون‌های شناسه تجارت و ضریب', required: true },
+    { key: 'suppliers', title: 'اطلاعات تأمین‌کنندگان', desc: 'فهرست تأمین‌کنندگان کارآمد و شناسه ملی آن‌ها', required: true },
+    { key: 'headers', title: 'فاکتور خرید کارآمد', desc: 'سربرگ فاکتورهای خرید به تفکیک شعبه و وضعیت سند', required: true },
+    { key: 'buy', title: 'گزارش تجمیعی خرید', desc: 'ریز اقلام و تعداد خریدهای ثبت‌شده در کارآمد', required: true },
+    { key: 'docs', title: 'جامع تجارت — تفکیک سند', desc: 'اختیاری؛ برای کنترل جمع مبلغ اسناد تجارت', required: false }
+  ];
+
+  const REQUIRED = ['trade', 'items', 'suppliers', 'headers', 'buy'];
+  const SEEDS = { '14007334673': ['402007', '402011'], '10100373846': ['401024'] };
+
+  const STATUS_TEXT = {
+    ok: 'تطبیق کامل',
+    money: 'اختلاف ریالی',
+    diff: 'اختلاف مقدار / ضریب',
+    partial: 'پوشش ناقص فاکتور',
+    unposted: 'در انتظار سند حسابداری',
+    unmatched: 'فاقد فاکتور متناظر'
+  };
+
+  const STATUS_TONE = {
+    ok: 'green',
+    money: 'blue',
+    diff: 'red',
+    partial: 'amber',
+    unposted: 'amber',
+    unmatched: 'red'
+  };
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const norm = s => String(s ?? '')
+    .replace(/[۰-۹]/g, c => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c))
+    .replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c))
+    .replace(/ي/g, 'ی')
+    .replace(/ك/g, 'ک')
+    .replace(/\u200c/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const numVal = s => {
+    if (s === null || s === undefined) return NaN;
+    const t = norm(s);
+    if (!t) return NaN;
+    return Number(t.replace(/[,٬]/g, '').replace(/٫/g, '.'));
+  };
+
+  const cleanFloat = n => (Number.isFinite(n) ? Number(n.toPrecision(10)) : NaN);
+  const fmt = (n, max = 4) => (Number.isFinite(n) ? cleanFloat(n).toLocaleString('fa-IR', { maximumFractionDigits: max }) : '—');
+  const fmtFactor = n => (Number.isFinite(n) ? cleanFloat(n).toLocaleString('fa-IR', { maximumFractionDigits: 6 }) : '—');
+  const numHtml = (n, max = 4) => `<span class="num">${fmt(n, max)}</span>`;
+  const tag = s => `<span class="tag ${STATUS_TONE[s] || ''}">${STATUS_TEXT[s] || esc(s)}</span>`;
+  const good = n => Number.isFinite(n) && n > 0;
+  const validId = x => /^\d{13}$/.test(norm(x)) && !/^0+$/.test(norm(x));
+  const sellerId = s => norm(s).match(/\((\d{10,11})\)/)?.[1] || norm(s);
+  const sellerName = s => norm(s).split(' (')[0];
+  const invKey = (branch, no, sc) => [norm(branch), norm(no), norm(sc)].join('|');
+  const sum = (arr, fn) => arr.reduce((acc, x) => acc + fn(x), 0);
+  const groupBy = (arr, fn) => {
+    const m = new Map();
+    for (const x of arr) {
+      const k = fn(x);
+      if (!m.has(k)) m.set(k, []);
+      m.get(k).push(x);
+    }
+    return m;
+  };
+
+  let data = {};
+  let fileNames = {};
+  let results = [];
+  let overrides = {};
+  let supplierMaps = {};
+  let manualLinks = {};
+  let logs = [];
+  let itemFixes = [];
+  let quality = {};
+  let openRows = new Set();
+  let toastTimer = null;
+
+  function showToast(msg) {
+    const el = $('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function switchTab(t) {
+    for (const x of ['import', 'results', 'quality', 'settings']) {
+      $(x).classList.toggle('hide', x !== t);
+    }
+    document.querySelectorAll('#nav button[data-tab]').forEach(b => {
+      const on = b.dataset.tab === t;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    if (t === 'results') renderResults();
+    if (t === 'quality') renderQuality();
+    if (t === 'settings') renderSettings();
+  }
+
+  async function readXlsx(file) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const v = new DataView(bytes.buffer);
+    const u16 = o => v.getUint16(o, true);
+    const u32 = o => v.getUint32(o, true);
+    const dec = new TextDecoder();
+
+    let end = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+      if (u32(i) === 0x06054b50) { end = i; break; }
+    }
+    if (end < 0) throw new Error('فایل اکسل (.xlsx) معتبر نیست');
+
+    let p = u32(end + 16);
+    const entries = {};
+    for (let i = 0; i < u16(end + 10); i++) {
+      if (u32(p) !== 0x02014b50) throw new Error('ساختار فایل اکسل پشتیبانی نمی‌شود');
+      const len = u16(p + 28);
+      const extra = u16(p + 30);
+      const comment = u16(p + 32);
+      const fname = dec.decode(bytes.slice(p + 46, p + 46 + len));
+      entries[fname] = { method: u16(p + 10), size: u32(p + 20), offset: u32(p + 42) };
+      p += 46 + len + extra + comment;
+    }
+
+    async function get(path) {
+      const e = entries[path];
+      if (!e) return null;
+      const off = e.offset + 30 + u16(e.offset + 26) + u16(e.offset + 28);
+      const b = bytes.slice(off, off + e.size);
+      if (e.method === 0) return dec.decode(b);
+      if (e.method !== 8) throw new Error('روش فشرده‌سازی فایل پشتیبانی نمی‌شود');
+      if (!window.DecompressionStream) throw new Error('مرورگر نیاز به به‌روزرسانی دارد');
+      return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    }
+
+    const parse = s => new DOMParser().parseFromString(s, 'application/xml');
+    const els = (x, n) => Array.from(x.getElementsByTagNameNS('*', n));
+
+    let shared = [];
+    const st = await get('xl/sharedStrings.xml');
+    if (st) shared = els(parse(st), 'si').map(x => els(x, 't').map(y => y.textContent).join(''));
+
+    let sheetPath = 'xl/worksheets/sheet1.xml';
+    const wb = await get('xl/workbook.xml');
+    const rel = await get('xl/_rels/workbook.xml.rels');
+    if (wb && rel) {
+      const s = els(parse(wb), 'sheet')[0];
+      const rid = s?.getAttribute('r:id');
+      const r = els(parse(rel), 'Relationship').find(x => x.getAttribute('Id') === rid);
+      if (r) {
+        const tgt = r.getAttribute('Target').replace(/^\/+/, '');
+        sheetPath = tgt.startsWith('xl/') ? tgt : 'xl/' + tgt;
+      }
+    }
+
+    const xml = await get(sheetPath);
+    if (!xml) throw new Error('برگه اول فایل اکسل پیدا نشد');
+
+    return els(parse(xml), 'row').map(r => {
+      const a = [];
+      for (const c of els(r, 'c')) {
+        const ref = c.getAttribute('r') || 'A';
+        let i = 0;
+        for (const ch of ref.match(/^[A-Z]+/)[0]) i = i * 26 + ch.charCodeAt(0) - 64;
+        i--;
+        const t = c.getAttribute('t');
+        const val = els(c, 'v')[0]?.textContent ?? '';
+        a[i] = t === 's' ? shared[Number(val)]
+          : t === 'inlineStr' ? els(c, 't').map(x => x.textContent).join('')
+          : t === 'b' ? val === '1'
+          : (t === 'str' || t === 'e') ? val
+          : val === '' ? ''
+          : Number.isFinite(Number(val)) ? Number(val) : val;
+      }
+      return a;
+    });
+  }
+
+  function detectFileType(headerRow) {
+    const h = new Set(headerRow.map(norm));
+    if (h.has('شماره سند') && h.has('شناسه کالا') && h.has('تعداد / مقدار کالا')) return 'trade';
+    if (h.has('شماره سند') && h.has('فروشنده') && h.has('مبلغ کل') && !h.has('شناسه کالا')) return 'docs';
+    if (h.has('کد') && h.has('سامانه جامع تجارت')) return 'items';
+    if (h.has('کد') && h.has('شناسه ملی') && !h.has('سامانه جامع تجارت')) return 'suppliers';
+    if (h.has('شماره فاکتور') && h.has('فاکتور تامین کننده') && h.has('مبلغ کل')) return 'headers';
+    if (h.has('نوع فاکتور') && h.has('کد کالا') && h.has('مجموع تعداد') && h.has('قابل پرداخت')) return 'buy';
+    return null;
+  }
+
+  function parseTable(kind, rows) {
+    const header = rows[0].map(norm);
+    const schema = SCHEMAS[kind];
+    const indexes = schema.map(col => header.indexOf(norm(col)));
+    const missing = schema.filter((col, idx) => {
+      if (indexes[idx] >= 0) return false;
+      if (kind === 'headers' && idx >= 9) return false;
+      return true;
+    });
+    if (missing.length) {
+      throw new Error('ستون‌های لازم یافت نشد: ' + missing.join('، '));
+    }
+    const rowKey = { trade: 0, docs: 0, items: 0, suppliers: 0, headers: 2, buy: 3 }[kind];
+    const out = rows.slice(1)
+      .map(r => indexes.map(i => (i >= 0 ? (r[i] ?? null) : null)))
+      .filter(r => norm(r[rowKey]) !== '');
+    if (!out.length) throw new Error('ردیف معتبری در فایل یافت نشد');
+    return out;
+  }
+
+  async function ingestFiles(fileList, forcedKind) {
+    const files = Array.from(fileList || []).filter(Boolean);
+    if (!files.length) return;
+    let okCount = 0;
+
+    for (const f of files) {
+      try {
+        const rows = await readXlsx(f);
+        if (!rows.length) throw new Error('فایل خالی است');
+        const kind = forcedKind || detectFileType(rows[0]);
+        if (!kind) throw new Error('نوع فایل از روی سرستون‌ها تشخیص داده نشد');
+        const parsed = parseTable(kind, rows);
+        data[kind] = parsed;
+        fileNames[kind] = f.name;
+        manualLinks = {};
+        const label = FILE_META.find(m => m.key === kind)?.title || kind;
+        logs.unshift({ ok: true, text: `${f.name} ← ${label} (${fmt(parsed.length)} ردیف)` });
+        okCount++;
+      } catch (e) {
+        logs.unshift({ ok: false, text: `خطا در ${f.name}: ${e.message}` });
+      }
+    }
+
+    refreshUploads();
+    const ready = run();
+    if (okCount > 0) {
+      showToast(ready ? 'همه فایل‌های اصلی آماده شدند؛ نتایج مغایرت‌گیری محاسبه شد.' : `${fmt(okCount)} فایل با موفقیت بارگذاری شد.`);
+    }
+  }
+
+  function refreshUploads() {
+    const loadedReq = REQUIRED.filter(k => data[k]?.length).length;
+    $('filesBadge').textContent = `${fmt(loadedReq)} از ۵`;
+    $('btnRun').disabled = loadedReq < REQUIRED.length;
+
+    $('uploads').innerHTML = FILE_META.map(m => {
+      const rows = data[m.key];
+      const loaded = !!(rows && rows.length);
+      const statusBadge = loaded
+        ? `<span class="tag green">${fmt(rows.length)} ردیف</span>`
+        : m.required
+          ? '<span class="tag">ضروری</span>'
+          : '<span class="tag">اختیاری</span>';
+      return `
+        <div class="upload-card ${loaded ? 'loaded' : ''} ${m.required ? '' : 'optional'}">
+          <div class="uc-top">
+            <h3>${esc(m.title)}</h3>
+            ${statusBadge}
+          </div>
+          <p class="uc-desc">${esc(m.desc)}</p>
+          <div class="uc-foot">
+            <span class="uc-meta" title="${esc(fileNames[m.key] || '')}">${loaded ? esc(fileNames[m.key] || 'بارگذاری شده') : 'بارگذاری نشده'}</span>
+            <label class="uc-pick">${loaded ? 'جایگزینی' : 'انتخاب فایل'}<input type="file" accept=".xlsx" data-kind="${m.key}"></label>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    $('uploads').querySelectorAll('input[data-kind]').forEach(inp => {
+      inp.addEventListener('change', e => {
+        ingestFiles(e.target.files, inp.dataset.kind);
+        inp.value = '';
+      });
+    });
+
+    $('logPanel').hidden = !logs.length;
+    $('importLog').innerHTML = logs.slice(0, 12).map(l =>
+      `<div class="log-item ${l.ok ? 'ok' : 'err'}">${l.ok ? '✓ ' : '✕ '}${esc(l.text)}</div>`
+    ).join('');
+  }
+
+  function getSupplierCodes(s, suppliers) {
+    if (supplierMaps[s] && supplierMaps[s].length) return supplierMaps[s];
+    const exact = (suppliers || []).filter(r => norm(r[2]) === s).map(r => norm(r[0]));
+    if (exact.length) return exact;
+    return SEEDS[s] || [];
+  }
+
+  function orderTrade(t) {
+    return norm(t[5]).match(/DS_OR_0*(\d+)/i)?.[1] || '';
+  }
+
+  function orderBuy(h) {
+    return norm(h[8]).match(/(?:^|\s)س\s*0*(\d+)/)?.[1] || '';
+  }
+
+  function tradeRef(t) {
+    const s = sellerId(t[3]);
+    if (s === '10100756864') return norm(t[1]).split('.')[0];
+    if (s === '14007334673') return orderTrade(t);
+    if (s === '10100373846') return norm(t[5]).match(/[-–]\s*(\d+)\s*(?:,|،|$)/)?.[1] || norm(t[1]);
+    return norm(t[1]);
+  }
+
+  function postingIssue(h) {
+    const date = norm(h[9]);
+    const no = norm(h[11]);
+    const m = date.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})$/);
+    const validDate = !!m && Number(m[1]) > 0 && Number(m[2]) >= 1 && Number(m[2]) <= 12 && Number(m[3]) >= 1 && Number(m[3]) <= 31;
+    const validNo = /^\d+$/.test(no) && Number(no) > 0;
+    return [!validDate ? 'تاریخ سند ثبت نشده' : '', !validNo ? 'شماره سند ثبت نشده' : ''].filter(Boolean).join('؛ ');
+  }
+
+  function nearAmount(a, b) {
+    return Number.isFinite(a) && Number.isFinite(b) && a > 0 && b > 0 && Math.abs(a - b) <= Math.max(10, Math.abs(a) * 0.00001);
+  }
+
+  function effectiveItemInfo(code, it) {
+    const ov = overrides[code];
+    const baseTradeId = norm(it?.[7]);
+    const baseFactor = numVal(it?.[8]);
+    const tradeId = ov && ov.tradeId !== undefined && ov.tradeId !== '' ? norm(ov.tradeId) : baseTradeId;
+    const factor = ov && good(numVal(ov.factor)) ? numVal(ov.factor) : baseFactor;
+    const overridden = !!(ov && ((ov.tradeId && norm(ov.tradeId) !== baseTradeId) || (good(numVal(ov.factor)) && Math.abs(numVal(ov.factor) - baseFactor) > 1e-9)));
+    return { baseTradeId, baseFactor, tradeId, factor, overridden };
+  }
+
+  function compareGroup(g, h, bu, items) {
+    const bs = bu.get(invKey(h[1], h[2], h[5])) || [];
+    const tr = g.rows;
+    const trGroups = groupBy(tr, t => norm(t[7]) + '|' + norm(t[9]));
+    const consumed = new Set();
+    const details = [];
+    let hasDiff = false;
+    let hasExtra = false;
+
+    const exactByGroup = new Map();
+    const exactOwner = new Map();
+    const tradeUnits = new Map();
+
+    for (const [k, ts] of trGroups) {
+      const [tid] = k.split('|');
+      if (!tradeUnits.has(tid)) tradeUnits.set(tid, []);
+      tradeUnits.get(tid).push(k);
+      const exact = validId(tid) ? bs.filter(b => {
+        const code = norm(b[7]);
+        const info = effectiveItemInfo(code, items.get(code));
+        return info.tradeId === tid;
+      }) : [];
+      exactByGroup.set(k, exact);
+      for (const b of exact) {
+        if (!exactOwner.has(b)) exactOwner.set(b, []);
+        exactOwner.get(b).push(k);
+      }
+    }
+
+    const reserved = new Set(exactOwner.keys());
+    const unreservedBuy = bs.filter(b => !reserved.has(b));
+
+    for (const [k, ts] of trGroups) {
+      const [tid, unit] = k.split('|');
+      const tq = sum(ts, t => numVal(t[10]));
+      const ta = sum(ts, t => numVal(t[11]));
+      const tname = ts[0][8];
+      const candidates = exactByGroup.get(k) || [];
+      const diag = [];
+      const raw = [];
+      let bq = 0;
+      let ba = 0;
+      let factorMissing = false;
+      let multiUnit = (tradeUnits.get(tid) || []).length > 1;
+
+      if (!validId(tid)) {
+        hasDiff = true;
+        diag.push(['red', 'شناسه کالا در سند جامع تجارت خالی یا نامعتبر است.']);
+      }
+      if (multiUnit) {
+        hasDiff = true;
+        diag.push(['amber', 'این شناسه در سند با چند واحد مختلف آمده است و نیازمند بررسی است.']);
+      }
+
+      for (const b of candidates) {
+        if (consumed.has(b) || (exactOwner.get(b) || []).length > 1) {
+          hasDiff = true;
+          diag.push(['amber', `کد ${norm(b[7])} بین چند ردیف با واحدهای متفاوت مشترک است.`]);
+          continue;
+        }
+        consumed.add(b);
+        const code = norm(b[7]);
+        const it = items.get(code);
+        const info = effectiveItemInfo(code, it);
+        const q = numVal(b[14]);
+        const amt = numVal(b[15]);
+        const factor = info.factor;
+        const converted = good(factor) && Number.isFinite(q) ? q * factor : NaN;
+        const docRatio = candidates.length === 1 && good(q) && good(tq) ? tq / q : NaN;
+
+        if (!it) {
+          hasDiff = true;
+          diag.push(['red', `کد ${code} در فایل اطلاعات پایه کالا یافت نشد.`]);
+        } else if (!good(factor)) {
+          factorMissing = true;
+          hasDiff = true;
+          diag.push(['red', `ضریب کالا (${code}) در اطلاعات پایه صفر یا خالی است.`]);
+          itemFixes.push({
+            type: 'missing_factor',
+            code,
+            name: b[8],
+            tradeId: tid,
+            unit,
+            current: fmtFactor(info.baseFactor),
+            suggested: good(docRatio) ? fmtFactor(docRatio) : '—',
+            note: 'ستون ضریب در اطلاعات پایه کالا صفر یا خالی است',
+            docs: g.docs.join('، ')
+          });
+        } else if (info.overridden) {
+          diag.push(['blue', `برای کد ${code} اصلاح موقت اعمال شده است (ضریب پایه: ${fmtFactor(info.baseFactor)}).`]);
+        }
+
+        raw.push({
+          code,
+          name: b[8],
+          baseId: info.baseTradeId || 'ثبت‌نشده',
+          qty: q,
+          unit: b[11],
+          carton: numVal(b[12]),
+          base: numVal(b[9]),
+          part: numVal(b[13]),
+          factor,
+          baseFactor: info.baseFactor,
+          docRatio,
+          converted,
+          amount: amt
+        });
+
+        ba += Number.isFinite(amt) ? amt : 0;
+        if (Number.isFinite(converted)) bq += converted;
+        else factorMissing = true;
+      }
+
+      if (!raw.length) {
+        hasDiff = true;
+        bq = NaN;
+        ba = NaN;
+
+        const singleHint = unreservedBuy.filter(b => nearAmount(ta, numVal(b[15])));
+        let hintText = '';
+        if (singleHint.length === 1) {
+          const b = singleHint[0];
+          const code = norm(b[7]);
+          const it = items.get(code);
+          const curId = norm(it?.[7]);
+          const curFac = numVal(it?.[8]);
+          const q = numVal(b[14]);
+          const ratio = good(q) && good(tq) ? tq / q : NaN;
+          hintText = curId
+            ? `احتمالاً متناظر با کد ${code} (${b[8]}) است که شناسه آن در کارآمد ${curId} ثبت شده.`
+            : `احتمالاً متناظر با کد ${code} (${b[8]}) است که فاقد شناسه جامع تجارت در کارآمد است.`;
+          itemFixes.push({
+            type: 'missing_id',
+            code,
+            name: b[8],
+            tradeId: tid,
+            unit,
+            current: curId || 'خالی',
+            suggested: tid,
+            suggestedFactor: good(ratio) && (!good(curFac) || Math.abs(curFac - ratio) > 1e-6) ? fmtFactor(ratio) : '',
+            note: curId ? 'شناسه جامع تجارت در کارآمد متفاوت است' : 'شناسه جامع تجارت در کارآمد ثبت نشده',
+            docs: g.docs.join('، ')
+          });
+        } else {
+          const byWrongId = groupBy(unreservedBuy, b => norm(items.get(norm(b[7]))?.[7]) || ('__none__' + norm(b[7])));
+          for (const [wid, arr] of byWrongId) {
+            if (arr.length > 1 && nearAmount(ta, sum(arr, x => numVal(x[15])))) {
+              const codeList = arr.map(x => norm(x[7])).join(' و ');
+              hintText = `احتمالاً متناظر با کدهای ${codeList} است که شناسه ${wid.startsWith('__none__') ? 'ثبت‌نشده' : wid} دارند.`;
+              for (const b of arr) {
+                const code = norm(b[7]);
+                itemFixes.push({
+                  type: 'missing_id',
+                  code,
+                  name: b[8],
+                  tradeId: tid,
+                  unit,
+                  current: wid.startsWith('__none__') ? 'خالی' : wid,
+                  suggested: tid,
+                  note: 'شناسه جامع تجارت در کارآمد با سند متفاوت است',
+                  docs: g.docs.join('، ')
+                });
+              }
+              break;
+            }
+          }
+        }
+
+        diag.push(['red', 'کالای متناظر با این شناسه در فاکتور کارآمد یافت نشد.']);
+        if (hintText) diag.push(['amber', hintText]);
+      } else if (!factorMissing) {
+        const diff = cleanFloat(bq - tq);
+        if (Math.abs(diff) > 1e-4) {
+          hasDiff = true;
+          const totalBuyQty = sum(raw, x => x.qty);
+          const groupRatio = good(totalBuyQty) && good(tq) ? tq / totalBuyQty : NaN;
+          diag.push(['red', `اختلاف مقدار: ${fmt(diff)} ${unit}`]);
+          if (good(groupRatio)) {
+            diag.push(['amber', `نسبت واقعی سند: ${fmtFactor(groupRatio)} ${unit} به ازای هر واحد جز کارآمد`]);
+          }
+          for (const x of raw) {
+            const sug = raw.length === 1 ? x.docRatio : groupRatio;
+            if (good(sug) && Math.abs(x.baseFactor - sug) > 1e-6) {
+              itemFixes.push({
+                type: 'wrong_factor',
+                code: x.code,
+                name: x.name,
+                tradeId: tid,
+                unit,
+                current: fmtFactor(x.baseFactor),
+                suggested: fmtFactor(sug),
+                note: `مقدار کارآمد (${fmt(bq)}) با سند (${fmt(tq)} ${unit}) برابر نیست`,
+                docs: g.docs.join('، ')
+              });
+            }
+          }
+        } else {
+          diag.push(['green', 'مقدار با ضریب کارآمد کاملاً منطبق است.']);
+        }
+      }
+
+      if (Number.isFinite(ba) && Number.isFinite(ta) && Math.abs(ba - ta) > 1) {
+        diag.push(['blue', `اختلاف ریالی قلم: ${fmt(ba - ta, 2)} ریال`]);
+      }
+
+      const diffVal = factorMissing || !raw.length ? NaN : cleanFloat(bq - tq);
+      details.push({ tid, unit, name: tname, tq, bq: factorMissing ? NaN : bq, diff: diffVal, ta, ba, raw, diag });
+    }
+
+    const leftover = bs.filter(b => !consumed.has(b));
+    for (const b of leftover) {
+      hasExtra = true;
+      const code = norm(b[7]);
+      const it = items.get(code);
+      const baseId = norm(it?.[7]);
+      const fac = numVal(it?.[8]);
+      const diag = [];
+      if (!validId(baseId)) {
+        diag.push(['red', 'فاقد شناسه معتبر جامع تجارت در اطلاعات پایه کالا.']);
+      } else {
+        diag.push(['amber', `شناسه ${baseId} در اسناد این گروه تجارت وجود ندارد.`]);
+      }
+      details.push({
+        tid: '—',
+        unit: '—',
+        name: b[8],
+        tq: NaN,
+        bq: NaN,
+        diff: NaN,
+        ta: NaN,
+        ba: numVal(b[15]),
+        raw: [{
+          code,
+          name: b[8],
+          baseId: baseId || 'ثبت‌نشده',
+          qty: numVal(b[14]),
+          unit: b[11],
+          carton: numVal(b[12]),
+          base: numVal(b[9]),
+          part: numVal(b[13]),
+          factor: fac,
+          baseFactor: fac,
+          docRatio: NaN,
+          converted: NaN,
+          amount: numVal(b[15])
+        }],
+        diag,
+        isExtra: true
+      });
+    }
+
+    if (!bs.length) hasDiff = true;
+    const buyAmount = numVal(h[7]);
+    const delta = cleanFloat(buyAmount - g.amount);
+    const tol = Math.max(0, numVal($('tol').value) || 0);
+
+    let status = 'ok';
+    if (hasDiff) status = 'diff';
+    else if (hasExtra) status = 'partial';
+    else if (!Number.isFinite(delta) || Math.abs(delta) > tol) status = 'money';
+
+    return { details, delta, status, buyAmount, bs };
+  }
+
+  function run() {
+    const missing = REQUIRED.filter(k => !data[k]?.length);
+    $('readiness').hidden = !missing.length;
+    $('readiness').textContent = missing.length
+      ? 'برای اجرای مغایرت‌گیری، ابتدا فایل‌های ضروری را بارگذاری کنید: ' + missing.map(k => FILE_META.find(m => m.key === k).title).join('، ')
+      : '';
+    $('resultsBody').hidden = !!missing.length;
+
+    if (missing.length) {
+      results = [];
+      itemFixes = [];
+      quality = {};
+      openRows.clear();
+      $('resultsBadge').hidden = true;
+      $('fixBadge').hidden = true;
+      $('btnExportFixes').disabled = true;
+      renderQuality();
+      renderSettings();
+      return false;
+    }
+
+    itemFixes = [];
+    const trade = data.trade || [];
+    const allHeaders = (data.headers || []).filter(h => norm(h[0]) === 'فاکتور عادی');
+    const buy = data.buy || [];
+    const items = new Map((data.items || []).map(r => [norm(r[0]), r]));
+    const bu = groupBy(buy.filter(b => norm(b[0]) === 'خرید'), b => invKey(b[4], b[3], b[5]));
+
+    const groups = groupBy(trade, t => {
+      const s = sellerId(t[3]);
+      const ref = tradeRef(t);
+      return s + '|' + (s === '10100756864' && ref ? ref : norm(t[0]));
+    });
+
+    results = [];
+    for (const [gid, rows] of groups) {
+      const t0 = rows[0];
+      const s = sellerId(t0[3]);
+      const ref = tradeRef(t0);
+      const codes = getSupplierCodes(s, data.suppliers);
+      const docs = [...new Set(rows.map(r => norm(r[0])))];
+      const g = {
+        gid,
+        rows,
+        s,
+        sname: sellerName(t0[3]),
+        ref,
+        docs,
+        invoice: [...new Set(rows.map(r => norm(r[1])))].filter(Boolean).join('، '),
+        date: t0[2],
+        amount: sum(rows, r => numVal(r[11]))
+      };
+
+      const pool = allHeaders.filter(h => codes.includes(norm(h[5])));
+      const matchesRef = h => ref && (s === '14007334673' ? orderBuy(h) === ref : norm(h[3]) === ref);
+      const direct = pool.filter(matchesRef);
+      const exact = direct.length === 1 ? direct[0] : null;
+
+      const ranked = pool.map(h => {
+        const lines = bu.get(invKey(h[1], h[2], h[5])) || [];
+        const ids = new Set(lines.map(b => effectiveItemInfo(norm(b[7]), items.get(norm(b[7]))).tradeId));
+        const matchCount = rows.filter(t => ids.has(norm(t[7]))).length;
+        const rel = Math.abs(numVal(h[7]) - g.amount) / Math.max(1, Math.abs(g.amount));
+        const exactAmt = good(g.amount) && Number.isFinite(numVal(h[7])) && Math.abs(numVal(h[7]) - g.amount) <= 10;
+        return {
+          h,
+          matchCount,
+          rel,
+          exactAmt,
+          score: (matchCount / rows.length) * 4 + Math.max(0, 1 - rel) * 2 + (norm(h[4]) === norm(t0[2]) ? 1 : 0)
+        };
+      }).filter(x => x.matchCount > 0 || x.rel < 0.03 || x.exactAmt)
+        .sort((a, b) => Number(b.exactAmt) - Number(a.exactAmt) || b.score - a.score);
+
+      const chosen = manualLinks[gid] !== undefined
+        ? pool.find(h => invKey(h[1], h[2], h[5]) === manualLinks[gid])
+        : exact;
+
+      const r = {
+        ...g,
+        candidates: ranked.slice(0, 5),
+        direct,
+        chosen,
+        manual: manualLinks[gid] !== undefined,
+        status: 'unmatched',
+        delta: NaN,
+        buyAmount: NaN
+      };
+
+      if (chosen) {
+        Object.assign(r, compareGroup(g, chosen, bu, items));
+        r.accountingIssue = postingIssue(chosen);
+        if (r.accountingIssue) {
+          r.innerStatus = r.status;
+          r.status = 'unposted';
+        }
+      }
+      results.push(r);
+    }
+
+    const reuse = groupBy(results.filter(r => r.chosen), r => invKey(r.chosen[1], r.chosen[2], r.chosen[5]));
+    for (const arr of reuse.values()) {
+      if (arr.length > 1) {
+        for (const r of arr) {
+          r.reuseConflict = true;
+          if (!r.accountingIssue) r.status = 'unmatched';
+        }
+      }
+    }
+
+    const fixMap = new Map();
+    for (const f of itemFixes) {
+      const k = `${f.code}|${f.tradeId}|${f.type}`;
+      if (!fixMap.has(k)) fixMap.set(k, { ...f, docsSet: new Set([f.docs]) });
+      else fixMap.get(k).docsSet.add(f.docs);
+    }
+    itemFixes = [...fixMap.values()].map(f => ({ ...f, docs: [...f.docsSet].join('، ') }));
+
+    const pendingHeaders = allHeaders.filter(h => postingIssue(h));
+    quality = { items, bu, trade, headers: allHeaders, buy, pendingHeaders };
+
+    const totalDocs = sum(results, r => r.docs.length);
+    $('resultsBadge').textContent = fmt(totalDocs);
+    $('resultsBadge').hidden = false;
+
+    const totalIssues = itemFixes.length + pendingHeaders.length;
+    $('fixBadge').textContent = fmt(totalIssues);
+    $('fixBadge').hidden = !totalIssues;
+    $('btnExportFixes').disabled = !itemFixes.length;
+
+    renderResults();
+    renderQuality();
+    renderSettings();
+    return true;
+  }
+
+  function tableHtml(head, rows) {
+    if (!rows.length) return '<div class="empty">موردی برای نمایش وجود ندارد.</div>';
+    return `<table><thead><tr>${head.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  }
+
+  function fillOptions(el, pairs) {
+    const old = el.value;
+    el.innerHTML = '<option value="">همه</option>' + pairs.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
+    el.value = old;
+  }
+
+  function filteredResults() {
+    const q = norm($('search').value);
+    const s = $('supplierFilter').value;
+    const st = $('statusFilter').value;
+    return results.filter(r =>
+      (!s || r.s === s) &&
+      (!st || r.status === st) &&
+      (!q || norm([
+        r.sname, r.docs.join(' '), r.invoice, r.ref,
+        r.chosen?.[1], r.chosen?.[2], r.chosen?.[3], r.chosen?.[4], r.chosen?.[8], r.chosen?.[10], r.chosen?.[11]
+      ].join(' ')).includes(q))
+    );
+  }
+
+  function renderResults() {
+    if (!results.length) return;
+
+    const countDocs = st => sum(results.filter(r => r.status === st), r => r.docs.length);
+    const countGroups = st => results.filter(r => r.status === st).length;
+    const totalDocs = sum(results, r => r.docs.length);
+    const curFilter = $('statusFilter').value;
+
+    const kpis = [
+      { key: '', label: 'کل اسناد تجارت', val: totalDocs, sub: `${fmt(results.length)} گروه فاکتور`, accent: '#0f131a' },
+      { key: 'ok', label: 'تطبیق کامل', val: countDocs('ok'), sub: `${fmt(countGroups('ok'))} فاکتور`, accent: '#0b8764' },
+      { key: 'money', label: 'اختلاف ریالی', val: countDocs('money'), sub: `${fmt(countGroups('money'))} فاکتور`, accent: '#1b5e9a' },
+      { key: 'diff', label: 'اختلاف مقدار / ضریب', val: countDocs('diff'), sub: `${fmt(countGroups('diff'))} فاکتور`, accent: '#c0282f' },
+      { key: 'partial', label: 'پوشش ناقص فاکتور', val: countDocs('partial'), sub: `${fmt(countGroups('partial'))} فاکتور`, accent: '#a86207' },
+      { key: 'unmatched', label: 'بدون فاکتور / سندنشده', val: countDocs('unmatched') + countDocs('unposted'), sub: `${fmt(countGroups('unmatched') + countGroups('unposted'))} مورد`, accent: '#cf1725' }
+    ];
+
+    $('metrics').innerHTML = kpis.map(k => `
+      <div class="kpi ${curFilter === k.key && k.key !== '' ? 'active' : ''}" style="--accent:${k.accent}" data-st="${k.key}">
+        <span>${k.label}</span>
+        <strong>${fmt(k.val)}</strong>
+        <small>${k.sub}</small>
+      </div>
+    `).join('');
+
+    $('metrics').querySelectorAll('.kpi').forEach(el => {
+      el.addEventListener('click', () => {
+        const st = el.dataset.st;
+        $('statusFilter').value = $('statusFilter').value === st ? '' : st;
+        renderResults();
+      });
+    });
+
+    const pendingCount = (quality.pendingHeaders || []).length;
+    const unpostedGroups = countGroups('unposted');
+    if (pendingCount || unpostedGroups) {
+      $('pendingAlert').hidden = false;
+      $('pendingAlert').innerHTML = `در فایل فاکتور خرید کارآمد <b>${fmt(pendingCount)}</b> فاکتور سندنشده وجود دارد${unpostedGroups ? ` (از جمله <b>${fmt(unpostedGroups)}</b> مورد مرتبط با اسناد فعلی تجارت)` : ''}. <button type="button" class="btn alt sm" id="goPending">مشاهده فهرست اصلاحات و سندنشده‌ها</button>`;
+      $('goPending').onclick = () => switchTab('quality');
+    } else {
+      $('pendingAlert').hidden = true;
+    }
+
+    const bySup = groupBy(results, r => r.s);
+    $('supplierCountNote').textContent = `${fmt(bySup.size)} تأمین‌کننده`;
+    $('supplierSummary').innerHTML = tableHtml(
+      ['تأمین‌کننده', 'اسناد تجارت', 'گروه فاکتور', 'تطبیق کامل', 'اختلاف ریالی', 'نیازمند بررسی / اصلاح'],
+      [...bySup.values()].map(arr => {
+        const ok = sum(arr.filter(r => r.status === 'ok'), r => r.docs.length);
+        const mon = sum(arr.filter(r => r.status === 'money'), r => r.docs.length);
+        const tot = sum(arr, r => r.docs.length);
+        return [
+          `<b>${esc(arr[0].sname)}</b>`,
+          numHtml(tot),
+          numHtml(arr.length),
+          `<span class="tag green">${fmt(ok)}</span>`,
+          mon ? `<span class="tag blue">${fmt(mon)}</span>` : '۰',
+          (tot - ok - mon) ? `<span class="tag red">${fmt(tot - ok - mon)}</span>` : '۰'
+        ];
+      })
+    );
+
+    fillOptions($('supplierFilter'), [...new Map(results.map(r => [r.s, r.sname]))]);
+    fillOptions($('statusFilter'), Object.entries(STATUS_TEXT));
+
+    $('quickStatus').innerHTML = [
+      ['', 'همه', results.length],
+      ...Object.entries(STATUS_TEXT).map(([k, l]) => [k, l, countGroups(k)]).filter(x => x[2] > 0)
+    ].map(([k, l, c]) =>
+      `<button type="button" class="pill-btn ${$('statusFilter').value === k ? 'on' : ''}" data-qst="${k}">${esc(l)} <b>${fmt(c)}</b></button>`
+    ).join('');
+
+    $('quickStatus').querySelectorAll('.pill-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        $('statusFilter').value = b.dataset.qst;
+        renderResults();
+      });
+    });
+
+    const list = filteredResults();
+    $('resultInfo').textContent = `نمایش ${fmt(list.length)} فاکتور (${fmt(sum(list, r => r.docs.length))} سند تجارت)`;
+
+    if (!list.length) {
+      $('resultTable').innerHTML = '<div class="empty">نتیجه‌ای با این فیلتر پیدا نشد.</div>';
+      return;
+    }
+
+    $('resultTable').innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>تأمین‌کننده و مرجع</th>
+            <th>تعداد سند</th>
+            <th>فاکتور خرید کارآمد</th>
+            <th>مبلغ تجارت (ریال)</th>
+            <th>اختلاف ریالی</th>
+            <th>وضعیت</th>
+            <th class="no-print">جزئیات</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list.map(r => {
+            const idx = results.indexOf(r);
+            const isOpen = openRows.has(idx);
+            const invCell = r.chosen
+              ? `<b>${esc(r.chosen[1])} / <span class="num">${esc(r.chosen[2])}</span></b><br><span class="muted small">تاریخ: ${esc(r.chosen[4])}</span>`
+              : '<span class="muted">—</span>';
+            const deltaHtml = Number.isFinite(r.delta)
+              ? `<span class="num" style="color:${Math.abs(r.delta) > Math.max(0, numVal($('tol').value) || 0) ? 'var(--bad)' : 'var(--green)'};font-weight:800">${fmt(r.delta, 2)}</span>`
+              : '—';
+            return `
+              <tr>
+                <td><b>${esc(r.sname)}</b><br><span class="muted small num">${esc(r.ref || r.invoice || r.docs[0])}</span></td>
+                <td>${numHtml(r.docs.length)}</td>
+                <td>${invCell}</td>
+                <td>${numHtml(r.amount, 2)}</td>
+                <td>${deltaHtml}</td>
+                <td>${tag(r.status)}</td>
+                <td class="no-print"><button type="button" class="btn alt sm" data-toggle="${idx}">${isOpen ? 'بستن' : 'جزئیات'}</button></td>
+              </tr>
+              ${isOpen ? `<tr><td colspan="7" class="details">${detailHTML(r, idx)}</td></tr>` : ''}
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
+
+    $('resultTable').querySelectorAll('button[data-toggle]').forEach(b => {
+      b.addEventListener('click', () => {
+        const i = Number(b.dataset.toggle);
+        if (openRows.has(i)) openRows.delete(i);
+        else openRows.add(i);
+        renderResults();
+      });
+    });
+
+    $('resultTable').querySelectorAll('button[data-choose]').forEach(b => {
+      b.addEventListener('click', () => {
+        const i = Number(b.dataset.choose);
+        const val = $('candidate' + i)?.value;
+        if (!val) return;
+        manualLinks[results[i].gid] = val;
+        run();
+      });
+    });
+
+    $('resultTable').querySelectorAll('button[data-auto]').forEach(b => {
+      b.addEventListener('click', () => {
+        const i = Number(b.dataset.auto);
+        delete manualLinks[results[i].gid];
+        run();
+      });
+    });
+
+    $('resultTable').querySelectorAll('button[data-edit-item]').forEach(b => {
+      b.addEventListener('click', () => {
+        $('ruleSearch').value = b.dataset.editItem;
+        switchTab('settings');
+      });
+    });
+  }
+
+  function metaItem(label, val, wide) {
+    return `<div class="meta-item ${wide ? 'wide' : ''}"><small>${label}</small><b>${esc(val ?? '') || '—'}</b></div>`;
+  }
+
+  function detailHTML(r, idx) {
+    const h = r.chosen;
+    const opts = [...new Map([...r.direct, ...r.candidates.map(x => x.h), ...(h ? [h] : [])].map(x => [invKey(x[1], x[2], x[5]), x]))];
+
+    let warn = '';
+    if (r.accountingIssue) {
+      warn += `<div class="note warn"><b>در انتظار سند حسابداری:</b> ${esc(r.accountingIssue)} — وضعیت مقایسه اقلام: <b>${esc(STATUS_TEXT[r.innerStatus] || '')}</b></div>`;
+    }
+    if (r.reuseConflict) {
+      warn += '<div class="note warn">این فاکتور کارآمد به بیش از یک گروه سند تجارت متصل شده است؛ لطفاً بررسی کنید.</div>';
+    }
+
+    const cards = `
+      <div class="detail-cards">
+        <div class="detail-card">
+          <h4>سند جامع تجارت</h4>
+          <div class="meta-list">
+            ${metaItem('شماره سند', r.docs.join('، '))}
+            ${metaItem('شماره صورتحساب', r.invoice || '—')}
+            ${metaItem('تاریخ سند', [...new Set(r.rows.map(t => t[2]))].join('، '))}
+            ${metaItem('وضعیت', r.rows[0][6])}
+            ${metaItem('مبلغ کل تجارت (ریال)', fmt(r.amount, 2))}
+            ${metaItem('مقصد', r.rows[0][4])}
+            ${metaItem('شرح سند', [...new Set(r.rows.map(t => t[5]))].join(' / '), true)}
+          </div>
+        </div>
+        <div class="detail-card">
+          <h4>فاکتور خرید کارآمد</h4>
+          ${h ? `
+            <div class="meta-list">
+              ${metaItem('شعبه و شماره فاکتور', `${h[1]} / ${h[2]}`)}
+              ${metaItem('تاریخ فاکتور', h[4])}
+              ${metaItem('فاکتور تأمین‌کننده', h[3])}
+              ${metaItem('شماره و تاریخ سند حسابداری', h[11] ? `${h[11]} (${h[9] || '—'})` : 'سند نشده')}
+              ${metaItem('مبلغ کل کارآمد (ریال)', fmt(numVal(h[7]), 2))}
+              ${metaItem('شناسه فاکتور', h[10])}
+              ${metaItem('توضیحات', h[8], true)}
+            </div>
+          ` : '<div class="empty">فاکتور متناظری به‌صورت خودکار پیدا نشد. از فهرست پایین می‌توانید فاکتور مربوطه را انتخاب کنید.</div>'}
+        </div>
+      </div>
+    `;
+
+    const linkBar = `
+      <div class="detail-toolbar no-print">
+        <select id="candidate${idx}" aria-label="انتخاب فاکتور خرید">
+          <option value="">انتخاب دستی فاکتور کارآمد...</option>
+          ${opts.map(([k, x]) => `<option value="${esc(k)}" ${h && invKey(h[1], h[2], h[5]) === k ? 'selected' : ''}>${esc(x[1])} / ${esc(x[2])} — فاکتور تأمین‌کننده: ${esc(x[3] || '—')} — ${esc(x[4])} — ${fmt(numVal(x[7]))} ریال ${postingIssue(x) ? '(سندنشده)' : ''}</option>`).join('')}
+        </select>
+        <button type="button" class="btn alt sm" data-choose="${idx}">اعمال فاکتور انتخابی</button>
+        ${r.manual ? `<button type="button" class="btn alt sm" data-auto="${idx}">بازگشت به خودکار</button>` : ''}
+      </div>
+    `;
+
+    if (!r.details) {
+      const candTable = r.candidates.length
+        ? `<div class="scroll">${tableHtml(
+            ['شعبه / فاکتور', 'فاکتور تأمین‌کننده', 'تاریخ', 'مبلغ کارآمد', 'اقلام مشترک', 'اختلاف مبلغ'],
+            r.candidates.map(c => [
+              `${esc(c.h[1])} / <b>${esc(c.h[2])}</b>`,
+              esc(c.h[3] || '—'),
+              esc(c.h[4]),
+              numHtml(numVal(c.h[7])),
+              `${fmt(c.matchCount)} از ${fmt(r.rows.length)}`,
+              numHtml(numVal(c.h[7]) - r.amount)
+            ])
+          )}</div>`
+        : '';
+      return warn + cards + linkBar + candTable;
+    }
+
+    const compareRows = r.details.map(d => {
+      const karamadCell = d.raw.length
+        ? d.raw.map(b => `
+            <div style="margin-bottom:6px">
+              <b><span class="num">${esc(b.code)}</span> — ${esc(b.name)}</b>
+              <div class="muted small">شناسه پایه: <span class="num">${esc(b.baseId)}</span></div>
+            </div>
+          `).join('')
+        : '<span class="muted">—</span>';
+
+      const calcCell = d.raw.length
+        ? d.raw.map(b => `
+            <div style="margin-bottom:6px">
+              <span class="calc-line">${numHtml(b.qty)} ${esc(b.unit)} × <b>${fmtFactor(b.factor)}</b></span>
+              <span class="muted small">${fmt(b.carton)} کل × ${fmt(b.base)}${b.part ? ` + ${fmt(b.part)} جز` : ''}</span>
+              ${good(b.docRatio) && (!good(b.factor) || Math.abs(b.factor - b.docRatio) > 1e-4)
+                ? `<div><span class="ratio-hint">نسبت سند: ${fmtFactor(b.docRatio)}</span></div>`
+                : ''}
+            </div>
+          `).join('')
+        : '—';
+
+      const diffCell = Number.isFinite(d.diff)
+        ? `<span class="num" style="font-weight:800;color:${Math.abs(d.diff) > 1e-4 ? 'var(--bad)' : 'var(--green)'}">${fmt(d.diff)}</span>`
+        : '—';
+
+      const diagHtml = `
+        <div class="diag-list">
+          ${d.diag.map(([t, m]) => `<div class="diag-row"><span class="diag-dot ${t}"></span><span>${esc(m)}</span></div>`).join('')}
+          ${d.raw.length === 1 && !d.isExtra && (Math.abs(d.diff) > 1e-4 || !Number.isFinite(d.diff))
+            ? `<div style="margin-top:4px"><button type="button" class="btn alt sm no-print" data-edit-item="${esc(d.raw[0].code)}">اصلاح موقت ضریب / شناسه</button></div>`
+            : ''}
+        </div>
+      `;
+
+      return [
+        `<div class="col-item"><b class="num">${esc(d.tid)}</b><div class="muted small">${esc(d.name)}</div></div>`,
+        `<div class="col-item">${karamadCell}</div>`,
+        `${numHtml(d.tq)} <span class="muted small">${esc(d.unit)}</span>`,
+        calcCell,
+        `${numHtml(d.bq)}${d.unit !== '—' && Number.isFinite(d.bq) ? ` <span class="muted small">${esc(d.unit)}</span>` : ''}`,
+        diffCell,
+        `${numHtml(d.ta, 2)}<br><span class="muted small">${numHtml(d.ba, 2)}</span>`,
+        `<div class="col-diag">${diagHtml}</div>`
+      ];
+    });
+
+    const compareHtml = `
+      <div class="scroll compare-table">
+        ${tableHtml(
+          ['کالا در جامع تجارت', 'کالا در کارآمد', 'مقدار تجارت', 'تعداد کارآمد × ضریب', 'تبدیل‌شده', 'اختلاف', 'مبلغ تجارت / کارآمد', 'تشخیص'],
+          compareRows
+        )}
+      </div>
+    `;
+
+    return warn + cards + linkBar + compareHtml;
+  }
+
+  function renderQuality() {
+    const box = $('qualityContent');
+    if (!quality.items) {
+      box.innerHTML = '<div class="panel"><div class="empty">پس از بارگذاری فایل‌ها، فهرست اصلاحات و کنترل سلامت اینجا نمایش داده می‌شود.</div></div>';
+      return;
+    }
+
+    const { items, bu, trade, headers, buy, pendingHeaders } = quality;
+    const qtyBad = buy.filter(b => !Number.isFinite(numVal(b[14])) || Math.abs(numVal(b[12]) * numVal(b[9]) + (Number.isFinite(numVal(b[13])) ? numVal(b[13]) : 0) - numVal(b[14])) > 1e-4);
+    const orphans = headers.filter(h => !bu.has(invKey(h[1], h[2], h[5])));
+    const docMap = new Map((data.docs || []).map(r => [norm(r[0]), r]));
+    const docDiff = data.docs ? [...groupBy(trade, t => norm(t[0]))].filter(([i, arr]) => !docMap.has(i) || Math.abs(sum(arr, t => numVal(t[11])) - numVal(docMap.get(i)[5])) > 1) : [];
+
+    const fixLabel = {
+      wrong_factor: '<span class="tag red">مغایرت ضریب</span>',
+      missing_factor: '<span class="tag red">ضریب ثبت‌نشده</span>',
+      missing_id: '<span class="tag amber">شناسه کالا</span>'
+    };
+
+    box.innerHTML = `
+      <div class="kpi-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+        <div class="kpi" style="--accent:#c0282f"><span>اقلام نیازمند اصلاح در کارآمد</span><strong>${fmt(itemFixes.length)}</strong><small>ضریب یا شناسه کالا</small></div>
+        <div class="kpi" style="--accent:#a86207"><span>فاکتورهای سندنشده</span><strong>${fmt(pendingHeaders.length)}</strong><small>از ${fmt(headers.length)} فاکتور خرید</small></div>
+        <div class="kpi" style="--accent:#0b8764"><span>کالاهای پایه بارگذاری‌شده</span><strong>${fmt(items.size)}</strong><small>در اطلاعات پایه کالا</small></div>
+        <div class="kpi" style="--accent:#1b5e9a"><span>خطای ساختاری فایل‌ها</span><strong>${fmt(qtyBad.length + orphans.length + docDiff.length)}</strong><small>فرمول، سربرگ یا جمع اسناد</small></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-top">
+          <div>
+            <h3>فهرست اصلاحات اطلاعات پایه کالا در کارآمد</h3>
+            <p class="muted small">کالاهایی که ضریب یا شناسه جامع تجارت آن‌ها با اسناد فعلی هم‌خوانی ندارد.</p>
+          </div>
+          <span class="tag ${itemFixes.length ? 'red' : 'green'}">${itemFixes.length ? fmt(itemFixes.length) + ' مورد' : 'بدون مغایرت'}</span>
+        </div>
+        <div class="scroll">
+          ${tableHtml(
+            ['نوع اصلاح', 'کد و نام کالا در کارآمد', 'شناسه در سند تجارت', 'واحد تجارت', 'مقدار فعلی در کارآمد', 'مقدار پیشنهادی از سند', 'شماره سند', 'توضیح'],
+            itemFixes.map(f => [
+              fixLabel[f.type] || esc(f.type),
+              `<b class="num">${esc(f.code)}</b> — ${esc(f.name)}`,
+              `<span class="num">${esc(f.tradeId)}</span>`,
+              esc(f.unit),
+              `<span class="num">${esc(f.current)}</span>`,
+              `<b class="num" style="color:var(--green)">${esc(f.suggested)}</b>${f.suggestedFactor ? `<div class="small" style="color:var(--green)">ضریب: <b class="num">${esc(f.suggestedFactor)}</b></div>` : ''}`,
+              `<span class="num">${esc(f.docs)}</span>`,
+              esc(f.note)
+            ])
+          )}
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-top">
+          <div>
+            <h3>فاکتورهای خرید سندنشده در کارآمد</h3>
+            <p class="muted small">فاکتورهایی که هنوز تاریخ یا شماره سند حسابداری برای آن‌ها ثبت نشده است.</p>
+          </div>
+          <span class="tag ${pendingHeaders.length ? 'amber' : 'green'}">${fmt(pendingHeaders.length)} فاکتور</span>
+        </div>
+        <div class="scroll">
+          ${tableHtml(
+            ['شعبه', 'شماره فاکتور', 'تأمین‌کننده', 'تاریخ خرید', 'فاکتور تأمین‌کننده', 'مبلغ (ریال)', 'علت'],
+            pendingHeaders.map(h => [
+              esc(h[1]),
+              `<b class="num">${esc(h[2])}</b>`,
+              esc(h[6]),
+              esc(h[4]),
+              `<span class="num">${esc(h[3] || '—')}</span>`,
+              numHtml(numVal(h[7])),
+              `<span class="tag amber">${esc(postingIssue(h))}</span>`
+            ])
+          )}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderSettings() {
+    const sellers = [...new Map(results.map(r => [r.s, r.sname]))];
+    $('supplierRules').innerHTML = sellers.length
+      ? tableHtml(
+          ['تأمین‌کننده', 'شناسه ملی', 'کدهای کارآمد'],
+          sellers.map(([s, n]) => {
+            const codes = getSupplierCodes(s, data.suppliers);
+            return [
+              `<b>${esc(n)}</b>`,
+              `<span class="num">${esc(s)}</span>`,
+              `<input type="text" dir="ltr" style="width:220px" value="${esc(codes.join(', '))}" data-seller="${esc(s)}">`
+            ];
+          })
+        )
+      : '<div class="empty">پس از بارگذاری فایل‌ها، فهرست تأمین‌کنندگان اینجا نمایش داده می‌شود.</div>';
+
+    $('supplierRules').querySelectorAll('input[data-seller]').forEach(inp => {
+      inp.addEventListener('change', () => {
+        const s = inp.dataset.seller;
+        const vals = inp.value.split(/[,،;\s]+/).map(norm).filter(Boolean);
+        if (vals.length) supplierMaps[s] = vals;
+        else delete supplierMaps[s];
+        run();
+      });
+    });
+
+    const q = norm($('ruleSearch').value);
+    const items = quality.items || new Map();
+    const relevantCodes = new Set([
+      ...Object.keys(overrides),
+      ...itemFixes.map(f => f.code)
+    ]);
+
+    let list = [...relevantCodes].map(code => {
+      const it = items.get(code);
+      const fix = itemFixes.find(f => f.code === code);
+      const ov = overrides[code] || {};
+      return {
+        code,
+        name: it?.[1] || fix?.name || '—',
+        baseId: norm(it?.[7]),
+        baseFactor: numVal(it?.[8]),
+        ovId: ov.tradeId || '',
+        ovFactor: ov.factor ?? '',
+        suggested: fix?.suggested || '—'
+      };
+    });
+
+    if (q) {
+      const extraFromItems = [...items.values()]
+        .filter(r => !relevantCodes.has(norm(r[0])) && norm([r[0], r[1], r[7]].join(' ')).includes(q))
+        .slice(0, 30)
+        .map(r => ({
+          code: norm(r[0]),
+          name: r[1],
+          baseId: norm(r[7]),
+          baseFactor: numVal(r[8]),
+          ovId: overrides[norm(r[0])]?.tradeId || '',
+          ovFactor: overrides[norm(r[0])]?.factor ?? '',
+          suggested: '—'
+        }));
+      list = list.filter(x => norm([x.code, x.name, x.baseId, x.ovId].join(' ')).includes(q)).concat(extraFromItems);
+    }
+
+    $('ruleTable').innerHTML = list.length
+      ? tableHtml(
+          ['کد و نام کالا', 'شناسه پایه کارآمد', 'ضریب پایه کارآمد', 'پیشنهاد سند', 'شناسه موقت', 'ضریب موقت'],
+          list.map(x => [
+            `<b class="num">${esc(x.code)}</b> — ${esc(x.name)}`,
+            `<span class="num">${esc(x.baseId || 'خالی')}</span>`,
+            `<span class="num">${fmtFactor(x.baseFactor)}</span>`,
+            `<span class="num" style="color:var(--green);font-weight:700">${esc(x.suggested)}</span>`,
+            `<input type="text" dir="ltr" style="width:155px" placeholder="${esc(x.baseId || '۱۳ رقم')}" value="${esc(x.ovId)}" data-ov-id="${esc(x.code)}">`,
+            `<input type="number" step="any" min="0" dir="ltr" style="width:110px" placeholder="${fmtFactor(x.baseFactor)}" value="${x.ovFactor !== '' && good(numVal(x.ovFactor)) ? cleanFloat(numVal(x.ovFactor)) : ''}" data-ov-fac="${esc(x.code)}">`
+          ])
+        )
+      : '<div class="empty">در حال حاضر کالای نیازمند اصلاح موقت وجود ندارد. برای جستجوی هر کالا، کد یا نام آن را در کادر بالا وارد کنید.</div>';
+
+    $('ruleTable').querySelectorAll('input[data-ov-id]').forEach(inp => {
+      inp.addEventListener('change', () => {
+        const code = inp.dataset.ovId;
+        const val = norm(inp.value);
+        overrides[code] = { ...(overrides[code] || {}), tradeId: val };
+        if (!overrides[code].tradeId && !good(numVal(overrides[code].factor))) delete overrides[code];
+        run();
+      });
+    });
+
+    $('ruleTable').querySelectorAll('input[data-ov-fac]').forEach(inp => {
+      inp.addEventListener('change', () => {
+        const code = inp.dataset.ovFac;
+        const val = numVal(inp.value);
+        overrides[code] = { ...(overrides[code] || {}), factor: good(val) ? val : '' };
+        if (!overrides[code].tradeId && !good(numVal(overrides[code].factor))) delete overrides[code];
+        run();
+      });
+    });
+  }
+
+  function downloadFile(content, filename, type) {
+    const url = URL.createObjectURL(new Blob([content], { type }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  function csvCell(v) {
+    let s = String(typeof v === 'number' && !Number.isFinite(v) ? '' : v ?? '');
+    if (/^[\s]*[=+@\-]/.test(s) && !/^[-+]?\d+(\.\d+)?$/.test(s)) s = "'" + s;
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+
+  function exportResultsCsv() {
+    const rows = [
+      ['تأمین‌کننده', 'اسناد تجارت', 'صورتحساب', 'مرجع', 'شعبه', 'شماره فاکتور کارآمد', 'تاریخ خرید', 'فاکتور تأمین‌کننده', 'مبلغ تجارت', 'مبلغ کارآمد', 'اختلاف ریالی', 'وضعیت', 'وضعیت سند حسابداری'],
+      ...filteredResults().map(r => [
+        r.sname, r.docs.join(' '), r.invoice, r.ref,
+        r.chosen?.[1], r.chosen?.[2], r.chosen?.[4], r.chosen?.[3],
+        r.amount, r.buyAmount, r.delta,
+        STATUS_TEXT[r.status] || r.status,
+        r.chosen ? (r.accountingIssue || 'سندشده') : 'نامشخص'
+      ])
+    ];
+    downloadFile('\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n'), 'ntsw-reconciliation.csv', 'text/csv;charset=utf-8');
+  }
+
+  function exportFixesCsv() {
+    const rows = [
+      ['نوع اصلاح', 'کد کالا', 'نام کالا', 'شناسه جامع تجارت', 'واحد تجارت', 'مقدار فعلی کارآمد', 'مقدار پیشنهادی', 'شماره سند', 'توضیح'],
+      ...itemFixes.map(f => [
+        f.type === 'wrong_factor' ? 'مغایرت ضریب' : f.type === 'missing_factor' ? 'ضریب ثبت‌نشده' : 'شناسه کالا',
+        f.code, f.name, f.tradeId, f.unit, f.current,
+        f.suggested + (f.suggestedFactor ? ` | ضریب: ${f.suggestedFactor}` : ''),
+        f.docs, f.note
+      ])
+    ];
+    downloadFile('\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n'), 'ntsw-item-fixes.csv', 'text/csv;charset=utf-8');
+  }
+
+  function loadSavedSettings() {
+    try {
+      const raw = localStorage.getItem('taminkala-ntsw-v2');
+      if (!raw) return;
+      const s = JSON.parse(raw);
+      overrides = s.overrides || {};
+      supplierMaps = s.supplierMaps || {};
+      if (s.tol !== undefined) $('tol').value = s.tol;
+    } catch (e) {}
+  }
+
+  function saveSettings() {
+    try {
+      localStorage.setItem('taminkala-ntsw-v2', JSON.stringify({
+        overrides,
+        supplierMaps,
+        tol: $('tol').value
+      }));
+      showToast('تنظیمات با موفقیت ذخیره شد.');
+    } catch (e) {
+      showToast('ذخیره‌سازی انجام نشد؛ می‌توانید خروجی JSON بگیرید.');
+    }
+  }
+
+  $('nav').addEventListener('click', e => {
+    const b = e.target.closest('button[data-tab]');
+    if (b) switchTab(b.dataset.tab);
+  });
+
+  $('multiInput').addEventListener('change', e => {
+    ingestFiles(e.target.files);
+    e.target.value = '';
+  });
+
+  const dz = $('dropzone');
+  ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => {
+    e.preventDefault();
+    dz.classList.add('drag');
+  }));
+  ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => {
+    e.preventDefault();
+    dz.classList.remove('drag');
+  }));
+  dz.addEventListener('drop', e => {
+    if (e.dataTransfer?.files?.length) ingestFiles(e.dataTransfer.files);
+  });
+
+  $('btnRun').addEventListener('click', () => {
+    if (run()) switchTab('results');
+  });
+
+  $('btnClear').addEventListener('click', () => {
+    if (!Object.keys(data).length) return;
+    if (!confirm('فایل‌های بارگذاری‌شده پاک شوند؟')) return;
+    data = {};
+    fileNames = {};
+    manualLinks = {};
+    logs = [];
+    refreshUploads();
+    run();
+  });
+
+  $('btnClearLog').addEventListener('click', () => {
+    logs = [];
+    refreshUploads();
+  });
+
+  $('search').addEventListener('input', renderResults);
+  $('supplierFilter').addEventListener('change', renderResults);
+  $('statusFilter').addEventListener('change', renderResults);
+  $('tol').addEventListener('change', () => run());
+  $('btnExport').addEventListener('click', exportResultsCsv);
+  $('btnExportFixes').addEventListener('click', exportFixesCsv);
+  $('ruleSearch').addEventListener('input', renderSettings);
+
+  $('btnResetOverrides').addEventListener('click', () => {
+    if (!Object.keys(overrides).length) return;
+    overrides = {};
+    run();
+    showToast('اصلاحات موقت پاک شدند.');
+  });
+
+  $('btnSaveSettings').addEventListener('click', saveSettings);
+  $('btnDownloadSettings').addEventListener('click', () => {
+    downloadFile(JSON.stringify({ overrides, supplierMaps, tol: $('tol').value }, null, 2), 'ntsw-settings.json', 'application/json');
+  });
+  $('settingsFile').addEventListener('change', async e => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    try {
+      const s = JSON.parse(await f.text());
+      overrides = s.overrides || {};
+      supplierMaps = s.supplierMaps || {};
+      if (s.tol !== undefined) $('tol').value = s.tol;
+      run();
+      showToast('تنظیمات بارگذاری شد.');
+    } catch (err) {
+      showToast('فایل تنظیمات معتبر نیست.');
+    }
+    e.target.value = '';
+  });
+
+  loadSavedSettings();
+  refreshUploads();
+  run();
+})();
