@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>گزارش فروش پرژک و دورتو (DSR) | تأمین کالا باختر</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#140d13">
+  <link rel="icon" href="/assets/img/favicon-32.png" sizes="32x32">
+  <link rel="stylesheet" href="/assets/css/systems.css">
+  <link rel="stylesheet" href="style.css?v=101">
+</head>
+<body class="sys-parjak">
+  <header class="sys-bar no-print">
+    <div class="sys-bar-in">
+      <div class="sys-brand">
+        <img src="/assets/img/logo-192.webp" alt="لوگوی تأمین کالا باختر" width="52" height="52">
+        <div>
+          <span>شرکت تأمین کالا باختر</span>
+          <h1>گزارش فروش پرژک و دورتو (DSR)</h1>
+        </div>
+      </div>
+      <div class="sys-tools">
+        <a class="sys-back" href="/" title="بازگشت به فهرست سامانه‌ها">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>سامانه‌ها</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="upload-strip no-print">
+      <label class="dropzone" id="dropzone" for="multiInput">
+        <div class="dz-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <div class="dz-text">
+          <strong>بارگذاری گزارش تجمیعی فروش و اهداف فروشندگان (.xlsx)</strong>
+          <span>هر دو فایل کارآمد را می‌توانید هم‌زمان انتخاب یا اینجا رها کنید؛ اهداف ماهانه پس از بارگذاری ذخیره می‌شوند.</span>
+        </div>
+        <span class="dz-btn">انتخاب فایل‌ها</span>
+        <input type="file" id="multiInput" accept=".xlsx" multiple>
+      </label>
+
+      <div class="file-pills">
+        <div class="file-pill" id="pillSales">
+          <div class="fp-info">
+            <b>گزارش تجمیعی فروش</b>
+            <small id="salesMeta">بارگذاری نشده</small>
+          </div>
+          <label class="fp-btn">انتخاب<input type="file" id="salesInput" accept=".xlsx"></label>
+        </div>
+        <div class="file-pill" id="pillGoals">
+          <div class="fp-info">
+            <b>گزارش اهداف فروشندگان</b>
+            <small id="goalsMeta">بارگذاری نشده</small>
+          </div>
+          <div class="fp-actions">
+            <label class="fp-btn">انتخاب<input type="file" id="goalsInput" accept=".xlsx"></label>
+            <button type="button" class="fp-clear" id="btnClearGoals" title="پاک‌کردن اهداف ذخیره‌شده" hidden>×</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="print-head">
+      <img src="/assets/img/logo-192.webp" alt="لوگوی تأمین کالا باختر">
+      <div>
+        <strong>شرکت تأمین کالا باختر — گزارش عملکرد فروش پرژک و دورتو (DSR)</strong>
+        <span id="printMeta">—</span>
+      </div>
+    </div>
+
+    <nav id="nav" class="dsr-nav no-print" role="tablist" aria-label="بخش‌های گزارش DSR">
+      <button type="button" role="tab" data-tab="dsr" class="active" aria-selected="true">
+        <span>جدول DSR و تحقق اهداف</span>
+        <span class="tab-badge" id="sellersBadge" hidden></span>
+      </button>
+      <button type="button" role="tab" data-tab="handwash" aria-selected="false">
+        <span>تفکیک مایع دست (۴۵۰ / ۲۷۰۰)</span>
+      </button>
+      <button type="button" role="tab" data-tab="coverage" aria-selected="false">
+        <span>پوشش مشتریان</span>
+        <span class="tab-badge" id="covBadge" hidden></span>
+      </button>
+      <button type="button" role="tab" data-tab="settings" aria-selected="false">
+        <span>تنظیمات و ادغام فروشندگان</span>
+      </button>
+    </nav>
+
+    <div id="emptyState" class="panel empty-hero">
+      <div class="empty-ic" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 16v-4M11 16V8M16 16v-6M20 5l-5 4-4-2-5 4"/></svg>
+      </div>
+      <h2>برای ساخت گزارش DSR، فایل «گزارش تجمیعی فروش» را بارگذاری کنید</h2>
+      <p>فایل «گزارش اهداف فروشنده» را نیز همراه آن بارگذاری کنید تا تارگت، درصد تحقق و جمع تیم هر سرپرست به‌صورت خودکار محاسبه شود.</p>
+    </div>
+
+    <div id="reportWrap" hidden>
+      <div id="kpis" class="kpi-grid"></div>
+
+      <section id="tab-dsr" class="tab-pane">
+        <div class="panel">
+          <div class="toolbar no-print">
+            <div class="toolbar-filters">
+              <div class="seg" id="supTabs" role="group" aria-label="فیلتر سرپرست"></div>
+              <input type="search" id="searchSeller" placeholder="جستجوی فروشنده...">
+              <select id="sortBy" aria-label="مرتب‌سازی">
+                <option value="group">مرتب‌سازی: بر اساس سرپرست</option>
+                <option value="pct_desc">بیشترین درصد تحقق کل</option>
+                <option value="sales_desc">بیشترین فروش کل</option>
+                <option value="target_desc">بیشترین هدف کل</option>
+                <option value="name">حروف الفبا</option>
+              </select>
+            </div>
+            <div class="toolbar-actions">
+              <button type="button" class="btn alt" id="btnExportDsr">خروجی اکسل (CSV)</button>
+              <button type="button" class="btn btn-primary" onclick="window.print()">چاپ / PDF</button>
+            </div>
+          </div>
+
+          <div class="table-meta">
+            <span id="dateRangeLabel" class="muted small"></span>
+            <span class="muted small">واحد اعداد: کارتن (مایع دست معادل ۲۷۰۰ گرمی: کارتن ۴۵۰ ÷ ۴ + کارتن ۲۷۰۰)</span>
+          </div>
+
+          <div class="scroll dsr-scroll" id="dsrTable"></div>
+        </div>
+      </section>
+
+      <section id="tab-handwash" class="tab-pane hide">
+        <div class="panel">
+          <div class="panel-top">
+            <div>
+              <h3>تفکیک فروش مایع دستشویی (۴۵۰ گرمی و ۲۷۰۰ گرمی)</h3>
+              <p class="muted small">تبدیل خودکار کارتن‌های ۶ عددی ۴۵۰ گرمی به معادل کارتن گالن ۲۷۰۰ گرمی (تقسیم بر ۴) و مقایسه با تارگت مایع دست.</p>
+            </div>
+            <button type="button" class="btn alt no-print" id="btnExportHand">خروجی CSV مایع دست</button>
+          </div>
+          <div class="scroll" id="handwashTable"></div>
+        </div>
+      </section>
+
+      <section id="tab-coverage" class="tab-pane hide">
+        <div class="panel">
+          <div class="panel-top">
+            <div>
+              <h3>گزارش پوشش مشتریان فعال به تفکیک سبد کالا</h3>
+              <p class="muted small">تعداد مشتریان یکتایی که خرید خالص آن‌ها پس از کسر برگشتی در هر سبد بزرگ‌تر از صفر بوده است.</p>
+            </div>
+            <button type="button" class="btn alt no-print" id="btnExportCov">خروجی CSV پوشش</button>
+          </div>
+          <div class="scroll" id="coverageTable"></div>
+        </div>
+      </section>
+
+      <section id="tab-settings" class="tab-pane hide">
+        <div class="settings-grid">
+          <div class="panel">
+            <h3>ادغام فروشندگان (کدهای سرپرست / شرکتی)</h3>
+            <p class="muted small">فروش ثبت‌شده با کد مبدأ به‌طور خودکار در کارنامه و پوشش فروشنده مقصد تجمیع می‌شود.</p>
+            <div class="merge-form">
+              <input type="text" id="mergeFrom" dir="ltr" placeholder="کد مبدأ (مثلاً 225)">
+              <span class="muted">← ادغام در ←</span>
+              <input type="text" id="mergeTo" dir="ltr" placeholder="کد مقصد (مثلاً 233)">
+              <button type="button" class="btn sm" id="btnAddMerge">افزودن</button>
+            </div>
+            <div class="scroll" id="mergeTable"></div>
+            <div style="margin-top:12px">
+              <button type="button" class="btn alt sm" id="btnResetMerge">بازگردانی پیش‌فرض</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>کنترل سلامت داده‌های ورودی</h3>
+            <p class="muted small">بررسی خودکار برگشتی‌ها، اقلام تبلیغاتی/متفرقه و تطابق فروشندگان بین دو فایل.</p>
+            <div id="auditBox"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js?v=100"></script>
+  <script src="/assets/js/systems.js"></script>
+</body>
+</html>
