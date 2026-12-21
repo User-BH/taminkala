@@ -1629,7 +1629,7 @@
           <div class="pl-brand">
             <img src="/assets/img/logo-192.webp" alt="لوگوی تأمین کالا باختر">
             <div>
-              <strong>شرکت تأمین کالا باختر (سهامی خاص)</strong>
+              <strong>شرکت تأمین کالا باختر</strong>
               <span>شناسه ملی: ۱۴۰۰۵۷۳۶۸۰۲ | واحد مالی و بازرگانی</span>
             </div>
           </div>
