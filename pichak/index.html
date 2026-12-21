@@ -17,6 +17,7 @@
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
   <link rel="icon" href="/static/icon-192.png" sizes="192x192">
   <link rel="preload" href="/assets/fonts/Vazirmatn-wght.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="/static/vendor/zxing-reader.min.js?v=1" defer></script>
   <script src="/static/vendor/html5-qrcode.min.js?v=4" defer></script>
   <style>
     @font-face {
@@ -233,8 +234,91 @@
       box-shadow: 0 12px 30px rgba(15, 19, 26, 0.18);
     }
     .scanner-wrap[hidden] { display: none; }
-    #reader { width: 100%; }
-    #reader video { border-radius: 0 !important; object-fit: cover; }
+    .cam-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: 360px;
+      background: #0a0d13;
+      overflow: hidden;
+    }
+    .cam-stage video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      cursor: pointer;
+    }
+    .cam-reticle {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at center, transparent 42%, rgba(9, 12, 18, 0.42) 100%);
+    }
+    .cam-box {
+      position: relative;
+      width: min(64%, 230px);
+      aspect-ratio: 1;
+      border-radius: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 0 0 999px rgba(9, 12, 18, 0.32), inset 0 0 0 1px rgba(207, 23, 37, 0.45);
+      overflow: hidden;
+    }
+    .cam-box::before, .cam-box::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      pointer-events: none;
+    }
+    .scan-line {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      top: 12%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--red-2), #fff, var(--red-2), transparent);
+      box-shadow: 0 0 10px rgba(235, 54, 68, 0.9);
+      animation: scanSweep 2.1s ease-in-out infinite;
+    }
+    @keyframes scanSweep {
+      0%, 100% { top: 12%; opacity: 0.7; }
+      50% { top: 86%; opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .scan-line { animation: none; top: 50%; }
+    }
+    .cam-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 2;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fff;
+      background: rgba(11, 14, 21, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(6px);
+    }
+    .scan-busy {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      border-radius: 13px;
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid rgba(166, 98, 8, 0.24);
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+    .scan-busy[hidden] { display: none; }
     .scanner-tools {
       display: flex;
       flex-wrap: wrap;
@@ -576,8 +660,16 @@
       <input type="file" id="cameraFileInput" accept="image/*" capture="environment" class="visually-hidden" onchange="scanFromFile(this)">
     </div>
 
+    <div id="scanBusy" class="scan-busy" hidden aria-live="polite">در حال تحلیل دقیق تصویر و خواندن بارکد…</div>
+
     <div id="scannerWrap" class="scanner-wrap" hidden>
-      <div id="reader"></div>
+      <div class="cam-stage">
+        <video id="scanVideo" autoplay playsinline muted></video>
+        <div class="cam-reticle" aria-hidden="true">
+          <div class="cam-box"><span class="scan-line"></span></div>
+        </div>
+        <div class="cam-badge" id="camBadge">در حال جستجوی بارکد…</div>
+      </div>
       <div class="scanner-tools">
         <div class="zoom-group" id="zoomGroup" hidden>
           <button type="button" class="cam-chip" data-zoom="1">1×</button>
@@ -586,11 +678,12 @@
           <button type="button" class="cam-chip" data-zoom="3">3×</button>
         </div>
         <div class="zoom-group">
+          <button type="button" class="cam-chip on" id="snapScanBtn">ثبت و خوانش دقیق</button>
           <button type="button" class="cam-chip" id="torchBtn" hidden><svg class="i" aria-hidden="true"><use href="#i-bolt"/></svg>نور</button>
           <button type="button" class="cam-chip" id="lensBtn" hidden><svg class="i" aria-hidden="true"><use href="#i-switch"/></svg>تعویض لنز</button>
         </div>
       </div>
-      <div class="scanner-tip">بارکد مربعی روی چک را از فاصله ۱۵ تا ۲۵ سانتی‌متری داخل کادر قرار دهید.</div>
+      <div class="scanner-tip">بارکد مربعی روی چک را داخل کادر نگه دارید؛ برای فوکوس مجدد روی تصویر لمس کنید یا «ثبت و خوانش دقیق» را بزنید.</div>
     </div>
     <div id="fileReaderTemp" class="visually-hidden"></div>
 
@@ -695,12 +788,66 @@
 
 <script>
   let currentSessionKey = '';
-  let html5QrCode = null;
   let isScanning = false;
   let rearCameras = [];
   let currentCameraIndex = 0;
+  let activeStream = null;
   let activeTrack = null;
   let torchOn = false;
+  let scanLoopTimer = null;
+  let scanRunId = 0;
+  let zxingReadyPromise = null;
+  let nativeDetectorPromise = null;
+  const workCanvas = document.createElement('canvas');
+  const workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+
+  const ZXING_FORMATS = ['DataMatrix', 'QRCode', 'Code128', 'PDF417', 'Aztec', 'MicroQRCode'];
+
+  function ensureZXingReady() {
+    if (zxingReadyPromise) return zxingReadyPromise;
+    if (typeof ZXingWASM === 'undefined' || typeof ZXingWASM.readBarcodes !== 'function') {
+      return Promise.resolve(false);
+    }
+    try {
+      zxingReadyPromise = Promise.resolve(
+        ZXingWASM.prepareZXingModule({
+          overrides: {
+            locateFile: function (path, prefix) {
+              if (path.endsWith('.wasm')) return '/static/vendor/zxing_reader.wasm';
+              return prefix + path;
+            }
+          },
+          fireImmediately: true
+        })
+      ).then(function () { return true; }).catch(function () {
+        zxingReadyPromise = null;
+        return false;
+      });
+      return zxingReadyPromise;
+    } catch (e) {
+      return Promise.resolve(false);
+    }
+  }
+
+  function getNativeDetector() {
+    if (nativeDetectorPromise) return nativeDetectorPromise;
+    if (!('BarcodeDetector' in window) || typeof BarcodeDetector.getSupportedFormats !== 'function') {
+      nativeDetectorPromise = Promise.resolve(null);
+      return nativeDetectorPromise;
+    }
+    nativeDetectorPromise = BarcodeDetector.getSupportedFormats().then(function (supported) {
+      const wanted = ['data_matrix', 'qr_code', 'code_128', 'pdf417', 'aztec'].filter(function (f) {
+        return supported.indexOf(f) !== -1;
+      });
+      if (!wanted.length) return null;
+      try {
+        return new BarcodeDetector({ formats: wanted });
+      } catch (e) {
+        return null;
+      }
+    }).catch(function () { return null; });
+    return nativeDetectorPromise;
+  }
 
   function toEnglishDigits(str) {
     if (!str) return '';
@@ -711,7 +858,8 @@
 
   function parseSayadBarcode(rawText) {
     const clean = toEnglishDigits(rawText).trim();
-    const lines = clean.split(/[\r\n]+/).map(function (l) { return l.trim(); }).filter(Boolean);
+    if (!clean) return false;
+    const lines = clean.split(/[\r\n\x1d\x1e|;]+/).map(function (l) { return l.trim(); }).filter(Boolean);
 
     if (lines.length >= 6) {
       const issuerType = lines[1] === '1' ? 'حقیقی' : (lines[1] === '2' ? 'حقوقی' : lines[1]);
@@ -719,7 +867,7 @@
       const iban = lines[3] || '-';
       const bankBranch = lines[4] || '-';
       const serial = lines[5] || '-';
-      const sayadId = lines[lines.length - 1];
+      const sayadId = lines[lines.length - 1].replace(/[\s\-_]/g, '');
 
       document.getElementById('bcIssuerType').innerText = issuerType;
       document.getElementById('bcIssuerId').innerText = issuerId;
@@ -734,12 +882,262 @@
       }
     }
 
-    const allMatches = clean.match(/\d{16}/g);
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const compact = lines[i].replace(/[\s\-_]/g, '');
+      if (/^\d{16}$/.test(compact)) {
+        document.getElementById('sayadId').value = compact;
+        return true;
+      }
+    }
+
+    const withoutIban = clean.replace(/IR\s*\d{20,26}/gi, ' ');
+    const standalone = [];
+    const re = /(?:^|[^\d])(\d{16})(?=$|[^\d])/g;
+    let m;
+    while ((m = re.exec(withoutIban)) !== null) standalone.push(m[1]);
+    if (standalone.length > 0) {
+      document.getElementById('sayadId').value = standalone[standalone.length - 1];
+      return true;
+    }
+
+    const allMatches = withoutIban.match(/\d{16}/g);
     if (allMatches && allMatches.length > 0) {
       document.getElementById('sayadId').value = allMatches[allMatches.length - 1];
       return true;
     }
     return false;
+  }
+
+  function enhanceColorErasedGray(imgData) {
+    const w = imgData.width;
+    const h = imgData.height;
+    const src = imgData.data;
+    const n = w * h;
+    const lum = new Uint8Array(n);
+    const hist = new Uint32Array(256);
+
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      const r = src[p];
+      const g = src[p + 1];
+      const b = src[p + 2];
+      const v = r > g ? (r > b ? r : b) : (g > b ? g : b);
+      lum[i] = v;
+      hist[v]++;
+    }
+
+    const loTarget = Math.floor(n * 0.02);
+    const hiTarget = Math.floor(n * 0.96);
+    let acc = 0;
+    let lo = 0;
+    let hi = 255;
+    for (let i = 0; i < 256; i++) {
+      acc += hist[i];
+      if (acc >= loTarget) { lo = i; break; }
+    }
+    acc = 0;
+    for (let i = 0; i < 256; i++) {
+      acc += hist[i];
+      if (acc >= hiTarget) { hi = i; break; }
+    }
+    const span = Math.max(18, hi - lo);
+    const stretched = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      let v = ((lum[i] - lo) * 255) / span;
+      if (v < 0) v = 0;
+      else if (v > 255) v = 255;
+      stretched[i] = v;
+    }
+
+    const out = new ImageData(w, h);
+    const dst = out.data;
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      const yUp = y > 0 ? row - w : row;
+      const yDn = y < h - 1 ? row + w : row;
+      for (let x = 0; x < w; x++) {
+        const idx = row + x;
+        const c = stretched[idx];
+        const avg = (
+          stretched[yUp + x] +
+          stretched[yDn + x] +
+          stretched[row + (x > 0 ? x - 1 : x)] +
+          stretched[row + (x < w - 1 ? x + 1 : x)]
+        ) >> 2;
+        let sharp = c + ((c - avg) >> 1);
+        if (sharp < 0) sharp = 0;
+        else if (sharp > 255) sharp = 255;
+        const p = idx << 2;
+        dst[p] = sharp;
+        dst[p + 1] = sharp;
+        dst[p + 2] = sharp;
+        dst[p + 3] = 255;
+      }
+    }
+    return out;
+  }
+
+  function adaptiveThresholdImage(imgData, radius, offset) {
+    const w = imgData.width;
+    const h = imgData.height;
+    const src = imgData.data;
+    const stride = w + 1;
+    const sat = new Int32Array(stride * (h + 1));
+
+    for (let y = 0; y < h; y++) {
+      let rowSum = 0;
+      const sRow = (y + 1) * stride;
+      const pRow = y * stride;
+      const iRow = y * w;
+      for (let x = 0; x < w; x++) {
+        const p = (iRow + x) << 2;
+        const r = src[p];
+        const g = src[p + 1];
+        const b = src[p + 2];
+        const v = r > g ? (r > b ? r : b) : (g > b ? g : b);
+        rowSum += v;
+        sat[sRow + x + 1] = sat[pRow + x + 1] + rowSum;
+      }
+    }
+
+    const out = new ImageData(w, h);
+    const dst = out.data;
+    const r = radius || 15;
+    const bias = offset || 10;
+    for (let y = 0; y < h; y++) {
+      const y1 = Math.max(0, y - r);
+      const y2 = Math.min(h - 1, y + r);
+      const r1 = y1 * stride;
+      const r2 = (y2 + 1) * stride;
+      const iRow = y * w;
+      for (let x = 0; x < w; x++) {
+        const x1 = Math.max(0, x - r);
+        const x2 = Math.min(w - 1, x + r);
+        const area = (x2 - x1 + 1) * (y2 - y1 + 1);
+        const sum = sat[r2 + x2 + 1] - sat[r1 + x2 + 1] - sat[r2 + x1] + sat[r1 + x1];
+        const p = (iRow + x) << 2;
+        const rr = src[p];
+        const gg = src[p + 1];
+        const bb = src[p + 2];
+        const v = rr > gg ? (rr > bb ? rr : bb) : (gg > bb ? gg : bb);
+        const bw = (v * area) < (sum - bias * area) ? 0 : 255;
+        dst[p] = bw;
+        dst[p + 1] = bw;
+        dst[p + 2] = bw;
+        dst[p + 3] = 255;
+      }
+    }
+    return out;
+  }
+
+  function grabRegionImageData(source, sx, sy, sw, sh, maxDim, minDim) {
+    let dw = Math.max(1, Math.round(sw));
+    let dh = Math.max(1, Math.round(sh));
+    const maxSide = Math.max(dw, dh);
+    if (maxDim && maxSide > maxDim) {
+      const scale = maxDim / maxSide;
+      dw = Math.round(dw * scale);
+      dh = Math.round(dh * scale);
+    } else if (minDim && maxSide < minDim) {
+      const scale = Math.min(2.5, minDim / maxSide);
+      dw = Math.round(dw * scale);
+      dh = Math.round(dh * scale);
+    }
+    workCanvas.width = dw;
+    workCanvas.height = dh;
+    workCtx.imageSmoothingEnabled = true;
+    workCtx.imageSmoothingQuality = 'high';
+    workCtx.drawImage(source, sx, sy, sw, sh, 0, 0, dw, dh);
+    return workCtx.getImageData(0, 0, dw, dh);
+  }
+
+  async function decodeImageData(imageData, opts) {
+    const ready = await ensureZXingReady();
+    if (ready) {
+      try {
+        const results = await ZXingWASM.readBarcodes(imageData, Object.assign({
+          formats: ZXING_FORMATS,
+          tryHarder: true,
+          tryRotate: true,
+          tryInvert: true,
+          tryDownscale: true,
+          downscaleThreshold: 550,
+          downscaleFactor: 2,
+          maxNumberOfSymbols: 3,
+          binarizer: 'LocalAverage'
+        }, opts || {}));
+        if (results && results.length) {
+          for (const res of results) {
+            if (res && res.text) return res.text;
+          }
+        }
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  async function detectNativeOnSource(source) {
+    const detector = await getNativeDetector();
+    if (!detector) return null;
+    try {
+      const found = await detector.detect(source);
+      for (const item of (found || [])) {
+        if (item && item.rawValue) return item.rawValue;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  async function deepDecodeSource(source, sw, sh) {
+    let firstRaw = null;
+    const tryText = function (txt) {
+      if (!txt) return false;
+      if (!firstRaw) firstRaw = txt;
+      return parseSayadBarcode(txt);
+    };
+
+    const nativeHit = await detectNativeOnSource(source);
+    if (tryText(nativeHit)) return { ok: true };
+
+    const fullData = grabRegionImageData(source, 0, 0, sw, sh, 1900, 0);
+    if (tryText(await decodeImageData(fullData, { binarizer: 'LocalAverage', tryDenoise: false }))) return { ok: true };
+
+    const fullEnhanced = enhanceColorErasedGray(fullData);
+    if (tryText(await decodeImageData(fullEnhanced, { binarizer: 'LocalAverage', tryDenoise: true }))) return { ok: true };
+    if (tryText(await decodeImageData(fullEnhanced, { binarizer: 'GlobalHistogram', tryDenoise: true }))) return { ok: true };
+
+    const centerW = sw * 0.66;
+    const centerH = sh * 0.66;
+    const centerData = grabRegionImageData(source, (sw - centerW) / 2, (sh - centerH) / 2, centerW, centerH, 1300, 520);
+    if (tryText(await decodeImageData(centerData, { binarizer: 'LocalAverage', tryDenoise: false }))) return { ok: true };
+    const centerEnh = enhanceColorErasedGray(centerData);
+    if (tryText(await decodeImageData(centerEnh, { binarizer: 'LocalAverage', tryDenoise: true }))) return { ok: true };
+    const centerBin = adaptiveThresholdImage(centerData, 15, 9);
+    if (tryText(await decodeImageData(centerBin, { binarizer: 'FixedThreshold', tryDenoise: true }))) return { ok: true };
+
+    const tileW = sw * 0.56;
+    const tileH = sh * 0.56;
+    const tiles = [
+      [0, sh - tileH],
+      [sw - tileW, 0],
+      [0, 0],
+      [sw - tileW, sh - tileH]
+    ];
+    for (const t of tiles) {
+      const td = grabRegionImageData(source, t[0], t[1], tileW, tileH, 1200, 480);
+      if (tryText(await decodeImageData(td, { binarizer: 'LocalAverage', tryDenoise: false }))) return { ok: true };
+      const te = enhanceColorErasedGray(td);
+      if (tryText(await decodeImageData(te, { binarizer: 'LocalAverage', tryDenoise: true }))) return { ok: true };
+    }
+
+    const tightW = sw * 0.42;
+    const tightH = sh * 0.42;
+    const tightData = grabRegionImageData(source, (sw - tightW) / 2, (sh - tightH) / 2, tightW, tightH, 1100, 680);
+    const tightEnh = enhanceColorErasedGray(tightData);
+    if (tryText(await decodeImageData(tightEnh, { binarizer: 'LocalAverage', tryDenoise: true }))) return { ok: true };
+    const tightBin = adaptiveThresholdImage(tightData, 13, 8);
+    if (tryText(await decodeImageData(tightBin, { binarizer: 'FixedThreshold', tryDenoise: true }))) return { ok: true };
+
+    return { ok: false, rawText: firstRaw };
   }
 
   function formatDate(input) {
@@ -785,20 +1183,70 @@
   }
 
   function setupCameraControls() {
-    activeTrack = null;
     torchOn = false;
-    const video = document.querySelector('#reader video');
-    const stream = video && video.srcObject;
-    if (!stream || !stream.getVideoTracks) return;
-    activeTrack = stream.getVideoTracks()[0] || null;
-    if (!activeTrack || !activeTrack.getCapabilities) return;
+    const video = document.getElementById('scanVideo');
+    const zoomGroup = document.getElementById('zoomGroup');
+    const torchBtn = document.getElementById('torchBtn');
+    const lensBtn = document.getElementById('lensBtn');
+    const snapBtn = document.getElementById('snapScanBtn');
+
+    if (snapBtn) {
+      snapBtn.onclick = async function () {
+        if (!isScanning || !video || !video.videoWidth) return;
+        const badge = document.getElementById('camBadge');
+        snapBtn.disabled = true;
+        if (badge) badge.textContent = 'در حال تحلیل دقیق فریم…';
+        try {
+          const res = await deepDecodeSource(video, video.videoWidth, video.videoHeight);
+          if (res.ok) {
+            if (navigator.vibrate) navigator.vibrate(160);
+            stopLiveScanner();
+            document.getElementById('dueDate').focus();
+          } else if (res.rawText) {
+            showInquiryResult('warning', 'شناسه صیادی یافت نشد', 'بارکد خوانده شد اما شناسه ۱۶ رقمی صیادی در آن تشخیص داده نشد.');
+          } else {
+            if (badge) badge.textContent = 'بارکد واضح نبود؛ کمی نزدیک‌تر یا پرنورتر بگیرید';
+          }
+        } finally {
+          snapBtn.disabled = false;
+        }
+      };
+    }
+
+    if (video) {
+      video.onclick = function () {
+        if (!activeTrack || !activeTrack.getCapabilities) return;
+        const caps = activeTrack.getCapabilities();
+        if (caps.focusMode && caps.focusMode.indexOf('single-shot') !== -1) {
+          activeTrack.applyConstraints({ advanced: [{ focusMode: 'single-shot' }] }).then(function () {
+            if (caps.focusMode.indexOf('continuous') !== -1) {
+              setTimeout(function () {
+                if (activeTrack) activeTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {});
+              }, 700);
+            }
+          }).catch(function () {});
+        }
+      };
+    }
+
+    lensBtn.hidden = rearCameras.length < 2;
+    lensBtn.onclick = function () {
+      if (rearCameras.length < 2) return;
+      currentCameraIndex = (currentCameraIndex + 1) % rearCameras.length;
+      stopLiveScanner().then(function () { startLiveScanner(rearCameras[currentCameraIndex].deviceId); });
+    };
+
+    if (!activeTrack || !activeTrack.getCapabilities) {
+      zoomGroup.hidden = true;
+      torchBtn.hidden = true;
+      return;
+    }
 
     const caps = activeTrack.getCapabilities();
     if (caps.focusMode && caps.focusMode.indexOf('continuous') !== -1) {
       activeTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {});
     }
 
-    const zoomGroup = document.getElementById('zoomGroup');
     if (caps.zoom && caps.zoom.max > 1.1) {
       zoomGroup.hidden = false;
       const buttons = zoomGroup.querySelectorAll('[data-zoom]');
@@ -808,13 +1256,12 @@
         b.classList.remove('on');
         b.onclick = function () { applyZoom(z); };
       });
-      const initialZoom = caps.zoom.max >= 1.5 ? 1.5 : caps.zoom.min;
+      const initialZoom = caps.zoom.max >= 2 ? 2 : (caps.zoom.max >= 1.5 ? 1.5 : caps.zoom.min);
       applyZoom(initialZoom);
     } else {
       zoomGroup.hidden = true;
     }
 
-    const torchBtn = document.getElementById('torchBtn');
     torchBtn.hidden = !caps.torch;
     torchBtn.classList.remove('on');
     torchBtn.onclick = function () {
@@ -823,14 +1270,6 @@
       activeTrack.applyConstraints({ advanced: [{ torch: torchOn }] })
         .then(function () { torchBtn.classList.toggle('on', torchOn); })
         .catch(function () { torchOn = false; });
-    };
-
-    const lensBtn = document.getElementById('lensBtn');
-    lensBtn.hidden = rearCameras.length < 2;
-    lensBtn.onclick = function () {
-      if (rearCameras.length < 2) return;
-      currentCameraIndex = (currentCameraIndex + 1) % rearCameras.length;
-      stopLiveScanner().then(function () { startLiveScanner(rearCameras[currentCameraIndex].id); });
     };
   }
 
@@ -844,151 +1283,253 @@
   }
 
   function stopLiveScanner() {
-    const wrap = document.getElementById('scannerWrap');
-    const label = document.getElementById('scanBtnLabel');
-    if (!isScanning || !html5QrCode) {
-      wrap.hidden = true;
-      label.textContent = 'اسکن زنده بارکد';
-      isScanning = false;
-      return Promise.resolve();
+    scanRunId++;
+    if (scanLoopTimer) {
+      clearTimeout(scanLoopTimer);
+      scanLoopTimer = null;
     }
-    return html5QrCode.stop().catch(function () {}).then(function () {
-      try { html5QrCode.clear(); } catch (e) {}
-      wrap.hidden = true;
-      label.textContent = 'اسکن زنده بارکد';
-      isScanning = false;
-      activeTrack = null;
-      torchOn = false;
-    });
+    if (activeStream) {
+      try {
+        activeStream.getTracks().forEach(function (t) { t.stop(); });
+      } catch (e) {}
+      activeStream = null;
+    }
+    const video = document.getElementById('scanVideo');
+    if (video) video.srcObject = null;
+    activeTrack = null;
+    torchOn = false;
+    isScanning = false;
+    document.getElementById('scannerWrap').hidden = true;
+    document.getElementById('scanBtnLabel').textContent = 'اسکن زنده بارکد';
+    return Promise.resolve();
   }
 
-  function startLiveScanner(cameraIdOrConfig) {
+  function runLiveScanLoop(runId) {
+    let phase = 0;
+    const video = document.getElementById('scanVideo');
+
+    async function tick() {
+      if (!isScanning || runId !== scanRunId) return;
+      if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
+        scanLoopTimer = setTimeout(tick, 120);
+        return;
+      }
+
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      const minSide = Math.min(vw, vh);
+      let decoded = null;
+
+      try {
+        if (phase === 0) {
+          const box = minSide * 0.66;
+          const img = grabRegionImageData(video, (vw - box) / 2, (vh - box) / 2, box, box, 960, 0);
+          decoded = await decodeImageData(img, { binarizer: 'LocalAverage', tryDenoise: false });
+        } else if (phase === 1) {
+          const box = minSide * 0.66;
+          const img = grabRegionImageData(video, (vw - box) / 2, (vh - box) / 2, box, box, 900, 0);
+          const enh = enhanceColorErasedGray(img);
+          decoded = await decodeImageData(enh, { binarizer: 'LocalAverage', tryDenoise: true });
+        } else if (phase === 2) {
+          decoded = await detectNativeOnSource(video);
+          if (!decoded) {
+            const full = grabRegionImageData(video, 0, 0, vw, vh, 1280, 0);
+            decoded = await decodeImageData(full, { binarizer: 'LocalAverage', tryDenoise: false });
+          }
+        } else {
+          const tight = minSide * 0.44;
+          const img = grabRegionImageData(video, (vw - tight) / 2, (vh - tight) / 2, tight, tight, 860, 560);
+          const enh = enhanceColorErasedGray(img);
+          decoded = await decodeImageData(enh, { binarizer: 'LocalAverage', tryDenoise: true });
+          if (!decoded) {
+            const bin = adaptiveThresholdImage(img, 13, 9);
+            decoded = await decodeImageData(bin, { binarizer: 'FixedThreshold', tryDenoise: true });
+          }
+        }
+      } catch (e) {}
+
+      if (!isScanning || runId !== scanRunId) return;
+
+      if (decoded && parseSayadBarcode(decoded)) {
+        if (navigator.vibrate) navigator.vibrate(160);
+        stopLiveScanner();
+        document.getElementById('dueDate').focus();
+        return;
+      }
+
+      phase = (phase + 1) % 4;
+      scanLoopTimer = setTimeout(tick, 45);
+    }
+
+    scanLoopTimer = setTimeout(tick, 180);
+  }
+
+  async function startLiveScanner(deviceId) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showInquiryResult('warning', 'دوربین در دسترس نیست', 'برای اسکن زنده، صفحه باید با نشانی امن HTTPS باز شود و مجوز دوربین داده شده باشد. در غیر این صورت از دکمه «عکس از بارکد» استفاده کنید.');
+      return;
+    }
+
     const wrap = document.getElementById('scannerWrap');
     const label = document.getElementById('scanBtnLabel');
+    const badge = document.getElementById('camBadge');
+    const video = document.getElementById('scanVideo');
     wrap.hidden = false;
     label.textContent = 'بستن دوربین';
-
-    const formats = [
-      Html5QrcodeSupportedFormats.DATA_MATRIX,
-      Html5QrcodeSupportedFormats.QR_CODE
-    ];
-    html5QrCode = new Html5Qrcode('reader', {
-      formatsToSupport: formats,
-      experimentalFeatures: { useBarCodeDetectorIfSupported: true }
-    });
+    if (badge) badge.textContent = 'در حال راه‌اندازی دوربین…';
 
     const videoConstraints = {
       width: { min: 1280, ideal: 1920 },
-      height: { min: 720, ideal: 1080 },
-      focusMode: 'continuous'
+      height: { min: 720, ideal: 1080 }
     };
-    if (typeof cameraIdOrConfig === 'string') {
-      videoConstraints.deviceId = { exact: cameraIdOrConfig };
-    } else {
-      videoConstraints.facingMode = { ideal: 'environment' };
-    }
+    if (deviceId) videoConstraints.deviceId = { exact: deviceId };
+    else videoConstraints.facingMode = { ideal: 'environment' };
 
-    const config = {
-      fps: 15,
-      qrbox: function (viewWidth, viewHeight) {
-        const edge = Math.floor(Math.min(viewWidth, viewHeight) * 0.72);
-        const clamped = Math.max(180, Math.min(edge, 300));
-        return { width: clamped, height: clamped };
-      },
-      videoConstraints: videoConstraints
-    };
-
-    const cameraParam = typeof cameraIdOrConfig === 'string'
-      ? cameraIdOrConfig
-      : { facingMode: 'environment' };
-
-    return html5QrCode.start(
-      cameraParam,
-      config,
-      function (decodedText) {
-        if (parseSayadBarcode(decodedText)) {
-          if (navigator.vibrate) navigator.vibrate(160);
-          stopLiveScanner();
-          document.getElementById('dueDate').focus();
-        }
+    try {
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
+      } catch (err) {
+        const fallback = deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: 'environment' } };
+        stream = await navigator.mediaDevices.getUserMedia({ video: fallback, audio: false });
       }
-    ).then(function () {
+
+      activeStream = stream;
+      activeTrack = stream.getVideoTracks()[0] || null;
+      video.srcObject = stream;
+      await video.play();
+
       isScanning = true;
-      setTimeout(setupCameraControls, 350);
-    }).catch(function () {
-      wrap.hidden = true;
-      label.textContent = 'اسکن زنده بارکد';
-      isScanning = false;
+      const runId = ++scanRunId;
+
+      if (navigator.mediaDevices.enumerateDevices) {
+        navigator.mediaDevices.enumerateDevices().then(function (devs) {
+          const vids = devs.filter(function (d) { return d.kind === 'videoinput'; });
+          const backs = vids.filter(function (d) { return !/front|user|selfie/i.test(d.label || ''); });
+          rearCameras = backs.length ? backs : vids;
+          if (activeTrack && activeTrack.getSettings) {
+            const curId = activeTrack.getSettings().deviceId;
+            const idx = rearCameras.findIndex(function (d) { return d.deviceId === curId; });
+            if (idx >= 0) currentCameraIndex = idx;
+          }
+          setupCameraControls();
+        }).catch(function () { setupCameraControls(); });
+      } else {
+        setupCameraControls();
+      }
+
+      await ensureZXingReady();
+      if (!isScanning || runId !== scanRunId) return;
+      if (badge) badge.textContent = 'در حال جستجوی بارکد…';
+      runLiveScanLoop(runId);
+    } catch (e) {
+      stopLiveScanner();
       showInquiryResult('warning', 'دوربین در دسترس نیست', 'برای اسکن زنده، صفحه باید با نشانی امن HTTPS باز شود و مجوز دوربین داده شده باشد. در غیر این صورت از دکمه «عکس از بارکد» استفاده کنید.');
-    });
+    }
   }
 
   function toggleLiveScanner() {
-    if (typeof Html5Qrcode === 'undefined') {
-      showInquiryResult('warning', 'کتابخانه اسکن آماده نیست', 'لطفاً صفحه را مجدداً بارگذاری کنید یا شناسه ۱۶ رقمی را دستی وارد نمایید.');
-      return;
-    }
     if (isScanning) {
       stopLiveScanner();
       return;
     }
-    Html5Qrcode.getCameras().then(function (cameras) {
-      const backs = (cameras || []).filter(function (c) {
-        return !/front|user|selfie/i.test(c.label || '');
-      });
-      rearCameras = backs.length ? backs : (cameras || []);
-      if (rearCameras.length) {
-        currentCameraIndex = pickPreferredRearCameraIndex(rearCameras);
-        startLiveScanner(rearCameras[currentCameraIndex].id);
-      } else {
-        startLiveScanner({ facingMode: 'environment' });
-      }
-    }).catch(function () {
-      startLiveScanner({ facingMode: 'environment' });
+    if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+      navigator.mediaDevices.enumerateDevices().then(function (devs) {
+        const vids = (devs || []).filter(function (d) { return d.kind === 'videoinput' && d.label; });
+        const backs = vids.filter(function (d) { return !/front|user|selfie/i.test(d.label || ''); });
+        rearCameras = backs.length ? backs : vids;
+        if (rearCameras.length) {
+          currentCameraIndex = pickPreferredRearCameraIndex(rearCameras);
+          startLiveScanner(rearCameras[currentCameraIndex].deviceId);
+        } else {
+          startLiveScanner(null);
+        }
+      }).catch(function () { startLiveScanner(null); });
+    } else {
+      startLiveScanner(null);
+    }
+  }
+
+  function loadImageFromFile(file) {
+    if (typeof createImageBitmap === 'function') {
+      return createImageBitmap(file, { imageOrientation: 'from-image' })
+        .catch(function () { return createImageBitmap(file); })
+        .then(function (bmp) {
+          return {
+            source: bmp,
+            width: bmp.width,
+            height: bmp.height,
+            cleanup: function () { if (bmp.close) bmp.close(); }
+          };
+        });
+    }
+    return new Promise(function (resolve, reject) {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = function () {
+        resolve({
+          source: img,
+          width: img.naturalWidth || img.width,
+          height: img.naturalHeight || img.height,
+          cleanup: function () { URL.revokeObjectURL(url); }
+        });
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error('load failed'));
+      };
+      img.src = url;
     });
   }
 
   async function scanFromFile(input) {
     if (!input.files || !input.files.length) return;
     const imageFile = input.files[0];
+    const busy = document.getElementById('scanBusy');
+    if (busy) busy.hidden = false;
 
-    if ('BarcodeDetector' in window && typeof createImageBitmap === 'function') {
-      try {
-        const detector = new BarcodeDetector({ formats: ['data_matrix', 'qr_code'] });
-        const bitmap = await createImageBitmap(imageFile);
-        const found = await detector.detect(bitmap);
-        if (bitmap.close) bitmap.close();
-        for (const item of found) {
-          if (item.rawValue && parseSayadBarcode(item.rawValue)) {
-            if (navigator.vibrate) navigator.vibrate(160);
-            document.getElementById('dueDate').focus();
-            input.value = '';
-            return;
-          }
-        }
-      } catch (e) {}
-    }
-
-    if (typeof Html5Qrcode === 'undefined') {
-      showInquiryResult('warning', 'کتابخانه اسکن آماده نیست', 'لطفاً شناسه ۱۶ رقمی صیادی را دستی وارد کنید.');
-      return;
-    }
-    const fileScanner = new Html5Qrcode('fileReaderTemp', {
-      formatsToSupport: [Html5QrcodeSupportedFormats.DATA_MATRIX, Html5QrcodeSupportedFormats.QR_CODE],
-      experimentalFeatures: { useBarCodeDetectorIfSupported: true }
-    });
-    fileScanner.scanFile(imageFile, false).then(function (decodedText) {
-      if (parseSayadBarcode(decodedText)) {
+    let loaded = null;
+    try {
+      await ensureZXingReady();
+      loaded = await loadImageFromFile(imageFile);
+      const res = await deepDecodeSource(loaded.source, loaded.width, loaded.height);
+      if (res.ok) {
         if (navigator.vibrate) navigator.vibrate(160);
         document.getElementById('dueDate').focus();
-      } else {
-        showInquiryResult('warning', 'شناسه صیادی یافت نشد', 'بارکد خوانده شد اما شناسه ۱۶ رقمی صیادی در آن تشخیص داده نشد.');
+        return;
       }
-    }).catch(function () {
-      showInquiryResult('warning', 'بارکد تشخیص داده نشد', 'لطفاً در نور کافی و با فوکوس واضح از بارکد مربعی روی چک عکس بگیرید.');
-    }).finally(function () {
+
+      if (!res.rawText && typeof Html5Qrcode !== 'undefined') {
+        try {
+          const fileScanner = new Html5Qrcode('fileReaderTemp', {
+            formatsToSupport: [
+              Html5QrcodeSupportedFormats.DATA_MATRIX,
+              Html5QrcodeSupportedFormats.QR_CODE,
+              Html5QrcodeSupportedFormats.CODE_128
+            ]
+          });
+          const legacyText = await fileScanner.scanFile(imageFile, false);
+          if (legacyText && parseSayadBarcode(legacyText)) {
+            if (navigator.vibrate) navigator.vibrate(160);
+            document.getElementById('dueDate').focus();
+            return;
+          }
+          if (legacyText) res.rawText = legacyText;
+        } catch (e) {}
+      }
+
+      if (res.rawText) {
+        showInquiryResult('warning', 'شناسه صیادی یافت نشد', 'بارکد خوانده شد اما شناسه ۱۶ رقمی صیادی در آن تشخیص داده نشد.');
+      } else {
+        showInquiryResult('warning', 'بارکد تشخیص داده نشد', 'لطفاً در نور کافی و با فوکوس واضح از بارکد مربعی روی چک عکس بگیرید.');
+      }
+    } catch (e) {
+      showInquiryResult('warning', 'خطا در خواندن تصویر', 'تصویر انتخاب‌شده قابل پردازش نبود؛ دوباره عکس بگیرید یا شناسه ۱۶ رقمی را دستی وارد کنید.');
+    } finally {
+      if (loaded) loaded.cleanup();
+      if (busy) busy.hidden = true;
       input.value = '';
-    });
+    }
   }
 
   async function loadCaptcha() {
@@ -1235,6 +1776,7 @@
       }
     }
 
+    ensureZXingReady();
     loadCaptcha();
   })();
 </script>

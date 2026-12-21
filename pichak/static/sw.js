@@ -1,7 +1,9 @@
-var CACHE = 'pichak-shell-v2';
+var CACHE = 'pichak-shell-v3';
 var SHELL = [
   '/',
   '/manifest.webmanifest',
+  '/static/vendor/zxing-reader.min.js?v=1',
+  '/static/vendor/zxing_reader.wasm',
   '/static/vendor/html5-qrcode.min.js?v=4',
   '/static/icon-192.png',
   '/static/icon-512.png'

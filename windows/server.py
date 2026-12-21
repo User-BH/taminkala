@@ -42,7 +42,8 @@ mimetypes.add_type("image/svg+xml", ".svg")
 mimetypes.add_type("application/javascript", ".js")
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 mimetypes.add_type("application/xml", ".xml")
-COMPRESSIBLE = ("text/", "application/javascript", "application/json", "application/manifest+json", "application/xml", "image/svg+xml")
+mimetypes.add_type("application/wasm", ".wasm")
+COMPRESSIBLE = ("text/", "application/javascript", "application/json", "application/manifest+json", "application/xml", "application/wasm", "image/svg+xml")
 _GZ_CACHE: dict = {}   # (path, mtime) -> gzipped bytes
 
 
