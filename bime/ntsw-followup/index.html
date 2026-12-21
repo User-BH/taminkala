@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>پیگیری فاکتورهای ثبت‌نشده در جامع تجارت | تأمین کالا باختر</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#140d13">
+  <link rel="icon" href="/assets/img/favicon-32.png" sizes="32x32">
+  <link rel="stylesheet" href="/assets/css/systems.css">
+  <link rel="stylesheet" href="style.css?v=100">
+</head>
+<body class="sys-followup">
+  <header class="sys-bar no-print">
+    <div class="sys-bar-in">
+      <div class="sys-brand">
+        <img src="/assets/img/logo-192.webp" alt="لوگوی تأمین کالا باختر" width="52" height="52">
+        <div>
+          <span>شرکت تأمین کالا باختر</span>
+          <h1>پیگیری فاکتورهای ثبت‌نشده در جامع تجارت</h1>
+        </div>
+      </div>
+      <div class="sys-tools">
+        <a class="sys-back" href="/ntsw/" title="رفتن به سامانه مغایرت‌گیری جامع تجارت">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>مغایرت‌گیری جامع تجارت</span>
+        </a>
+        <a class="sys-back" href="/" title="بازگشت به فهرست سامانه‌ها">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>سامانه‌ها</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="no-print">
+    <nav id="nav" class="fu-nav" role="tablist" aria-label="بخش‌های سامانه پیگیری">
+      <button type="button" role="tab" data-tab="import" class="active" aria-selected="true">
+        <span class="tab-step">۱</span>
+        <span>بارگذاری فایل‌ها</span>
+        <span class="tab-badge" id="filesBadge">۰ از ۳</span>
+      </button>
+      <button type="button" role="tab" data-tab="suppliers" aria-selected="false">
+        <span class="tab-step">۲</span>
+        <span>شرکت‌ها و صدور PDF</span>
+        <span class="tab-badge warn" id="supBadge" hidden></span>
+      </button>
+      <button type="button" role="tab" data-tab="invoices" aria-selected="false">
+        <span class="tab-step">۳</span>
+        <span>ریز فاکتورها و اقلام</span>
+        <span class="tab-badge" id="invBadge" hidden></span>
+      </button>
+      <button type="button" role="tab" data-tab="settings" aria-selected="false">
+        <span class="tab-step">۴</span>
+        <span>تنظیمات و نگاشت شرکت‌ها</span>
+      </button>
+    </nav>
+
+    <section id="import" class="tab-pane">
+      <div class="page-head">
+        <div>
+          <h2>بارگذاری فایل‌های خرید از ابتدای سال و خروجی‌های جامع تجارت</h2>
+          <p class="muted">تمام فایل‌ها را می‌توانید یکجا انتخاب یا رها کنید؛ وضعیت‌های تأییدشده، در انتظار تأیید، ردشده و ابطال‌شده به‌طور خودکار تفکیک می‌شوند.</p>
+        </div>
+        <div class="head-actions">
+          <button type="button" class="btn alt" id="btnClear">پاک‌کردن فایل‌ها</button>
+          <button type="button" class="btn btn-primary" id="btnRun" disabled>تحلیل و نمایش شرکت‌ها</button>
+        </div>
+      </div>
+
+      <label class="dropzone" id="dropzone" for="multiInput">
+        <div class="dz-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <div class="dz-text">
+          <strong>فایل‌های اکسل (.xlsx) را اینجا رها کنید یا برای انتخاب کلیک کنید</strong>
+          <span>فاکتور خرید کارآمد، گزارش تجمیعی خرید، جامع تجارت (تفکیک کالا و سند) و در صورت نیاز اطلاعات پایه کالا و تأمین‌کنندگان — چند فایل جامع تجارت به‌صورت خودکار تجمیع می‌شوند.</span>
+        </div>
+        <span class="dz-btn">انتخاب فایل‌ها</span>
+        <input type="file" id="multiInput" accept=".xlsx" multiple>
+      </label>
+
+      <div id="uploads" class="upload-grid"></div>
+
+      <div class="panel" id="logPanel" hidden>
+        <div class="panel-top">
+          <h3>گزارش بارگذاری</h3>
+          <button type="button" class="btn alt sm" id="btnClearLog">پاک‌کردن گزارش</button>
+        </div>
+        <div id="importLog" class="log-list"></div>
+      </div>
+    </section>
+
+    <section id="suppliers" class="tab-pane hide">
+      <div class="page-head">
+        <div>
+          <h2>وضعیت ارسال اسناد به تفکیک شرکت تأمین‌کننده</h2>
+          <p class="muted">شرکت‌هایی که کل فاکتور یا بخشی از اقلام فاکتور را به جامع تجارت ارسال نکرده‌اند یا سندشان رد/ابطال شده است.</p>
+        </div>
+        <div class="head-actions">
+          <button type="button" class="btn alt" id="btnExportSupCsv">خروجی CSV شرکت‌ها</button>
+          <button type="button" class="btn btn-primary" id="btnPdfAll">صدور PDF همه شرکت‌های دارای کسری</button>
+        </div>
+      </div>
+
+      <div id="supEmpty" class="panel empty-hero"></div>
+
+      <div id="supBody" hidden>
+        <div id="ntswStatusStrip" class="status-strip"></div>
+        <div id="kpis" class="kpi-grid"></div>
+
+        <div class="panel">
+          <div class="toolbar">
+            <div class="toolbar-filters">
+              <input type="search" id="supSearch" placeholder="جستجوی نام یا کد شرکت...">
+              <select id="branchFilter" aria-label="فیلتر شعبه">
+                <option value="">همه شعب</option>
+                <option value="تبریز">تبریز</option>
+                <option value="اردبیل">اردبیل</option>
+              </select>
+              <input type="text" id="dateFrom" dir="ltr" class="date-inp" placeholder="از تاریخ (1405/01/01)">
+              <input type="text" id="dateTo" dir="ltr" class="date-inp" placeholder="تا تاریخ (1405/12/29)">
+              <label class="inline-chk">
+                <input type="checkbox" id="chkOnlyIssues" checked>
+                <span>فقط شرکت‌های دارای فاکتور ارسال‌نشده / کسری</span>
+              </label>
+            </div>
+            <div class="muted small" id="supSummaryInfo"></div>
+          </div>
+
+          <div id="supplierTable" class="scroll"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="invoices" class="tab-pane hide">
+      <div class="page-head">
+        <div>
+          <h2>ریز فاکتورهای خرید و اقلام ارسال‌نشده</h2>
+          <p class="muted">مشاهده وضعیت هر فاکتور خرید کارآمد در برابر اسناد معتبر، ردشده و ابطال‌شده جامع تجارت به تفکیک ردیف کالا.</p>
+        </div>
+        <div class="head-actions">
+          <button type="button" class="btn alt" id="btnExportInvCsv">خروجی CSV فاکتورها</button>
+          <button type="button" class="btn btn-primary" id="btnPdfFiltered" hidden>صدور PDF شرکت انتخابی</button>
+        </div>
+      </div>
+
+      <div id="invEmpty" class="panel empty-hero"></div>
+
+      <div id="invBody" hidden>
+        <div class="panel">
+          <div class="toolbar">
+            <div class="toolbar-filters">
+              <select id="invSupFilter" aria-label="فیلتر شرکت"></select>
+              <select id="invStatusFilter" aria-label="فیلتر وضعیت"></select>
+              <input type="search" id="invSearch" placeholder="جستجوی شماره فاکتور، سند، کالا...">
+            </div>
+            <div class="muted small" id="invCountInfo"></div>
+          </div>
+          <div id="quickPills" class="quick-pills"></div>
+          <div id="invoiceTable" class="scroll"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="settings" class="tab-pane hide">
+      <div class="page-head">
+        <div>
+          <h2>تنظیمات، نگاشت شرکت‌ها و فیلتر تأمین‌کنندگان</h2>
+          <p class="muted">تطبیق کد تأمین‌کنندگان کارآمد با شناسه ملی در جامع تجارت و مدیریت شرکت‌های غیرمشمول.</p>
+        </div>
+        <div class="head-actions">
+          <button type="button" class="btn btn-primary" id="btnSaveSettings">ذخیره تنظیمات</button>
+          <button type="button" class="btn alt" id="btnResetSettings">بازگردانی پیش‌فرض</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-top">
+          <div>
+            <h3>نگاشت تأمین‌کنندگان و وضعیت پیگیری</h3>
+            <p class="muted small">اگر شرکتی مشمول سامانه جامع تجارت نیست (مثلاً خرید محلی یا خرد)، تیک «غیرمشمول» را بزنید تا از لیست پیگیری و PDF حذف شود.</p>
+          </div>
+          <div class="head-actions">
+            <input type="search" id="setSearch" placeholder="جستجوی شرکت...">
+            <label class="inline-field">تلرانس مبلغ (ریال): <input type="number" id="tolAmount" dir="ltr" value="10000" min="0" step="1000"></label>
+          </div>
+        </div>
+        <div id="settingsTable" class="scroll"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="pdfModal" class="modal no-print" hidden role="dialog" aria-modal="true" aria-labelledby="pdfModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h3 id="pdfModalTitle">پیش‌نمایش نامه PDF پیگیری جامع تجارت</h3>
+          <small class="muted" id="pdfModalSub"></small>
+        </div>
+        <button type="button" class="modal-close" id="btnClosePdf" aria-label="بستن">×</button>
+      </div>
+      <div class="modal-controls">
+        <label class="inline-chk"><input type="checkbox" id="optPdfIncludeItems"><span>نمایش ریز اقلام فاکتورهای کاملاً ارسال‌نشده</span></label>
+        <label class="inline-chk"><input type="checkbox" id="optPdfIncludeRejected" checked><span>شامل فاکتورهای رد / ابطال‌شده</span></label>
+        <input type="text" id="optPdfLetterNo" dir="ltr" placeholder="شماره نامه (اختیاری)" style="width:155px">
+        <input type="text" id="optPdfNote" placeholder="توضیح تکمیلی پایین نامه (اختیاری)" style="flex:1;min-width:200px">
+        <button type="button" class="btn btn-primary" id="btnDoPrint">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          <span>ذخیره PDF / چاپ</span>
+        </button>
+      </div>
+      <div class="pdf-stage">
+        <div id="pdfPreviewHost"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="pdfPrintRoot" class="print-only"></div>
+  <div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
+
+  <script src="app.js?v=100"></script>
+  <script src="/assets/js/systems.js"></script>
+</body>
+</html>

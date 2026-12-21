@@ -278,6 +278,7 @@ INTERNAL_SYSTEMS = {
     "/inventory/": "inventory",
     "/reconciliation/": "reconciliation",
     "/ntsw/": "ntsw",
+    "/ntsw-followup/": "ntsw-followup",
     "/parjak/": "parjak",
 }
 
