@@ -42,8 +42,15 @@
   };
 
   const cleanFloat = n => (Number.isFinite(n) ? (Math.abs(n) < 1e-9 ? 0 : Number(n.toPrecision(10))) : 0);
-  const fmt = (n, max = 2) => cleanFloat(n).toLocaleString('fa-IR', { maximumFractionDigits: max });
-  const fmtInt = n => Math.round(cleanFloat(n)).toLocaleString('fa-IR');
+  const roundInt = n => {
+    const r = Math.round(cleanFloat(n));
+    return Object.is(r, -0) ? 0 : r;
+  };
+  const fmt = (n, max = 2) => {
+    const v = cleanFloat(n);
+    return (Object.is(v, -0) ? 0 : v).toLocaleString('fa-IR', { maximumFractionDigits: max });
+  };
+  const fmtInt = n => roundInt(n).toLocaleString('fa-IR');
   const fmtPct = (sales, target) => {
     if (!target || target <= 0) return null;
     return (sales / target) * 100;
@@ -53,7 +60,7 @@
     const p = fmtPct(sales, target);
     if (p === null) return '<span class="pct zero">—</span>';
     const cls = p >= 100 ? 'hi' : p >= 70 ? 'mid' : p >= 40 ? 'warn' : 'low';
-    return `<span class="pct ${cls}">${fmt(p, 0)}٪</span>`;
+    return `<span class="pct ${cls}">${fmtInt(p)}٪</span>`;
   }
 
   let salesRows = null;
@@ -531,14 +538,14 @@
     $('kpis').innerHTML = `
       <div class="kpi" style="--accent:#cf1725">
         <span>فروش کل (کارتن معادل)</span>
-        <strong class="num">${fmt(tot.totalSales, 1)}</strong>
-        <small>${tot.totalTarget > 0 ? `تحقق کل: ${fmt(pct, 1)}٪` : 'بدون فایل اهداف'}</small>
+        <strong class="num">${fmtInt(tot.totalSales)}</strong>
+        <small>${tot.totalTarget > 0 ? `تحقق کل: ${fmtInt(pct)}٪` : 'بدون فایل اهداف'}</small>
         ${tot.totalTarget > 0 ? `<div class="kpi-bar"><i style="width:${Math.min(100, Math.max(0, pct))}%"></i></div>` : ''}
       </div>
       <div class="kpi" style="--accent:#0f131a">
         <span>هدف کل ماه (کارتن)</span>
-        <strong class="num">${tot.totalTarget > 0 ? fmt(tot.totalTarget, 0) : '—'}</strong>
-        <small>${tot.totalTarget > 0 ? `باقی‌مانده تا هدف: ${fmt(remain, 1)} کارتن` : 'فایل اهداف را بارگذاری کنید'}</small>
+        <strong class="num">${tot.totalTarget > 0 ? fmtInt(tot.totalTarget) : '—'}</strong>
+        <small>${tot.totalTarget > 0 ? `باقی‌مانده تا هدف: ${fmtInt(remain)} کارتن` : 'فایل اهداف را بارگذاری کنید'}</small>
       </div>
       <div class="kpi" style="--accent:#0b8764">
         <span>پوشش کل مشتریان فعال</span>
@@ -598,13 +605,13 @@
       const sv = salesObj[c.key];
       const tv = targetObj[c.key];
       return `
-        <td class="val-target"><span class="num">${tv ? fmt(tv, 1) : '—'}</span></td>
-        <td class="val-sales ${sv < 0 ? 'val-neg' : ''}"><span class="num">${fmt(sv, 2)}</span></td>
+        <td class="val-target"><span class="num">${tv ? fmtInt(tv) : '—'}</span></td>
+        <td class="val-sales ${roundInt(sv) < 0 ? 'val-neg' : ''}"><span class="num">${fmtInt(sv)}</span></td>
         <td>${pctBadge(sv, tv)}</td>
       `;
     }).join('') + `
-      <td class="val-target col-total-bg"><span class="num">${totalTarget ? fmt(totalTarget, 1) : '—'}</span></td>
-      <td class="val-sales col-total-bg ${totalSales < 0 ? 'val-neg' : ''}"><span class="num">${fmt(totalSales, 2)}</span></td>
+      <td class="val-target col-total-bg"><span class="num">${totalTarget ? fmtInt(totalTarget) : '—'}</span></td>
+      <td class="val-sales col-total-bg ${roundInt(totalSales) < 0 ? 'val-neg' : ''}"><span class="num">${fmtInt(totalSales)}</span></td>
       <td class="col-total-bg">${pctBadge(totalSales, totalTarget)}</td>
     `;
   }
@@ -680,21 +687,21 @@
           ${arr.map(s => `
             <tr>
               <td class="name-col"><b>${esc(s.name)}</b><span class="seller-sub">${esc(s.sup)}</span></td>
-              <td><span class="num">${fmt(s.hand450, 2)}</span></td>
-              <td class="muted"><span class="num">${fmt(s.hand450 / 4, 2)}</span></td>
-              <td><span class="num">${fmt(s.hand2700, 2)}</span></td>
-              <td class="val-sales"><span class="num">${fmt(s.sales['مایع دست'], 2)}</span></td>
-              <td class="val-target"><span class="num">${s.targets['مایع دست'] ? fmt(s.targets['مایع دست'], 1) : '—'}</span></td>
+              <td><span class="num">${fmtInt(s.hand450)}</span></td>
+              <td class="muted"><span class="num">${fmt(s.hand450 / 4, 1)}</span></td>
+              <td><span class="num">${fmtInt(s.hand2700)}</span></td>
+              <td class="val-sales"><span class="num">${fmt(s.sales['مایع دست'], 1)}</span></td>
+              <td class="val-target"><span class="num">${s.targets['مایع دست'] ? fmtInt(s.targets['مایع دست']) : '—'}</span></td>
               <td>${pctBadge(s.sales['مایع دست'], s.targets['مایع دست'])}</td>
             </tr>
           `).join('')}
           <tr class="row-total">
             <td class="name-col">مجموع کل</td>
-            <td><span class="num">${fmt(tot.hand450, 2)}</span></td>
-            <td><span class="num">${fmt(tot.hand450 / 4, 2)}</span></td>
-            <td><span class="num">${fmt(tot.hand2700, 2)}</span></td>
-            <td><span class="num">${fmt(tot.sales['مایع دست'], 2)}</span></td>
-            <td><span class="num">${tot.targets['مایع دست'] ? fmt(tot.targets['مایع دست'], 1) : '—'}</span></td>
+            <td><span class="num">${fmtInt(tot.hand450)}</span></td>
+            <td><span class="num">${fmt(tot.hand450 / 4, 1)}</span></td>
+            <td><span class="num">${fmtInt(tot.hand2700)}</span></td>
+            <td><span class="num">${fmt(tot.sales['مایع دست'], 1)}</span></td>
+            <td><span class="num">${tot.targets['مایع دست'] ? fmtInt(tot.targets['مایع دست']) : '—'}</span></td>
             <td>${pctBadge(tot.sales['مایع دست'], tot.targets['مایع دست'])}</td>
           </tr>
         </tbody>
@@ -827,9 +834,9 @@
       for (const c of CATS) {
         const sv = cleanFloat(salesObj[c.key]);
         const tv = cleanFloat(targetObj[c.key]);
-        r.push(tv, sv, tv > 0 ? Number(((sv / tv) * 100).toFixed(1)) + '%' : '');
+        r.push(roundInt(tv), roundInt(sv), tv > 0 ? roundInt((sv / tv) * 100) + '%' : '');
       }
-      r.push(cleanFloat(tt), cleanFloat(ts), tt > 0 ? Number(((ts / tt) * 100).toFixed(1)) + '%' : '');
+      r.push(roundInt(tt), roundInt(ts), tt > 0 ? roundInt((ts / tt) * 100) + '%' : '');
       return r;
     };
 
@@ -907,7 +914,7 @@
     const p = fmtPct(sales, target);
     if (p === null) return { text: '—', level: 'zero' };
     const level = p >= 100 ? 'hi' : p >= 70 ? 'mid' : p >= 40 ? 'warn' : 'low';
-    return { text: `${fmt(p, 0)}٪`, level };
+    return { text: `${fmtInt(p)}٪`, level };
   }
 
   const BADGE_PALETTE = {
@@ -1231,14 +1238,14 @@
       const sv = salesObj[c.key];
       const tv = targetObj[c.key];
       cells.push(
-        { text: tv ? fmt(tv, 1) : '—', muted: true },
-        { text: fmt(sv, 2), bold: true, neg: sv < 0 },
+        { text: tv ? fmtInt(tv) : '—', muted: true },
+        { text: fmtInt(sv), bold: true, neg: roundInt(sv) < 0 },
         { badge: pctBadgeMeta(sv, tv) }
       );
     }
     cells.push(
-      { text: tt ? fmt(tt, 1) : '—', muted: true },
-      { text: fmt(ts, 2), bold: true, neg: ts < 0 },
+      { text: tt ? fmtInt(tt) : '—', muted: true },
+      { text: fmtInt(ts), bold: true, neg: roundInt(ts) < 0 },
       { badge: pctBadgeMeta(ts, tt) }
     );
     return cells;
@@ -1362,11 +1369,11 @@
       type: 'data',
       cells: [
         { text: s.name, sub: s.sup },
-        { text: fmt(s.hand450, 2) },
-        { text: fmt(s.hand450 / 4, 2), muted: true },
-        { text: fmt(s.hand2700, 2) },
-        { text: fmt(s.sales['مایع دست'], 2), bold: true },
-        { text: s.targets['مایع دست'] ? fmt(s.targets['مایع دست'], 1) : '—', muted: true },
+        { text: fmtInt(s.hand450) },
+        { text: fmt(s.hand450 / 4, 1), muted: true },
+        { text: fmtInt(s.hand2700) },
+        { text: fmt(s.sales['مایع دست'], 1), bold: true },
+        { text: s.targets['مایع دست'] ? fmtInt(s.targets['مایع دست']) : '—', muted: true },
         { badge: pctBadgeMeta(s.sales['مایع دست'], s.targets['مایع دست']) }
       ]
     }));
@@ -1375,11 +1382,11 @@
       type: 'total',
       cells: [
         { text: 'مجموع کل' },
-        { text: fmt(tot.hand450, 2) },
-        { text: fmt(tot.hand450 / 4, 2) },
-        { text: fmt(tot.hand2700, 2) },
-        { text: fmt(tot.sales['مایع دست'], 2) },
-        { text: tot.targets['مایع دست'] ? fmt(tot.targets['مایع دست'], 1) : '—' },
+        { text: fmtInt(tot.hand450) },
+        { text: fmt(tot.hand450 / 4, 1) },
+        { text: fmtInt(tot.hand2700) },
+        { text: fmt(tot.sales['مایع دست'], 1) },
+        { text: tot.targets['مایع دست'] ? fmtInt(tot.targets['مایع دست']) : '—' },
         { badge: pctBadgeMeta(tot.sales['مایع دست'], tot.targets['مایع دست']) }
       ]
     });

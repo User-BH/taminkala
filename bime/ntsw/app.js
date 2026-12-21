@@ -519,7 +519,8 @@
           const groupRatio = good(totalBuyQty) && good(tq) ? tq / totalBuyQty : NaN;
           diag.push(['red', `اختلاف مقدار: ${fmt(diff)} ${unit}`]);
           if (good(groupRatio)) {
-            diag.push(['amber', `نسبت واقعی سند: ${fmtFactor(groupRatio)} ${unit} به ازای هر واحد جز کارآمد`]);
+            const baseFactorsTxt = [...new Set(raw.map(x => fmtFactor(x.baseFactor)))].join(' / ');
+            diag.push(['amber', `ضریب فعلی اطلاعات پایه: ${baseFactorsTxt} — نسبت سند: ${fmt(tq)} ${unit} ÷ ${fmt(totalBuyQty)} = ${fmtFactor(groupRatio)}`]);
           }
           for (const x of raw) {
             const sug = raw.length === 1 ? x.docRatio : groupRatio;
@@ -532,7 +533,7 @@
                 unit,
                 current: fmtFactor(x.baseFactor),
                 suggested: fmtFactor(sug),
-                note: `مقدار کارآمد (${fmt(bq)}) با سند (${fmt(tq)} ${unit}) برابر نیست`,
+                note: `در اطلاعات پایه ضریب ${fmtFactor(x.baseFactor)} است (${fmt(totalBuyQty)} × ${fmtFactor(x.baseFactor)} = ${fmt(bq)})، ولی در سند ${fmt(tq)} ${unit} ثبت شده`,
                 docs: g.docs.join('، ')
               });
             }
@@ -1016,7 +1017,7 @@
       const calcCell = d.raw.length
         ? d.raw.map(b => `
             <div style="margin-bottom:6px">
-              <span class="calc-line">${numHtml(b.qty)} ${esc(b.unit)} × <b>${fmtFactor(b.factor)}</b></span>
+              <span class="calc-line">${numHtml(b.qty)} ${esc(b.unit)} × <b>${fmtFactor(b.factor)}</b> <span class="muted small">(ضریب پایه)</span></span>
               <span class="muted small">${fmt(b.carton)} کل × ${fmt(b.base)}${b.part ? ` + ${fmt(b.part)} جز` : ''}</span>
               ${good(b.docRatio) && (!good(b.factor) || Math.abs(b.factor - b.docRatio) > 1e-4)
                 ? `<div><span class="ratio-hint">نسبت سند: ${fmtFactor(b.docRatio)}</span></div>`
@@ -1099,7 +1100,7 @@
         </div>
         <div class="scroll">
           ${tableHtml(
-            ['نوع اصلاح', 'کد و نام کالا در کارآمد', 'شناسه در سند تجارت', 'واحد تجارت', 'مقدار فعلی در کارآمد', 'مقدار پیشنهادی از سند', 'شماره سند', 'توضیح'],
+            ['نوع اصلاح', 'کد و نام کالا در کارآمد', 'شناسه در سند تجارت', 'واحد تجارت', 'ضریب/شناسه فعلی در اطلاعات پایه', 'پیشنهاد از روی سند', 'شماره سند', 'توضیح'],
             itemFixes.map(f => [
               fixLabel[f.type] || esc(f.type),
               `<b class="num">${esc(f.code)}</b> — ${esc(f.name)}`,
