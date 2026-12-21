@@ -62,8 +62,10 @@
   let goalsFileName = '';
   let merges = { ...DEFAULT_MERGES };
   let activeSupervisor = '';
+  let hideSupSub = true;
   let computed = null;
   let toastTimer = null;
+  let cachedLogoImg = null;
 
   function showToast(msg) {
     const el = $('toast');
@@ -74,12 +76,20 @@
     toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
   }
 
+  function applyHideSupSub() {
+    const chk = $('chkHideSup');
+    if (chk) chk.checked = hideSupSub;
+    const wrap = $('reportWrap');
+    if (wrap) wrap.classList.toggle('hide-sup-sub', hideSupSub);
+  }
+
   function saveState() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         merges,
         goalsRows,
-        goalsFileName
+        goalsFileName,
+        hideSupSub
       }));
     } catch (e) {}
   }
@@ -90,6 +100,7 @@
       if (!raw) return;
       const s = JSON.parse(raw);
       if (s.merges && typeof s.merges === 'object') merges = s.merges;
+      if (typeof s.hideSupSub === 'boolean') hideSupSub = s.hideSupSub;
       if (Array.isArray(s.goalsRows) && s.goalsRows.length) {
         goalsRows = s.goalsRows;
         goalsFileName = s.goalsFileName || 'اهداف ذخیره‌شده';
@@ -414,8 +425,16 @@
         for (const c of s.cust.values()) if (c[col.key] > 1e-9) n++;
         cov[col.key] = n;
       }
+      let covParjak = 0;
+      let covDorto = 0;
       let covTotal = 0;
-      for (const c of s.cust.values()) if (c.total > 1e-9) covTotal++;
+      for (const c of s.cust.values()) {
+        if ((c['شامپو'] + c['نرم کننده']) > 1e-9) covParjak++;
+        if ((c['مایع ظرف'] + c['مایع لباس'] + c['دست450'] + c['دست2700']) > 1e-9) covDorto++;
+        if (c.total > 1e-9) covTotal++;
+      }
+      cov.parjak = covParjak;
+      cov.dorto = covDorto;
       cov.total = covTotal;
       return {
         ...s,
@@ -433,8 +452,16 @@
       for (const c of globalCust.values()) if (c[col.key] > 1e-9) n++;
       globalCov[col.key] = n;
     }
+    let globalCovParjak = 0;
+    let globalCovDorto = 0;
     let globalCovTotal = 0;
-    for (const c of globalCust.values()) if (c.total > 1e-9) globalCovTotal++;
+    for (const c of globalCust.values()) {
+      if ((c['شامپو'] + c['نرم کننده']) > 1e-9) globalCovParjak++;
+      if ((c['مایع ظرف'] + c['مایع لباس'] + c['دست450'] + c['دست2700']) > 1e-9) globalCovDorto++;
+      if (c.total > 1e-9) globalCovTotal++;
+    }
+    globalCov.parjak = globalCovParjak;
+    globalCov.dorto = globalCovDorto;
     globalCov.total = globalCovTotal;
 
     const supOrder = [...new Set(list.map(s => s.sup))];
@@ -467,7 +494,9 @@
     renderDsrTable();
     renderHandwashTable();
     renderCoverageTable();
+    renderCoverageBrandTable();
     renderSettings();
+    applyHideSupSub();
   }
 
   function sumGroup(arr) {
@@ -674,7 +703,7 @@
   }
 
   function renderCoverageTable() {
-    const arr = [...computed.list].sort((a, b) => b.cov.total - a.cov.total);
+    const arr = [...computed.list].sort((a, b) => b.cov.total - a.cov.total || b.cov.parjak - a.cov.parjak);
     $('coverageTable').innerHTML = `
       <table>
         <thead>
@@ -695,6 +724,38 @@
           <tr class="row-total">
             <td class="name-col">مجموع یکتای شرکت</td>
             ${COV_COLS.map(c => `<td><span class="num">${fmtInt(computed.globalCov[c.key])}</span></td>`).join('')}
+            <td><span class="num">${fmtInt(computed.globalCov.total)}</span></td>
+          </tr>
+        </tbody>
+      </table>
+    `;
+  }
+
+  function renderCoverageBrandTable() {
+    const arr = [...computed.list].sort((a, b) => b.cov.total - a.cov.total || b.cov.parjak - a.cov.parjak);
+    $('coverageBrandTable').innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th class="name-col">نام فروشنده</th>
+            <th class="grp-pj">پرژک (شامپو و نرم‌کننده)</th>
+            <th class="grp-dr">دورتو (شوینده‌های مایع)</th>
+            <th class="grp-tt">پوشش کل (مشتری یکتا)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${arr.map(s => `
+            <tr>
+              <td class="name-col"><b>${esc(s.name)}</b><span class="seller-sub">${esc(s.sup)}</span></td>
+              <td class="val-sales"><span class="num">${fmtInt(s.cov.parjak)}</span></td>
+              <td class="val-sales"><span class="num">${fmtInt(s.cov.dorto)}</span></td>
+              <td class="val-sales col-total-bg"><span class="num">${fmtInt(s.cov.total)}</span></td>
+            </tr>
+          `).join('')}
+          <tr class="row-total">
+            <td class="name-col">مجموع یکتای شرکت</td>
+            <td><span class="num">${fmtInt(computed.globalCov.parjak)}</span></td>
+            <td><span class="num">${fmtInt(computed.globalCov.dorto)}</span></td>
             <td><span class="num">${fmtInt(computed.globalCov.total)}</span></td>
           </tr>
         </tbody>
@@ -799,14 +860,653 @@
     downloadCsv(rows, 'parjak-handwash.csv');
   }
 
-  function exportCoverage() {
+  function exportCoverageCat() {
     if (!computed) return;
+    const arr = [...computed.list].sort((a, b) => b.cov.total - a.cov.total || b.cov.parjak - a.cov.parjak);
     const rows = [['نام فروشنده', 'سرپرست', ...COV_COLS.map(c => c.label), 'پوشش کل']];
-    for (const s of computed.list) {
+    for (const s of arr) {
       rows.push([s.name, s.sup, ...COV_COLS.map(c => s.cov[c.key]), s.cov.total]);
     }
     rows.push(['مجموع یکتای شرکت', '', ...COV_COLS.map(c => computed.globalCov[c.key]), computed.globalCov.total]);
-    downloadCsv(rows, 'parjak-coverage.csv');
+    downloadCsv(rows, 'parjak-coverage-category.csv');
+  }
+
+  function exportCoverageBrand() {
+    if (!computed) return;
+    const arr = [...computed.list].sort((a, b) => b.cov.total - a.cov.total || b.cov.parjak - a.cov.parjak);
+    const rows = [['نام فروشنده', 'سرپرست', 'پرژک', 'دورتو', 'پوشش کل']];
+    for (const s of arr) {
+      rows.push([s.name, s.sup, s.cov.parjak, s.cov.dorto, s.cov.total]);
+    }
+    rows.push(['مجموع یکتای شرکت', '', computed.globalCov.parjak, computed.globalCov.dorto, computed.globalCov.total]);
+    downloadCsv(rows, 'parjak-coverage-brand.csv');
+  }
+
+  function loadLogoImage() {
+    if (cachedLogoImg) return Promise.resolve(cachedLogoImg);
+    return new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => { cachedLogoImg = img; resolve(img); };
+      img.onerror = () => resolve(null);
+      img.src = '/assets/img/logo-192.webp';
+    });
+  }
+
+  function fillRoundRect(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function pctBadgeMeta(sales, target) {
+    const p = fmtPct(sales, target);
+    if (p === null) return { text: '—', level: 'zero' };
+    const level = p >= 100 ? 'hi' : p >= 70 ? 'mid' : p >= 40 ? 'warn' : 'low';
+    return { text: `${fmt(p, 0)}٪`, level };
+  }
+
+  const BADGE_PALETTE = {
+    hi: { bg: '#e3f5ee', fg: '#0b8764' },
+    mid: { bg: '#e7f2fc', fg: '#1b5e9a' },
+    warn: { bg: '#fff4df', fg: '#a86207' },
+    low: { bg: '#fdebec', fg: '#c0282f' },
+    zero: { bg: '#f1efe9', fg: '#525b6a' }
+  };
+
+  async function renderTableToPng(spec) {
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const logo = await loadLogoImage();
+    const fontFamily = '"Vazirmatn", Tahoma, "Segoe UI", sans-serif';
+
+    const probe = document.createElement('canvas').getContext('2d');
+    const cols = spec.columns.map(c => ({ ...c }));
+
+    probe.font = `800 13px ${fontFamily}`;
+    let maxNameW = cols[0].w;
+    for (const r of spec.rows) {
+      const cell = r.cells[0];
+      if (!cell) continue;
+      const w1 = probe.measureText(String(cell.text || '')).width + 30;
+      if (w1 > maxNameW) maxNameW = w1;
+      if (cell.sub) {
+        probe.font = `600 10.5px ${fontFamily}`;
+        const w2 = probe.measureText(String(cell.sub)).width + 30;
+        if (w2 > maxNameW) maxNameW = w2;
+        probe.font = `800 13px ${fontFamily}`;
+      }
+    }
+    cols[0].w = Math.ceil(Math.min(260, Math.max(cols[0].w, maxNameW)));
+
+    const padX = 24;
+    const padTop = 22;
+    const padBottom = 22;
+    const headerBannerH = 82;
+    const gapAfterBanner = 14;
+    const footerH = 34;
+
+    const naturalTableW = cols.reduce((s, c) => s + c.w, 0);
+    const minTableW = (spec.minWidth || 680) - padX * 2;
+    if (naturalTableW < minTableW) {
+      const extra = minTableW - naturalTableW;
+      const perCol = extra / cols.length;
+      for (const c of cols) c.w += perCol;
+    }
+
+    const tableW = Math.round(cols.reduce((s, c) => s + c.w, 0));
+    const canvasW = tableW + padX * 2;
+
+    const theadHeights = spec.headerRows.map(hr => hr.h || 38);
+    const theadTotalH = theadHeights.reduce((a, b) => a + b, 0);
+    const hasSubLine = !hideSupSub;
+    const dataRowH = hasSubLine ? 44 : 36;
+    const summaryRowH = 40;
+    const rowHeights = spec.rows.map(r => (r.type === 'data' ? dataRowH : summaryRowH));
+    const tbodyTotalH = rowHeights.reduce((a, b) => a + b, 0);
+
+    const tableH = theadTotalH + tbodyTotalH;
+    const canvasH = padTop + headerBannerH + gapAfterBanner + tableH + footerH + padBottom;
+
+    const maxDim = 12000;
+    let scale = spec.scale || 2;
+    if (canvasW * scale > maxDim) scale = maxDim / canvasW;
+    if (canvasH * scale > maxDim) scale = Math.min(scale, maxDim / canvasH);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(canvasW * scale);
+    canvas.height = Math.round(canvasH * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = '#f6f4f0';
+    ctx.fillRect(0, 0, canvasW, canvasH);
+
+    const bx = padX;
+    const by = padTop;
+    ctx.save();
+    fillRoundRect(ctx, bx, by, tableW, headerBannerH, 16);
+    const grad = ctx.createLinearGradient(bx + tableW, by, bx, by + headerBannerH);
+    grad.addColorStop(0, '#230d13');
+    grad.addColorStop(0.55, '#151822');
+    grad.addColorStop(1, '#10141d');
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.clip();
+    ctx.fillStyle = '#cf1725';
+    ctx.fillRect(bx, by, tableW, 4);
+    ctx.restore();
+
+    let titleRightX = bx + tableW - 20;
+    if (logo) {
+      const boxS = 50;
+      const lx = bx + tableW - 18 - boxS;
+      const ly = by + (headerBannerH - boxS) / 2 + 1;
+      ctx.save();
+      fillRoundRect(ctx, lx, ly, boxS, boxS, 12);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.drawImage(logo, lx + 4, ly + 4, boxS - 8, boxS - 8);
+      ctx.restore();
+      titleRightX = lx - 14;
+    }
+
+    ctx.save();
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `900 17px ${fontFamily}`;
+    ctx.fillText(spec.title, titleRightX, by + 33);
+    ctx.fillStyle = 'rgba(255,255,255,0.78)';
+    ctx.font = `600 12px ${fontFamily}`;
+    ctx.fillText(spec.subtitle || '', titleRightX, by + 58);
+
+    const pillText = 'شرکت تأمین کالا باختر';
+    ctx.font = `800 11.5px ${fontFamily}`;
+    const pillW = Math.ceil(ctx.measureText(pillText).width) + 24;
+    const pillH = 28;
+    const px = bx + 18;
+    const py = by + (headerBannerH - pillH) / 2 + 1;
+    fillRoundRect(ctx, px, py, pillW, pillH, 999);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.fillText(pillText, px + pillW / 2, py + pillH / 2 + 0.5);
+    ctx.restore();
+
+    const colX = [];
+    let cursor = bx + tableW;
+    for (let i = 0; i < cols.length; i++) {
+      cursor -= cols[i].w;
+      colX.push(cursor);
+    }
+
+    const tx = bx;
+    const ty = by + headerBannerH + gapAfterBanner;
+
+    ctx.save();
+    fillRoundRect(ctx, tx, ty, tableW, tableH, 14);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.clip();
+
+    let curY = ty;
+    for (let rIdx = 0; rIdx < spec.headerRows.length; rIdx++) {
+      const hr = spec.headerRows[rIdx];
+      const rh = theadHeights[rIdx];
+      for (const hc of hr.cells) {
+        const span = hc.colspan || 1;
+        const rspan = hc.rowspan || 1;
+        const cellH = rspan === 2 && theadHeights[rIdx + 1] ? rh + theadHeights[rIdx + 1] : rh;
+        const leftIdx = hc.col + span - 1;
+        const cx = colX[leftIdx];
+        let cw = 0;
+        for (let k = hc.col; k < hc.col + span; k++) cw += cols[k].w;
+
+        ctx.fillStyle = hc.bg || (rIdx === 0 ? '#f4f2ee' : '#faf9f7');
+        ctx.fillRect(cx, curY, cw, cellH);
+
+        ctx.strokeStyle = hc.dark ? 'rgba(255,255,255,0.14)' : '#e2e5ea';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(cx + 0.5, curY + 0.5, cw - 1, cellH - 1);
+
+        ctx.save();
+        ctx.direction = 'rtl';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = hc.fg || (rIdx === 0 ? '#0f131a' : '#525b6a');
+        ctx.font = `${rIdx === 0 ? '900 12.5px' : '800 11px'} ${fontFamily}`;
+        if (hc.align === 'right') {
+          ctx.textAlign = 'right';
+          ctx.fillText(hc.text, cx + cw - 14, curY + cellH / 2 + 0.5);
+        } else {
+          ctx.textAlign = 'center';
+          ctx.fillText(hc.text, cx + cw / 2, curY + cellH / 2 + 0.5);
+        }
+        ctx.restore();
+      }
+      curY += rh;
+    }
+
+    for (let i = 0; i < spec.rows.length; i++) {
+      const row = spec.rows[i];
+      const rh = rowHeights[i];
+      const isTotal = row.type === 'total';
+      const isSup = row.type === 'sup';
+      const rowBg = isTotal ? '#141822' : isSup ? '#f5f1ea' : (i % 2 === 1 ? '#faf9f7' : '#ffffff');
+
+      ctx.fillStyle = rowBg;
+      ctx.fillRect(tx, curY, tableW, rh);
+
+      for (let cIdx = 0; cIdx < cols.length; cIdx++) {
+        const col = cols[cIdx];
+        const cell = row.cells[cIdx] || {};
+        const cx = colX[cIdx];
+        const cw = col.w;
+
+        if (!isTotal && !isSup && col.colBg) {
+          ctx.fillStyle = col.colBg;
+          ctx.fillRect(cx, curY, cw, rh);
+        }
+
+        if (cIdx > 0) {
+          ctx.beginPath();
+          ctx.moveTo(cx + cw, curY);
+          ctx.lineTo(cx + cw, curY + rh);
+          ctx.strokeStyle = isTotal ? 'rgba(255,255,255,0.12)' : (col.groupStart ? '#cbd1da' : '#e9ecef');
+          ctx.lineWidth = col.groupStart ? 1.5 : 1;
+          ctx.stroke();
+        }
+
+        if (cell.badge) {
+          const pal = isTotal
+            ? { bg: 'rgba(255,255,255,0.16)', fg: '#ffffff' }
+            : (BADGE_PALETTE[cell.badge.level] || BADGE_PALETTE.zero);
+          const bw = Math.min(cw - 8, 48);
+          const bh = 22;
+          const bxPill = cx + (cw - bw) / 2;
+          const byPill = curY + (rh - bh) / 2;
+          fillRoundRect(ctx, bxPill, byPill, bw, bh, 999);
+          ctx.fillStyle = pal.bg;
+          ctx.fill();
+
+          ctx.save();
+          ctx.direction = 'ltr';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = pal.fg;
+          ctx.font = `900 11.5px ${fontFamily}`;
+          ctx.fillText(cell.badge.text, cx + cw / 2, curY + rh / 2 + 0.5);
+          ctx.restore();
+        } else if (col.align === 'right') {
+          ctx.save();
+          ctx.direction = 'rtl';
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          const rx = cx + cw - 14;
+          if (cell.sub && !hideSupSub) {
+            ctx.fillStyle = isTotal ? '#ffffff' : isSup ? '#960f1b' : '#0f131a';
+            ctx.font = `800 12.5px ${fontFamily}`;
+            ctx.fillText(String(cell.text || ''), rx, curY + rh * 0.36);
+            ctx.fillStyle = isTotal ? 'rgba(255,255,255,0.72)' : '#646e7d';
+            ctx.font = `600 10.5px ${fontFamily}`;
+            ctx.fillText(String(cell.sub), rx, curY + rh * 0.72);
+          } else {
+            ctx.fillStyle = isTotal ? '#ffffff' : isSup ? '#960f1b' : '#0f131a';
+            ctx.font = `${isTotal || isSup ? '900' : '800'} 12.5px ${fontFamily}`;
+            ctx.fillText(String(cell.text || ''), rx, curY + rh / 2 + 0.5);
+          }
+          ctx.restore();
+        } else {
+          ctx.save();
+          ctx.direction = cell.dir || 'ltr';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = isTotal
+            ? '#ffffff'
+            : cell.neg
+              ? '#c0282f'
+              : cell.muted
+                ? '#646e7d'
+                : '#0f131a';
+          ctx.font = `${isTotal || isSup || cell.bold ? '800' : '600'} 12px ${fontFamily}`;
+          ctx.fillText(String(cell.text ?? ''), cx + cw / 2, curY + rh / 2 + 0.5);
+          ctx.restore();
+        }
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(tx, curY + rh - 0.5);
+      ctx.lineTo(tx + tableW, curY + rh - 0.5);
+      ctx.strokeStyle = isTotal ? '#141822' : isSup ? '#d5d0c7' : '#eceef2';
+      ctx.lineWidth = isTotal ? 1.5 : 1;
+      ctx.stroke();
+
+      curY += rh;
+    }
+
+    ctx.restore();
+
+    ctx.save();
+    fillRoundRect(ctx, tx + 0.5, ty + 0.5, tableW - 1, tableH - 1, 14);
+    ctx.strokeStyle = '#d8dce3';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.restore();
+
+    const fy = ty + tableH + 20;
+    ctx.save();
+    ctx.direction = 'rtl';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#525b6a';
+    ctx.font = `600 11px ${fontFamily}`;
+    ctx.textAlign = 'right';
+    ctx.fillText(spec.footnote || '', tx + tableW - 4, fy);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#737d8c';
+    ctx.fillText('سامانه گزارش فروش پرژک و دورتو (DSR)', tx + 4, fy);
+    ctx.restore();
+
+    const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+    if (!blob) throw new Error('ساخت تصویر با خطا مواجه شد');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = spec.filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    showToast('خروجی عکس با کیفیت بالا ذخیره شد.');
+  }
+
+  function dsrPngRowCells(name, sub, salesObj, targetObj, ts, tt) {
+    const cells = [{ text: name, sub }];
+    for (const c of CATS) {
+      const sv = salesObj[c.key];
+      const tv = targetObj[c.key];
+      cells.push(
+        { text: tv ? fmt(tv, 1) : '—', muted: true },
+        { text: fmt(sv, 2), bold: true, neg: sv < 0 },
+        { badge: pctBadgeMeta(sv, tv) }
+      );
+    }
+    cells.push(
+      { text: tt ? fmt(tt, 1) : '—', muted: true },
+      { text: fmt(ts, 2), bold: true, neg: ts < 0 },
+      { badge: pctBadgeMeta(ts, tt) }
+    );
+    return cells;
+  }
+
+  async function exportDsrPng() {
+    if (!computed) return;
+    const arr = getFilteredSortedList();
+    const grpColors = [
+      { bg: '#fdf0f1', fg: '#8c121e' },
+      { bg: '#f2f5fb', fg: '#1b4b7a' },
+      { bg: '#eef8f4', fg: '#0a684d' },
+      { bg: '#f5f2fc', fg: '#4c328a' },
+      { bg: '#fef7ea', fg: '#875006' }
+    ];
+
+    const columns = [{ w: 165, align: 'right' }];
+    for (let i = 0; i < CATS.length; i++) {
+      columns.push(
+        { w: 62, align: 'center', groupStart: true },
+        { w: 68, align: 'center' },
+        { w: 58, align: 'center' }
+      );
+    }
+    columns.push(
+      { w: 68, align: 'center', groupStart: true, colBg: 'rgba(15, 19, 26, 0.03)' },
+      { w: 74, align: 'center', colBg: 'rgba(15, 19, 26, 0.03)' },
+      { w: 62, align: 'center', colBg: 'rgba(15, 19, 26, 0.03)' }
+    );
+
+    const headerRows = [
+      {
+        h: 36,
+        cells: [
+          { col: 0, rowspan: 2, text: 'نام فروشنده', align: 'right', bg: '#f4f2ee', fg: '#0f131a' },
+          ...CATS.map((c, idx) => ({
+            col: 1 + idx * 3,
+            colspan: 3,
+            text: c.label,
+            bg: grpColors[idx].bg,
+            fg: grpColors[idx].fg
+          })),
+          { col: 1 + CATS.length * 3, colspan: 3, text: 'مجموع کل', bg: '#141822', fg: '#ffffff', dark: true }
+        ]
+      },
+      {
+        h: 30,
+        cells: Array.from({ length: CATS.length + 1 }).flatMap((_, g) => [
+          { col: 1 + g * 3, text: 'تارگت' },
+          { col: 2 + g * 3, text: 'فروش' },
+          { col: 3 + g * 3, text: 'درصد' }
+        ])
+      }
+    ];
+
+    const rows = arr.map(s => ({
+      type: 'data',
+      cells: dsrPngRowCells(s.name, s.sup, s.sales, s.targets, s.totalSales, s.totalTarget)
+    }));
+
+    const tot = sumGroup(arr);
+    rows.push({
+      type: 'total',
+      cells: dsrPngRowCells(activeSupervisor ? 'جمع ' + activeSupervisor : 'مجموع کل', '', tot.sales, tot.targets, tot.totalSales, tot.totalTarget)
+    });
+
+    if (!activeSupervisor && !norm($('searchSeller').value)) {
+      const multiSups = computed.supOrder.filter(sp => computed.list.filter(s => s.sup === sp).length > 1);
+      for (const sp of multiSups) {
+        const g = sumGroup(computed.list.filter(s => s.sup === sp));
+        rows.push({
+          type: 'sup',
+          cells: dsrPngRowCells('جمع سرپرست: ' + sp, '', g.sales, g.targets, g.totalSales, g.totalTarget)
+        });
+      }
+    }
+
+    const filterTxt = activeSupervisor ? `سرپرست: ${activeSupervisor}` : `همه فروشندگان (${fmtInt(arr.length)} نفر)`;
+    await renderTableToPng({
+      filename: activeSupervisor ? `parjak-dsr-${activeSupervisor.replace(/\s+/g, '-')}.png` : 'parjak-dsr.png',
+      title: 'گزارش عملکرد فروش و تحقق اهداف پرژک و دورتو (DSR)',
+      subtitle: `بازه فروش: ${computed.dateRange}  |  ${filterTxt}`,
+      footnote: 'واحد اعداد: کارتن (مایع دست معادل ۲۷۰۰ گرمی: کارتن ۴۵۰ ÷ ۴ + کارتن ۲۷۰۰)',
+      scale: 2,
+      minWidth: 1320,
+      headerRows,
+      columns,
+      rows
+    });
+  }
+
+  async function exportHandwashPng() {
+    if (!computed) return;
+    const arr = [...computed.list].sort((a, b) => b.sales['مایع دست'] - a.sales['مایع دست']);
+    const tot = sumGroup(arr);
+
+    const columns = [
+      { w: 175, align: 'right' },
+      { w: 130, align: 'center', groupStart: true },
+      { w: 120, align: 'center' },
+      { w: 130, align: 'center' },
+      { w: 115, align: 'center', colBg: 'rgba(15, 19, 26, 0.025)' },
+      { w: 110, align: 'center' },
+      { w: 92, align: 'center' }
+    ];
+
+    const headerRows = [{
+      h: 42,
+      cells: [
+        { col: 0, text: 'نام فروشنده', align: 'right' },
+        { col: 1, text: 'مایع دست ۴۵۰ (کارتن)', bg: '#fef7ea', fg: '#875006' },
+        { col: 2, text: 'معادل ۴۵۰ (÷ ۴)', bg: '#fef7ea', fg: '#875006' },
+        { col: 3, text: 'مایع دست ۲۷۰۰ (کارتن)', bg: '#fef7ea', fg: '#875006' },
+        { col: 4, text: 'فروش معادل کل', bg: '#141822', fg: '#ffffff', dark: true },
+        { col: 5, text: 'تارگت مایع دست' },
+        { col: 6, text: 'درصد تحقق' }
+      ]
+    }];
+
+    const rows = arr.map(s => ({
+      type: 'data',
+      cells: [
+        { text: s.name, sub: s.sup },
+        { text: fmt(s.hand450, 2) },
+        { text: fmt(s.hand450 / 4, 2), muted: true },
+        { text: fmt(s.hand2700, 2) },
+        { text: fmt(s.sales['مایع دست'], 2), bold: true },
+        { text: s.targets['مایع دست'] ? fmt(s.targets['مایع دست'], 1) : '—', muted: true },
+        { badge: pctBadgeMeta(s.sales['مایع دست'], s.targets['مایع دست']) }
+      ]
+    }));
+
+    rows.push({
+      type: 'total',
+      cells: [
+        { text: 'مجموع کل' },
+        { text: fmt(tot.hand450, 2) },
+        { text: fmt(tot.hand450 / 4, 2) },
+        { text: fmt(tot.hand2700, 2) },
+        { text: fmt(tot.sales['مایع دست'], 2) },
+        { text: tot.targets['مایع دست'] ? fmt(tot.targets['مایع دست'], 1) : '—' },
+        { badge: pctBadgeMeta(tot.sales['مایع دست'], tot.targets['مایع دست']) }
+      ]
+    });
+
+    await renderTableToPng({
+      filename: 'parjak-handwash.png',
+      title: 'تفکیک فروش مایع دستشویی دورتو (۴۵۰ گرمی و ۲۷۰۰ گرمی)',
+      subtitle: `بازه فروش: ${computed.dateRange}  |  تعداد فروشندگان: ${fmtInt(arr.length)} نفر`,
+      footnote: 'هر ۴ کارتن مایع دست ۴۵۰ گرمی معادل ۱ کارتن گالن ۲۷۰۰ گرمی محاسبه شده است.',
+      scale: 2.5,
+      minWidth: 920,
+      headerRows,
+      columns,
+      rows
+    });
+  }
+
+  async function exportCoverageCatPng() {
+    if (!computed) return;
+    const arr = [...computed.list].sort((a, b) => b.cov.total - a.cov.total || b.cov.parjak - a.cov.parjak);
+    const colTints = [
+      { bg: '#fdf0f1', fg: '#8c121e' },
+      { bg: '#f2f5fb', fg: '#1b4b7a' },
+      { bg: '#eef8f4', fg: '#0a684d' },
+      { bg: '#f5f2fc', fg: '#4c328a' },
+      { bg: '#fef7ea', fg: '#875006' },
+      { bg: '#fef7ea', fg: '#875006' }
+    ];
+
+    const columns = [
+      { w: 180, align: 'right' },
+      ...COV_COLS.map((_, idx) => ({ w: 105, align: 'center', groupStart: idx === 0 })),
+      { w: 120, align: 'center', groupStart: true, colBg: 'rgba(15, 19, 26, 0.03)' }
+    ];
+
+    const headerRows = [{
+      h: 42,
+      cells: [
+        { col: 0, text: 'نام فروشنده', align: 'right' },
+        ...COV_COLS.map((c, idx) => ({ col: idx + 1, text: c.label, bg: colTints[idx].bg, fg: colTints[idx].fg })),
+        { col: COV_COLS.length + 1, text: 'پوشش کل', bg: '#141822', fg: '#ffffff', dark: true }
+      ]
+    }];
+
+    const rows = arr.map(s => ({
+      type: 'data',
+      cells: [
+        { text: s.name, sub: s.sup },
+        ...COV_COLS.map(c => ({ text: fmtInt(s.cov[c.key]) })),
+        { text: fmtInt(s.cov.total), bold: true }
+      ]
+    }));
+
+    rows.push({
+      type: 'total',
+      cells: [
+        { text: 'مجموع یکتای شرکت' },
+        ...COV_COLS.map(c => ({ text: fmtInt(computed.globalCov[c.key]) })),
+        { text: fmtInt(computed.globalCov.total) }
+      ]
+    });
+
+    await renderTableToPng({
+      filename: 'parjak-coverage-category.png',
+      title: 'گزارش پوشش مشتریان فعال به تفکیک سبد کالا',
+      subtitle: `بازه فروش: ${computed.dateRange}  |  پوشش کل یکتا: ${fmtInt(computed.globalCov.total)} مشتری`,
+      footnote: 'تعداد مشتریان یکتا با خرید خالص مثبت (پس از کسر برگشتی) در هر سبد کالا.',
+      scale: 2.5,
+      minWidth: 960,
+      headerRows,
+      columns,
+      rows
+    });
+  }
+
+  async function exportCoverageBrandPng() {
+    if (!computed) return;
+    const arr = [...computed.list].sort((a, b) => b.cov.total - a.cov.total || b.cov.parjak - a.cov.parjak);
+
+    const columns = [
+      { w: 205, align: 'right' },
+      { w: 165, align: 'center', groupStart: true },
+      { w: 165, align: 'center' },
+      { w: 145, align: 'center', groupStart: true, colBg: 'rgba(15, 19, 26, 0.03)' }
+    ];
+
+    const headerRows = [{
+      h: 44,
+      cells: [
+        { col: 0, text: 'نام فروشنده', align: 'right' },
+        { col: 1, text: 'پرژک (شامپو و نرم‌کننده)', bg: '#fdf0f1', fg: '#8c121e' },
+        { col: 2, text: 'دورتو (شوینده‌های مایع)', bg: '#eef8f4', fg: '#0a684d' },
+        { col: 3, text: 'پوشش کل', bg: '#141822', fg: '#ffffff', dark: true }
+      ]
+    }];
+
+    const rows = arr.map(s => ({
+      type: 'data',
+      cells: [
+        { text: s.name, sub: s.sup },
+        { text: fmtInt(s.cov.parjak), bold: true },
+        { text: fmtInt(s.cov.dorto), bold: true },
+        { text: fmtInt(s.cov.total), bold: true }
+      ]
+    }));
+
+    rows.push({
+      type: 'total',
+      cells: [
+        { text: 'مجموع یکتای شرکت' },
+        { text: fmtInt(computed.globalCov.parjak) },
+        { text: fmtInt(computed.globalCov.dorto) },
+        { text: fmtInt(computed.globalCov.total) }
+      ]
+    });
+
+    await renderTableToPng({
+      filename: 'parjak-coverage-brand.png',
+      title: 'گزارش پوشش مشتریان فعال به تفکیک برند (پرژک و دورتو)',
+      subtitle: `بازه فروش: ${computed.dateRange}  |  پوشش کل یکتا: ${fmtInt(computed.globalCov.total)} مشتری`,
+      footnote: 'پرژک: شامپو و نرم‌کننده  |  دورتو: مایع ظرف، لباس و دست (۴۵۰ و ۲۷۰۰).',
+      scale: 2.5,
+      minWidth: 720,
+      headerRows,
+      columns,
+      rows
+    });
   }
 
   $('nav').addEventListener('click', e => {
@@ -843,9 +1543,19 @@
 
   $('searchSeller').addEventListener('input', () => { if (computed) renderDsrTable(); });
   $('sortBy').addEventListener('change', () => { if (computed) renderDsrTable(); });
+  $('chkHideSup').addEventListener('change', e => {
+    hideSupSub = !!e.target.checked;
+    applyHideSupSub();
+    saveState();
+  });
   $('btnExportDsr').addEventListener('click', exportDsr);
   $('btnExportHand').addEventListener('click', exportHandwash);
-  $('btnExportCov').addEventListener('click', exportCoverage);
+  $('btnExportCovCat').addEventListener('click', exportCoverageCat);
+  $('btnExportCovBrand').addEventListener('click', exportCoverageBrand);
+  $('btnImgDsr').addEventListener('click', () => exportDsrPng().catch(e => showToast(e.message)));
+  $('btnImgHand').addEventListener('click', () => exportHandwashPng().catch(e => showToast(e.message)));
+  $('btnImgCovCat').addEventListener('click', () => exportCoverageCatPng().catch(e => showToast(e.message)));
+  $('btnImgCovBrand').addEventListener('click', () => exportCoverageBrandPng().catch(e => showToast(e.message)));
 
   $('btnAddMerge').addEventListener('click', () => {
     const from = norm($('mergeFrom').value);
@@ -870,5 +1580,6 @@
   });
 
   loadState();
+  applyHideSupSub();
   updateFilePills();
 })();
