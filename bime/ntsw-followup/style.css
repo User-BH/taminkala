@@ -625,9 +625,23 @@ td.center, th.center { text-align: center; }
 .pl-subject strong { color: #960f1b; }
 
 .pl-body {
-  margin: 0 0 14px;
+  margin: 0 0 12px;
   text-align: justify;
   color: #1f2633;
+}
+.pl-body p {
+  margin: 0 0 6px;
+}
+.pl-body p:last-child {
+  margin-bottom: 0;
+}
+.pl-body .pl-salute {
+  font-weight: 800;
+  color: #0f131a;
+  margin-bottom: 5px;
+}
+.mode-a5 .pl-body p {
+  margin-bottom: 4px;
 }
 
 .pl-kpis {
@@ -769,7 +783,7 @@ td.center, th.center { text-align: center; }
 
 @page { size: A4 portrait; margin: 10mm 11mm; }
 @media print {
-  .no-print, .lh-guide-top, .lh-guide-bottom, header, main, footer, .sys-foot, #pdfModal, .toast { display: none !important; }
+  .no-print, .lh-guide-top, .lh-guide-bottom, header, main, footer, .sys-foot, .sys-footer, #pdfModal, .toast { display: none !important; }
   body.sys-followup { background: #fff !important; margin: 0 !important; padding: 0 !important; }
   #pdfPrintRoot { display: block !important; }
   .pdf-letter, .pdf-letter.mode-paper, .pdf-letter.mode-a5 {

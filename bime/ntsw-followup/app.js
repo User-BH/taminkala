@@ -157,7 +157,7 @@
     mode: 'letterhead-a4',
     marginTop: 56,
     marginBottom: 34,
-    signer: 'مدیر عامل شرکت — سجاد هاشم‌پور'
+    signer: 'مدیرعامل شرکت — سجاد هاشم‌پور'
   };
 
   let analysis = null;
@@ -1677,9 +1677,14 @@
     const rangeFrom = norm($('dateFrom').value) || allDates[0] || analysis.dateMin || '—';
     const rangeTo = norm($('dateTo').value) || allDates[allDates.length - 1] || analysis.dateMax || '—';
     const rangeHtml = `از <span class="num">${esc(rangeFrom)}</span> تا <span class="num">${esc(rangeTo)}</span>`;
+    const bodyRangeHtml = `از تاریخ <span class="num">${esc(rangeFrom)}</span> تا <span class="num">${esc(rangeTo)}</span>`;
 
     const isPaper = opts.mode === 'letterhead-a4' || opts.mode === 'letterhead-a5';
     const isA5 = opts.mode === 'letterhead-a5';
+    const hasMissing = missingInvs.length > 0;
+    const hasPartial = partialInvs.length > 0;
+    const hasRejected = missingInvs.some(inv => inv.status === 'rejected');
+    const bothSections = hasMissing && hasPartial;
 
     const totalMissingFullAmt = missingInvs.reduce((a, x) => a + (Number.isFinite(x.amount) ? x.amount : 0), 0);
     const partialItemsFlat = partialInvs.flatMap(inv =>
@@ -1691,10 +1696,13 @@
     const grandActionAmt = totalMissingFullAmt + totalPartialAmt;
 
     let missingSection = '';
-    if (missingInvs.length) {
+    if (hasMissing) {
+      const missingHeading = hasRejected
+        ? 'فاکتورهای ارسال‌نشده، ردشده یا ابطال‌شده در سامانه جامع تجارت'
+        : 'فاکتورهای ارسال‌نشده در سامانه جامع تجارت';
       missingSection = `
         <div class="pl-sec-title">
-          <span>بخش اول: فاکتورهای ارسال‌نشده یا رد/ابطال‌شده در سامانه جامع تجارت</span>
+          <span>${bothSections ? `بخش اول: ${missingHeading}` : `فهرست ${missingHeading}`}</span>
           <span><span class="num">${fmtInt(missingInvs.length)}</span> فاکتور</span>
         </div>
         <table class="pl-table">
@@ -1712,7 +1720,7 @@
           <tbody>
             ${missingInvs.map((inv, idx) => {
               const statusDesc = inv.status === 'rejected'
-                ? `رد / ابطال‌شده بدون جایگزین (${inv.rejectedDocs.map(d => d.docNo + ' - ' + (d.statusRaw || NTSW_STATUS_LABEL[d.statusKind])).join('، ')})`
+                ? `رد یا ابطال‌شده بدون سند جایگزین (${inv.rejectedDocs.map(d => d.docNo + ' — ' + (d.statusRaw || NTSW_STATUS_LABEL[d.statusKind])).join('، ')})`
                 : 'فاقد سند در سامانه جامع تجارت';
               const subItems = opts.includeItems && inv.buyLines.length
                 ? `<div class="pl-subitems">${inv.buyLines.map(l => `• ${esc(l.name)} (<span class="num">${fmt(l.qty)}</span> ${esc(l.unitSub)} — <span class="num">${fmtInt(l.amount)}</span> ریال)`).join('<br>')}</div>`
@@ -1740,10 +1748,11 @@
     }
 
     let partialSection = '';
-    if (partialInvs.length) {
+    if (hasPartial) {
+      const partialHeading = 'اقلام جاافتاده در فاکتورهای ارسال‌شده به سامانه جامع تجارت';
       partialSection = `
         <div class="pl-sec-title">
-          <span>${missingInvs.length ? 'بخش دوم' : 'بخش اول'}: اقلام / ردیف‌های جاافتاده در فاکتورهای ارسال‌شده به جامع تجارت</span>
+          <span>${bothSections ? `بخش دوم: ${partialHeading}` : `فهرست ${partialHeading}`}</span>
           <span><span class="num">${fmtInt(partialInvs.length)}</span> فاکتور (<span class="num">${fmtInt(partialItemsFlat.length)}</span> قلم)</span>
         </div>
         <table class="pl-table">
@@ -1755,7 +1764,7 @@
               <th style="width:26%">شرح کالا و شناسه جامع تجارت</th>
               <th class="tc" style="width:10%">تعداد فاکتور</th>
               <th class="tc" style="width:14%">مبلغ قلم (ریال)</th>
-              <th style="width:22%">مغایرت / اسناد فعلی</th>
+              <th style="width:22%">مغایرت و اسناد فعلی</th>
             </tr>
           </thead>
           <tbody>
@@ -1782,12 +1791,12 @@
                   <td><b>${esc(ln.name)}</b>${ln.tid ? `<div style="font-size:9.5px;color:#525b6a">شناسه: <span class="num">${esc(ln.tid)}</span></div>` : ''}</td>
                   <td class="tc"><span class="num">${fmt(ln.qty)}</span> ${esc(ln.unitSub)}</td>
                   <td class="tc"><b><span class="num">${fmtInt(ln.amount)}</span></b></td>
-                  <td>${esc(ln.reason)}<div style="font-size:9.5px;color:#525b6a">سندهای فعلی: <span class="num">${esc(docNos)}</span></div></td>
+                  <td>${esc(ln.reason)}<div style="font-size:9.5px;color:#525b6a">اسناد فعلی: <span class="num">${esc(docNos)}</span></div></td>
                 </tr>
               `;
             }).join('')}
             <tr class="pl-total">
-              <td colspan="5">جمع ریالی اقلام جاافتاده / کسری</td>
+              <td colspan="5">جمع ریالی اقلام جاافتاده و کسری</td>
               <td class="tc"><span class="num">${fmtInt(totalPartialAmt)}</span></td>
               <td><span class="num">${fmtInt(partialItemsFlat.length)}</span> قلم</td>
             </tr>
@@ -1797,6 +1806,23 @@
     }
 
     if (!missingSection && !partialSection) return '';
+
+    const subjectText = bothSections
+      ? 'درخواست ثبت و ارسال فاکتورها و اقلام جامانده در سامانه جامع تجارت'
+      : hasMissing
+        ? 'درخواست ثبت و ارسال فاکتورهای جامانده در سامانه جامع تجارت'
+        : 'درخواست تکمیل و ارسال اقلام جامانده در سامانه جامع تجارت';
+
+    const scopeClause = bothSections
+      ? (hasRejected
+          ? 'فهرست فاکتورها و اقلامی که تا این تاریخ سند معتبر آن‌ها برای این شرکت ارسال نشده، به‌صورت ناقص ثبت شده یا به علت رد و ابطال نیازمند ارسال مجدد است'
+          : 'فهرست فاکتورها و اقلامی که تا این تاریخ سند معتبر آن‌ها برای این شرکت ارسال نشده یا به‌صورت ناقص ثبت شده است')
+      : hasMissing
+        ? (hasRejected
+            ? 'فهرست فاکتورهایی که تا این تاریخ سند معتبر آن‌ها برای این شرکت ارسال نشده یا به علت رد و ابطال نیازمند ارسال مجدد است'
+            : 'فهرست فاکتورهایی که تا این تاریخ سند آن‌ها برای این شرکت ارسال نشده است')
+        : 'فهرست اقلامی که در اسناد ارسال‌شده برای این شرکت به‌صورت ناقص ثبت شده یا از قلم افتاده‌اند';
+    const tableWord = bothSections ? 'جداول' : 'جدول';
 
     const signerParts = (opts.signer || '').split(/[—\-|]/).map(x => x.trim()).filter(Boolean);
     const signerLine1 = signerParts.length ? `با تشکر — ${signerParts[0]}` : 'با تشکر';
@@ -1838,7 +1864,7 @@
       : `
         <div class="pl-subject">
           <div><strong>مخاطب:</strong> مدیریت محترم <b>${esc(stat.name)}</b></div>
-          <div><strong>موضوع:</strong> درخواست ثبت و ارسال فاکتورها و اقلام جامانده در سامانه جامع تجارت</div>
+          <div><strong>موضوع:</strong> ${subjectText}</div>
         </div>
       `;
 
@@ -1870,12 +1896,15 @@
         ${digitalHeader}
         ${recipientBlock}
 
-        <p class="pl-body">
-          با سلام و احترام، به استحضار می‌رساند پیرو تطبیق فاکتورهای خرید شرکت تأمین کالا باختر در بازه ${rangeHtml} با اسناد ثبت‌شده در سامانه جامع تجارت، فهرست فاکتورها و یا اقلامی که تا این تاریخ سند معتبر آن‌ها در سامانه جامع تجارت برای این شرکت ارسال نگردیده، به‌صورت ناقص ثبت شده یا در پی عدم تأیید/ابطال نیازمند ارسال مجدد است، به شرح جداول زیر تقدیم می‌گردد. عدم بارگذاری این اسناد موجب صفر نشان دادن موجودی، بروز خطای «عدم موجودی» و اختلال در تأیید و ثبت فاکتورهای فروش این شرکت در سامانه جامع تجارت می‌شود. لذا خواهشمند است دستور فرمایید در اسرع وقت نسبت به ارسال اسناد مربوطه در سامانه جامع تجارت اقدام لازم صورت پذیرد.
-        </p>
+        <div class="pl-body">
+          <p class="pl-salute">با سلام و احترام،</p>
+          <p>به استحضار می‌رساند پیرو تطبیق فاکتورهای خرید شرکت تأمین کالا باختر ${bodyRangeHtml} با اسناد ثبت‌شده در سامانه جامع تجارت، ${scopeClause}، به شرح ${tableWord} زیر تقدیم می‌گردد.</p>
+          <p>عدم بارگذاری کامل این اسناد موجب نمایش موجودی صفر در سامانه، بروز خطای «عدم موجودی» و ایجاد اختلال در ثبت و تأیید فاکتورهای فروش این شرکت می‌شود.</p>
+          <p>لذا خواهشمند است دستور فرمایید در اسرع وقت نسبت به ثبت و ارسال اسناد مذکور در سامانه جامع تجارت اقدام لازم صورت پذیرد.</p>
+        </div>
 
         <div class="pl-kpis">
-          <div class="pl-kpi bad"><small>فاکتور ارسال‌نشده / ابطالی</small><b><span class="num">${fmtInt(missingInvs.length)}</span></b></div>
+          <div class="pl-kpi bad"><small>فاکتور ارسال‌نشده یا ابطال‌شده</small><b><span class="num">${fmtInt(missingInvs.length)}</span></b></div>
           <div class="pl-kpi bad"><small>فاکتور دارای کسری ردیف</small><b><span class="num">${fmtInt(partialInvs.length)}</span></b></div>
           <div class="pl-kpi"><small>اقلام جاافتاده</small><b><span class="num">${fmtInt(partialItemsFlat.length)}</span></b></div>
           <div class="pl-kpi bad"><small>جمع ریالی پیگیری</small><b><span class="num">${fmtInt(grandActionAmt)}</span> ریال</b></div>
