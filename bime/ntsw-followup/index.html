@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#140d13">
   <link rel="icon" href="/assets/img/favicon-32.png" sizes="32x32">
   <link rel="stylesheet" href="/assets/css/systems.css">
-  <link rel="stylesheet" href="style.css?v=100">
+  <link rel="stylesheet" href="style.css?v=102">
 </head>
 <body class="sys-followup">
   <header class="sys-bar no-print">
@@ -201,10 +201,20 @@
         <button type="button" class="modal-close" id="btnClosePdf" aria-label="بستن">×</button>
       </div>
       <div class="modal-controls">
-        <label class="inline-chk"><input type="checkbox" id="optPdfIncludeItems"><span>نمایش ریز اقلام فاکتورهای کاملاً ارسال‌نشده</span></label>
-        <label class="inline-chk"><input type="checkbox" id="optPdfIncludeRejected" checked><span>شامل فاکتورهای رد / ابطال‌شده</span></label>
-        <input type="text" id="optPdfLetterNo" dir="ltr" placeholder="شماره نامه (اختیاری)" style="width:155px">
-        <input type="text" id="optPdfNote" placeholder="توضیح تکمیلی پایین نامه (اختیاری)" style="flex:1;min-width:200px">
+        <select id="optPdfMode" aria-label="قالب چاپ و سربرگ">
+          <option value="letterhead-a4">چاپ روی سربرگ کاغذی A4 (بدون چاپ سربرگ)</option>
+          <option value="letterhead-a5">چاپ روی سربرگ کاغذی A5</option>
+          <option value="digital-a4">نسخه دیجیتال A4 (دارای سربرگ برای ارسال آنلاین)</option>
+        </select>
+        <div id="letterheadCalib" class="calib-group">
+          <label class="inline-field">بالا (mm): <input type="number" id="optMarginTop" dir="ltr" value="56" min="20" max="90" step="1"></label>
+          <label class="inline-field">پایین (mm): <input type="number" id="optMarginBottom" dir="ltr" value="34" min="15" max="70" step="1"></label>
+        </div>
+        <label class="inline-chk"><input type="checkbox" id="optPdfIncludeItems"><span>ریز اقلام فاکتورهای ارسال‌نشده</span></label>
+        <label class="inline-chk"><input type="checkbox" id="optPdfIncludeRejected" checked><span>شامل رد / ابطال‌شده</span></label>
+        <input type="text" id="optPdfLetterNo" dir="ltr" placeholder="شماره نامه (نسخه دیجیتال)" style="width:165px">
+        <input type="text" id="optPdfSigner" value="مدیر عامل شرکت — سجاد هاشم‌پور" placeholder="امضاکننده پایین نامه" style="width:210px">
+        <input type="text" id="optPdfNote" placeholder="توضیح تکمیلی پایین نامه (اختیاری)" style="flex:1;min-width:190px">
         <button type="button" class="btn btn-primary" id="btnDoPrint">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
           <span>ذخیره PDF / چاپ</span>
@@ -219,7 +229,7 @@
   <div id="pdfPrintRoot" class="print-only"></div>
   <div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=101"></script>
+  <script src="app.js?v=102"></script>
   <script src="/assets/js/systems.js"></script>
 </body>
 </html>

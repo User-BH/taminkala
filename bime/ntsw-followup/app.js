@@ -5,7 +5,10 @@
   const SEEDS = {
     '402007': '14007334673',
     '402011': '14007334673',
-    '401024': '10100373846'
+    '401024': '10100373846',
+    '401005': '10861985899',
+    '401057': '10570016773',
+    '402009': '10101699066'
   };
 
   const SCHEMAS = {
@@ -150,6 +153,12 @@
   let supplierOverrides = {};
   let excludedSuppliers = {};
   let tolAmount = 10000;
+  let pdfPrefs = {
+    mode: 'letterhead-a4',
+    marginTop: 56,
+    marginBottom: 34,
+    signer: 'مدیر عامل شرکت — سجاد هاشم‌پور'
+  };
 
   let analysis = null;
   let openInvoices = new Set();
@@ -171,6 +180,7 @@
         supplierOverrides,
         excludedSuppliers,
         tolAmount,
+        pdfPrefs,
         cachedSuppliers,
         cachedSuppliersMeta,
         cachedItems,
@@ -183,6 +193,7 @@
           supplierOverrides,
           excludedSuppliers,
           tolAmount,
+          pdfPrefs,
           cachedSuppliers,
           cachedSuppliersMeta
         }));
@@ -198,6 +209,7 @@
       if (s.supplierOverrides && typeof s.supplierOverrides === 'object') supplierOverrides = s.supplierOverrides;
       if (s.excludedSuppliers && typeof s.excludedSuppliers === 'object') excludedSuppliers = s.excludedSuppliers;
       if (Number.isFinite(Number(s.tolAmount))) tolAmount = Number(s.tolAmount);
+      if (s.pdfPrefs && typeof s.pdfPrefs === 'object') pdfPrefs = { ...pdfPrefs, ...s.pdfPrefs };
       if (s.cachedSuppliers && typeof s.cachedSuppliers === 'object') {
         cachedSuppliers = s.cachedSuppliers;
         cachedSuppliersMeta = s.cachedSuppliersMeta || 'ذخیره‌شده در مرورگر';
@@ -207,6 +219,10 @@
         cachedItemsMeta = s.cachedItemsMeta || 'ذخیره‌شده در مرورگر';
       }
       if ($('tolAmount')) $('tolAmount').value = String(tolAmount);
+      if ($('optPdfMode')) $('optPdfMode').value = pdfPrefs.mode;
+      if ($('optMarginTop')) $('optMarginTop').value = String(pdfPrefs.marginTop);
+      if ($('optMarginBottom')) $('optMarginBottom').value = String(pdfPrefs.marginBottom);
+      if ($('optPdfSigner')) $('optPdfSigner').value = pdfPrefs.signer;
     } catch (e) {}
   }
 
@@ -506,12 +522,12 @@
     if (rawSi) {
       refs.add(rawSi);
       refs.add(stripZeros(rawSi));
-      const baseDot = rawSi.split('.')[0];
+      const baseDot = rawSi.split('.')[0].trim();
       if (baseDot) {
         refs.add(baseDot);
         refs.add(stripZeros(baseDot));
       }
-      const parts = rawSi.split(/[\/\-]/).filter(Boolean);
+      const parts = rawSi.split(/[\/\-]/).map(x => x.trim()).filter(Boolean);
       if (parts.length > 1) {
         const last = parts[parts.length - 1];
         if (last.length >= 2) {
@@ -524,7 +540,12 @@
     const ord = desc.match(/(?:^|\s)س\s*0*(\d+)/);
     if (ord) refs.add('ORD:' + ord[1]);
     const bol = desc.match(/بارنامه\s*0*(\d{4,})/);
-    return { refs, bol: bol ? bol[1] : '' };
+    const driver = desc.match(/کد\s*ملی\s*[:\-]?\s*(\d{10})/);
+    return {
+      refs,
+      bol: bol ? bol[1] : '',
+      driverId: driver ? driver[1] : ''
+    };
   }
 
   function extractDocRefs(d) {
@@ -533,12 +554,12 @@
     if (inv) {
       refs.add(inv);
       refs.add(stripZeros(inv));
-      const baseDot = inv.split('.')[0];
+      const baseDot = inv.split('.')[0].trim();
       if (baseDot) {
         refs.add(baseDot);
         refs.add(stripZeros(baseDot));
       }
-      const parts = inv.split(/[\/\-]/).filter(Boolean);
+      const parts = inv.split(/[\/\-]/).map(x => x.trim()).filter(Boolean);
       if (parts.length > 1) {
         const last = parts[parts.length - 1];
         if (last.length >= 2) {
@@ -555,8 +576,23 @@
       refs.add(pars[1]);
       refs.add(stripZeros(pars[1]));
     }
+    const shF1 = desc.match(/(?:^|\s|[:])0*(\d{2,})\s*ش\s*ف(?:\s|$|[,،])/);
+    if (shF1) {
+      refs.add(shF1[1]);
+      refs.add(stripZeros(shF1[1]));
+    }
+    const shF2 = desc.match(/ش\s*ف\s*[:\-]?\s*0*(\d{2,})/);
+    if (shF2) {
+      refs.add(shF2[1]);
+      refs.add(stripZeros(shF2[1]));
+    }
     const bol = norm(d.bol).replace(/^0+(?=\d)/, '');
-    return { refs, bol: /^\d{4,}$/.test(bol) ? bol : '' };
+    const driver = desc.match(/کد\s*ملی\s*حمل\s*کننده\s*[:\-]?\s*(\d{10})/);
+    return {
+      refs,
+      bol: /^\d{4,}$/.test(bol) ? bol : '',
+      driverId: driver ? driver[1] : ''
+    };
   }
 
   function buildNtswDocuments() {
@@ -640,6 +676,8 @@
       const ex = extractDocRefs(d);
       d.refs = ex.refs;
       d.bolClean = ex.bol;
+      d.driverId = ex.driverId;
+      d.tidSet = new Set(d.items.map(it => it.tid).filter(validTid));
     }
 
     return [...docMap.values()];
@@ -700,14 +738,18 @@
 
       let bestId = '';
       let bestScore = 0;
+      let secondScore = 0;
       for (const ns of ntswSellers.values()) {
         const sc = nameOverlapScore(name, ns.name);
         if (sc > bestScore) {
+          secondScore = bestScore;
           bestScore = sc;
           bestId = ns.id;
+        } else if (sc > secondScore) {
+          secondScore = sc;
         }
       }
-      if (bestScore >= 1.5) {
+      if (bestScore >= 1.5 || (bestScore >= 1 && secondScore === 0)) {
         mapping.set(code, { nid: bestId, source: 'تطبیق نام' });
       } else {
         mapping.set(code, { nid: '', source: '' });
@@ -792,41 +834,9 @@
 
     const consumedValidDocNos = new Set();
 
-    function matchPool(pool, invRefs, h, allowFallback) {
-      if (!pool || !pool.length) return { docs: [], mode: '' };
-
-      if (invRefs.refs.size) {
-        const refHits = pool.filter(d => {
-          for (const r of invRefs.refs) {
-            if (d.refs.has(r)) return true;
-          }
-          return false;
-        });
-        if (refHits.length) return { docs: refHits, mode: 'شماره فاکتور / سفارش' };
-      }
-
-      if (invRefs.bol && invRefs.bol.length >= 5) {
-        const bolHits = pool.filter(d => d.bolClean && d.bolClean === invRefs.bol);
-        if (bolHits.length) return { docs: bolHits, mode: 'شماره بارنامه' };
-      }
-
-      if (allowFallback && good(h.amount)) {
-        const cands = pool.filter(d =>
-          !consumedValidDocNos.has(d.docNo) &&
-          nearAmount(h.amount, d.docAmount, Math.max(tol, h.amount * 0.01)) &&
-          (!Number.isFinite(h.dayNum) || !Number.isFinite(d.dayNum) || Math.abs(h.dayNum - d.dayNum) <= 45)
-        );
-        if (cands.length === 1) return { docs: cands, mode: 'مبلغ و تاریخ' };
-      }
-      return { docs: [], mode: '' };
-    }
-
-    const evaluated = headers.map(h => {
+    const prepared = headers.map((h, idx) => {
       const mapInfo = mapping.get(h.supCode) || { nid: '', source: '' };
       const sellerKey = mapInfo.nid || '';
-      const validPool = sellerKey ? (validDocsBySeller.get(sellerKey) || []) : [];
-      const invalidPool = sellerKey ? (invalidDocsBySeller.get(sellerKey) || []) : [];
-
       const invRefs = extractInvoiceRefs(h.raw);
       const rawLines = buyMap.get(invKey(h.branch, h.invNo, h.supCode)) || [];
 
@@ -842,15 +852,175 @@
           cur.amount += ln.amount;
         }
       }
-      const buyLines = [...byItemCode.values()].filter(ln => ln.qty > 1e-6 || ln.amount > 1);
+      const buyLines = [...byItemCode.values()].filter(ln => {
+        if (!(ln.qty > 1e-6 || ln.amount > 1)) return false;
+        const meta = itemMap.get(ln.code);
+        const hasTid = !!(meta && validTid(meta.tid));
+        if (ln.amount <= 0 && (!hasTid || /تبلیغاتی|تقویم|استند|بروشور|کاتالوگ|پوستر|جایزه/.test(ln.name))) return false;
+        return true;
+      });
+      const buyTidSet = new Set(buyLines.map(ln => itemMap.get(ln.code)?.tid).filter(validTid));
 
-      const mValid = matchPool(validPool, invRefs, h, true);
-      const mInvalid = !mValid.docs.length ? matchPool(invalidPool, invRefs, h, false) : { docs: [], mode: '' };
+      return {
+        idx,
+        h,
+        mapInfo,
+        sellerKey,
+        invRefs,
+        buyLines,
+        buyTidSet,
+        matchedDocs: [],
+        rejectedDocs: [],
+        matchMode: ''
+      };
+    });
 
-      for (const d of mValid.docs) consumedValidDocNos.add(d.docNo);
+    function refMatches(pool, invRefs) {
+      if (!pool || !pool.length || !invRefs.refs.size) return [];
+      return pool.filter(d => {
+        for (const r of invRefs.refs) {
+          if (d.refs.has(r)) return true;
+        }
+        return false;
+      });
+    }
 
-      const matchedDocs = mValid.docs;
-      const rejectedDocs = mInvalid.docs;
+    for (const p of prepared) {
+      if (!p.sellerKey) continue;
+      const validPool = validDocsBySeller.get(p.sellerKey) || [];
+      const hits = refMatches(validPool, p.invRefs);
+      if (hits.length) {
+        p.matchedDocs = hits;
+        p.matchMode = 'شماره فاکتور / سفارش';
+        for (const d of hits) consumedValidDocNos.add(d.docNo);
+      }
+    }
+
+    for (const p of prepared) {
+      if (p.matchedDocs.length || !p.sellerKey) continue;
+      if (!p.invRefs.bol || p.invRefs.bol.length < 5) continue;
+      const validPool = (validDocsBySeller.get(p.sellerKey) || []).filter(d => !consumedValidDocNos.has(d.docNo));
+      const bolHits = validPool.filter(d => d.bolClean && d.bolClean === p.invRefs.bol);
+      if (!bolHits.length) continue;
+
+      if (bolHits.length === 1) {
+        p.matchedDocs = bolHits;
+        p.matchMode = 'شماره بارنامه';
+        consumedValidDocNos.add(bolHits[0].docNo);
+      } else {
+        const singleAmt = bolHits.filter(d => nearAmount(p.h.amount, d.docAmount, Math.max(tol, p.h.amount * 0.01)));
+        if (singleAmt.length === 1) {
+          p.matchedDocs = singleAmt;
+          p.matchMode = 'شماره بارنامه و مبلغ';
+          consumedValidDocNos.add(singleAmt[0].docNo);
+        } else {
+          const sumAll = bolHits.reduce((a, d) => a + (Number.isFinite(d.docAmount) ? d.docAmount : 0), 0);
+          if (nearAmount(p.h.amount, sumAll, Math.max(tol, p.h.amount * 0.02))) {
+            p.matchedDocs = bolHits;
+            p.matchMode = 'شماره بارنامه';
+            for (const d of bolHits) consumedValidDocNos.add(d.docNo);
+          } else {
+            const ranked = bolHits
+              .filter(d => Number.isFinite(d.docAmount))
+              .sort((a, b) => Math.abs(a.docAmount - p.h.amount) - Math.abs(b.docAmount - p.h.amount));
+            if (ranked.length && Math.abs(ranked[0].docAmount - p.h.amount) <= Math.max(tol, p.h.amount * 0.03)) {
+              p.matchedDocs = [ranked[0]];
+              p.matchMode = 'شماره بارنامه و مبلغ';
+              consumedValidDocNos.add(ranked[0].docNo);
+            }
+          }
+        }
+      }
+    }
+
+    const amtPairs = [];
+    for (const p of prepared) {
+      if (p.matchedDocs.length || !p.sellerKey || !good(p.h.amount)) continue;
+      const validPool = (validDocsBySeller.get(p.sellerKey) || []).filter(d => !consumedValidDocNos.has(d.docNo));
+      for (const d of validPool) {
+        if (!good(d.docAmount)) continue;
+        const dayGap = (Number.isFinite(p.h.dayNum) && Number.isFinite(d.dayNum)) ? Math.abs(p.h.dayNum - d.dayNum) : 0;
+        if (dayGap > 45) continue;
+        const absErr = Math.abs(p.h.amount - d.docAmount);
+        const relErr = absErr / Math.max(1, p.h.amount);
+        if (absErr <= tol || relErr <= 0.015) {
+          amtPairs.push({ p, d, relErr, dayGap });
+        }
+      }
+    }
+    amtPairs.sort((a, b) => a.relErr - b.relErr || a.dayGap - b.dayGap);
+    for (const pair of amtPairs) {
+      if (pair.p.matchedDocs.length || consumedValidDocNos.has(pair.d.docNo)) continue;
+      pair.p.matchedDocs = [pair.d];
+      pair.p.matchMode = 'مبلغ و تاریخ';
+      consumedValidDocNos.add(pair.d.docNo);
+    }
+
+    for (const p of prepared) {
+      if (p.matchedDocs.length || !p.sellerKey) continue;
+      const validPool = (validDocsBySeller.get(p.sellerKey) || []).filter(d => !consumedValidDocNos.has(d.docNo));
+      if (!validPool.length) continue;
+
+      if (p.invRefs.driverId) {
+        const drvHits = validPool.filter(d =>
+          d.driverId && d.driverId === p.invRefs.driverId &&
+          (!Number.isFinite(p.h.dayNum) || !Number.isFinite(d.dayNum) || Math.abs(p.h.dayNum - d.dayNum) <= 15)
+        );
+        if (drvHits.length === 1) {
+          p.matchedDocs = drvHits;
+          p.matchMode = 'کد ملی راننده و تاریخ';
+          consumedValidDocNos.add(drvHits[0].docNo);
+          continue;
+        }
+      }
+
+      if (p.buyTidSet.size > 0 && Number.isFinite(p.h.dayNum)) {
+        let bestDoc = null;
+        let bestScore = 0;
+        for (const d of validPool) {
+          if (!Number.isFinite(d.dayNum) || Math.abs(p.h.dayNum - d.dayNum) > 10 || !d.tidSet.size) continue;
+          let common = 0;
+          for (const t of p.buyTidSet) if (d.tidSet.has(t)) common++;
+          const covBuy = common / p.buyTidSet.size;
+          const covDoc = common / d.tidSet.size;
+          if (covBuy >= 0.7 && covDoc >= 0.5) {
+            const sc = covBuy + covDoc - Math.abs(p.h.dayNum - d.dayNum) * 0.02;
+            if (sc > bestScore) {
+              bestScore = sc;
+              bestDoc = d;
+            }
+          }
+        }
+        if (bestDoc) {
+          p.matchedDocs = [bestDoc];
+          p.matchMode = 'اقلام کالا و تاریخ';
+          consumedValidDocNos.add(bestDoc.docNo);
+        }
+      }
+    }
+
+    for (const p of prepared) {
+      if (p.matchedDocs.length || !p.sellerKey) continue;
+      const invalidPool = invalidDocsBySeller.get(p.sellerKey) || [];
+      if (!invalidPool.length) continue;
+      let hits = refMatches(invalidPool, p.invRefs);
+      if (!hits.length && p.invRefs.bol && p.invRefs.bol.length >= 5) {
+        hits = invalidPool.filter(d => d.bolClean && d.bolClean === p.invRefs.bol);
+      }
+      if (!hits.length && good(p.h.amount)) {
+        hits = invalidPool.filter(d =>
+          nearAmount(p.h.amount, d.docAmount, Math.max(tol, p.h.amount * 0.015)) &&
+          (!Number.isFinite(p.h.dayNum) || !Number.isFinite(d.dayNum) || Math.abs(p.h.dayNum - d.dayNum) <= 30)
+        );
+      }
+      if (hits.length) {
+        p.rejectedDocs = hits;
+        p.matchMode = 'سند رد / ابطال‌شده';
+      }
+    }
+
+    const evaluated = prepared.map(p => {
+      const { h, mapInfo, buyLines, matchedDocs, rejectedDocs, matchMode } = p;
       const matchedNtswAmt = matchedDocs.reduce((acc, d) => acc + (Number.isFinite(d.docAmount) ? d.docAmount : 0), 0);
       const tradeItems = matchedDocs.flatMap(d => d.items);
 
@@ -1002,7 +1172,7 @@
         id: invKey(h.branch, h.invNo, h.supCode),
         nid: mapInfo.nid,
         nidSource: mapInfo.source,
-        matchMode: mValid.mode || mInvalid.mode || '',
+        matchMode,
         matchedDocs,
         rejectedDocs,
         matchedNtswAmt,
@@ -1504,7 +1674,12 @@
       .sort((a, b) => (a.date || '').localeCompare(b.date || '') || a.invNo.localeCompare(b.invNo, 'fa'));
 
     const allDates = stat.invoices.map(x => x.date).filter(Boolean).sort();
-    const rangeTxt = ($('dateFrom').value || allDates[0] || analysis.dateMin) + ' تا ' + ($('dateTo').value || allDates[allDates.length - 1] || analysis.dateMax);
+    const rangeFrom = norm($('dateFrom').value) || allDates[0] || analysis.dateMin || '—';
+    const rangeTo = norm($('dateTo').value) || allDates[allDates.length - 1] || analysis.dateMax || '—';
+    const rangeHtml = `از <span class="num">${esc(rangeFrom)}</span> تا <span class="num">${esc(rangeTo)}</span>`;
+
+    const isPaper = opts.mode === 'letterhead-a4' || opts.mode === 'letterhead-a5';
+    const isA5 = opts.mode === 'letterhead-a5';
 
     const totalMissingFullAmt = missingInvs.reduce((a, x) => a + (Number.isFinite(x.amount) ? x.amount : 0), 0);
     const partialItemsFlat = partialInvs.flatMap(inv =>
@@ -1520,17 +1695,17 @@
       missingSection = `
         <div class="pl-sec-title">
           <span>بخش اول: فاکتورهای ارسال‌نشده یا رد/ابطال‌شده در سامانه جامع تجارت</span>
-          <span class="num">${fmtInt(missingInvs.length)} فاکتور</span>
+          <span><span class="num">${fmtInt(missingInvs.length)}</span> فاکتور</span>
         </div>
         <table class="pl-table">
           <thead>
             <tr>
-              <th style="width:34px;text-align:center">ردیف</th>
-              <th style="width:62px">شعبه</th>
-              <th style="width:78px">تاریخ خرید</th>
-              <th style="width:108px">فاکتور تأمین‌کننده</th>
-              <th style="width:74px">فاکتور کارآمد</th>
-              <th style="width:112px">مبلغ فاکتور (ریال)</th>
+              <th class="tc" style="width:32px">ردیف</th>
+              <th style="width:54px">شعبه</th>
+              <th class="tc" style="width:76px">تاریخ خرید</th>
+              <th class="tc" style="width:94px">فاکتور تأمین‌کننده</th>
+              <th class="tc" style="width:66px">فاکتور کارآمد</th>
+              <th class="tc" style="width:106px">مبلغ فاکتور (ریال)</th>
               <th>وضعیت در جامع تجارت</th>
             </tr>
           </thead>
@@ -1540,24 +1715,24 @@
                 ? `رد / ابطال‌شده بدون جایگزین (${inv.rejectedDocs.map(d => d.docNo + ' - ' + (d.statusRaw || NTSW_STATUS_LABEL[d.statusKind])).join('، ')})`
                 : 'فاقد سند در سامانه جامع تجارت';
               const subItems = opts.includeItems && inv.buyLines.length
-                ? `<div class="pl-subitems">${inv.buyLines.map(l => `• ${esc(l.name)} (${fmt(l.qty)} ${esc(l.unitSub)} — ${fmtInt(l.amount)} ریال)`).join('<br>')}</div>`
+                ? `<div class="pl-subitems">${inv.buyLines.map(l => `• ${esc(l.name)} (<span class="num">${fmt(l.qty)}</span> ${esc(l.unitSub)} — <span class="num">${fmtInt(l.amount)}</span> ریال)`).join('<br>')}</div>`
                 : '';
               return `
                 <tr>
-                  <td style="text-align:center" class="num">${fmtInt(idx + 1)}</td>
+                  <td class="tc"><span class="num">${fmtInt(idx + 1)}</span></td>
                   <td>${esc(inv.branch)}</td>
-                  <td class="num">${esc(inv.date)}</td>
-                  <td><b class="num">${esc(inv.supInv || '—')}</b></td>
-                  <td class="num">${esc(inv.invNo)}</td>
-                  <td class="num"><b>${fmtInt(inv.amount)}</b></td>
+                  <td class="tc"><span class="num">${esc(inv.date)}</span></td>
+                  <td class="tc"><b><span class="num">${esc(inv.supInv || '—')}</span></b></td>
+                  <td class="tc"><span class="num">${esc(inv.invNo)}</span></td>
+                  <td class="tc"><b><span class="num">${fmtInt(inv.amount)}</span></b></td>
                   <td>${esc(statusDesc)}${subItems}</td>
                 </tr>
               `;
             }).join('')}
             <tr class="pl-total">
               <td colspan="5">جمع فاکتورهای ارسال‌نشده</td>
-              <td class="num">${fmtInt(totalMissingFullAmt)}</td>
-              <td>${fmtInt(missingInvs.length)} فاکتور</td>
+              <td class="tc"><span class="num">${fmtInt(totalMissingFullAmt)}</span></td>
+              <td><span class="num">${fmtInt(missingInvs.length)}</span> فاکتور</td>
             </tr>
           </tbody>
         </table>
@@ -1569,18 +1744,18 @@
       partialSection = `
         <div class="pl-sec-title">
           <span>${missingInvs.length ? 'بخش دوم' : 'بخش اول'}: اقلام / ردیف‌های جاافتاده در فاکتورهای ارسال‌شده به جامع تجارت</span>
-          <span class="num">${fmtInt(partialInvs.length)} فاکتور (${fmtInt(partialItemsFlat.length)} قلم)</span>
+          <span><span class="num">${fmtInt(partialInvs.length)}</span> فاکتور (<span class="num">${fmtInt(partialItemsFlat.length)}</span> قلم)</span>
         </div>
         <table class="pl-table">
           <thead>
             <tr>
-              <th style="width:32px;text-align:center">ردیف</th>
-              <th style="width:82px">فاکتور تأمین‌کننده</th>
-              <th style="width:74px">تاریخ</th>
+              <th class="tc" style="width:30px">ردیف</th>
+              <th class="tc" style="width:76px">فاکتور تأمین‌کننده</th>
+              <th class="tc" style="width:72px">تاریخ</th>
               <th>شرح کالا و شناسه جامع تجارت</th>
-              <th style="width:78px">تعداد فاکتور</th>
-              <th style="width:92px">مبلغ قلم (ریال)</th>
-              <th style="width:130px">مغایرت / اسناد ثبت‌شده</th>
+              <th class="tc" style="width:72px">تعداد فاکتور</th>
+              <th class="tc" style="width:94px">مبلغ قلم (ریال)</th>
+              <th style="width:128px">مغایرت / اسناد ثبت‌شده</th>
             </tr>
           </thead>
           <tbody>
@@ -1589,32 +1764,32 @@
               if (!ln) {
                 return `
                   <tr>
-                    <td style="text-align:center" class="num">${fmtInt(idx + 1)}</td>
-                    <td><b class="num">${esc(inv.supInv || inv.invNo)}</b><div style="font-size:9.5px;color:#525b6a">${esc(inv.branch)}</div></td>
-                    <td class="num">${esc(inv.date)}</td>
-                    <td>کسری مبلغ سند نسبت به فاکتور خرید (اسناد: ${esc(docNos)})</td>
-                    <td class="num">—</td>
-                    <td class="num"><b>${fmtInt(inv.missingAmount)}</b></td>
-                    <td>ثبت‌شده: ${fmtInt(inv.matchedNtswAmt)} از ${fmtInt(inv.amount)} ریال</td>
+                    <td class="tc"><span class="num">${fmtInt(idx + 1)}</span></td>
+                    <td class="tc"><b><span class="num">${esc(inv.supInv || inv.invNo)}</span></b><div style="font-size:9.5px;color:#525b6a">${esc(inv.branch)}</div></td>
+                    <td class="tc"><span class="num">${esc(inv.date)}</span></td>
+                    <td>کسری مبلغ سند نسبت به فاکتور خرید (اسناد: <span class="num">${esc(docNos)}</span>)</td>
+                    <td class="tc">—</td>
+                    <td class="tc"><b><span class="num">${fmtInt(inv.missingAmount)}</span></b></td>
+                    <td>ثبت‌شده: <span class="num">${fmtInt(inv.matchedNtswAmt)}</span> از <span class="num">${fmtInt(inv.amount)}</span> ریال</td>
                   </tr>
                 `;
               }
               return `
                 <tr>
-                  <td style="text-align:center" class="num">${fmtInt(idx + 1)}</td>
-                  <td><b class="num">${esc(inv.supInv || inv.invNo)}</b><div style="font-size:9.5px;color:#525b6a">${esc(inv.branch)} / ${esc(inv.invNo)}</div></td>
-                  <td class="num">${esc(inv.date)}</td>
+                  <td class="tc"><span class="num">${fmtInt(idx + 1)}</span></td>
+                  <td class="tc"><b><span class="num">${esc(inv.supInv || inv.invNo)}</span></b><div style="font-size:9.5px;color:#525b6a">${esc(inv.branch)} / <span class="num">${esc(inv.invNo)}</span></div></td>
+                  <td class="tc"><span class="num">${esc(inv.date)}</span></td>
                   <td><b>${esc(ln.name)}</b>${ln.tid ? `<div style="font-size:9.5px;color:#525b6a">شناسه: <span class="num">${esc(ln.tid)}</span></div>` : ''}</td>
-                  <td><span class="num">${fmt(ln.qty)}</span> ${esc(ln.unitSub)}</td>
-                  <td class="num"><b>${fmtInt(ln.amount)}</b></td>
+                  <td class="tc"><span class="num">${fmt(ln.qty)}</span> ${esc(ln.unitSub)}</td>
+                  <td class="tc"><b><span class="num">${fmtInt(ln.amount)}</span></b></td>
                   <td>${esc(ln.reason)}<div style="font-size:9.5px;color:#525b6a">سندهای فعلی: <span class="num">${esc(docNos)}</span></div></td>
                 </tr>
               `;
             }).join('')}
             <tr class="pl-total">
               <td colspan="5">جمع ریالی اقلام جاافتاده / کسری</td>
-              <td class="num">${fmtInt(totalPartialAmt)}</td>
-              <td>${fmtInt(partialItemsFlat.length)} قلم</td>
+              <td class="tc"><span class="num">${fmtInt(totalPartialAmt)}</span></td>
+              <td><span class="num">${fmtInt(partialItemsFlat.length)}</span> قلم</td>
             </tr>
           </tbody>
         </table>
@@ -1623,37 +1798,87 @@
 
     if (!missingSection && !partialSection) return '';
 
-    return `
-      <article class="pdf-letter">
-        <div class="pl-header">
-          <div class="pl-brand">
-            <img src="/assets/img/logo-192.webp" alt="لوگوی تأمین کالا باختر">
-            <div>
-              <strong>شرکت تأمین کالا باختر</strong>
-              <span>شناسه ملی: ۱۴۰۰۵۷۳۶۸۰۲ | واحد مالی و بازرگانی</span>
-            </div>
-          </div>
-          <div class="pl-meta">
-            <div>تاریخ نامه: <b class="num">${esc(todayJalali())}</b></div>
-            ${opts.letterNo ? `<div>شماره نامه: <b class="num">${esc(opts.letterNo)}</b></div>` : ''}
-            <div>بازه بررسی: <b class="num">${esc(rangeTxt)}</b></div>
+    const signerParts = (opts.signer || '').split(/[—\-|]/).map(x => x.trim()).filter(Boolean);
+    const signerLine1 = signerParts.length ? `با تشکر — ${signerParts[0]}` : 'با تشکر';
+    const signerLine2 = signerParts.slice(1).join(' — ');
+
+    const paperStyle = isPaper
+      ? `style="--lh-top:${opts.marginTop}mm;--lh-bottom:${opts.marginBottom}mm;--lh-right:${isA5 ? 16 : 22}mm;--lh-left:${isA5 ? 14 : 20}mm"`
+      : '';
+    const articleCls = `pdf-letter ${isPaper ? 'mode-paper' : ''} ${isA5 ? 'mode-a5' : ''}`.trim();
+
+    const guideTop = isPaper
+      ? `<div class="lh-guide-top"><span class="lh-guide-badge">فضای سربرگ چاپی کاغذ (${fmtInt(opts.marginTop)} میلی‌متر — در چاپ خالی می‌ماند)</span><span>تاریخ / شماره / پیوست روی سربرگ</span></div>`
+      : '';
+    const guideBottom = isPaper
+      ? `<div class="lh-guide-bottom"><span class="lh-guide-badge">فضای آدرس و تلفن پایین کاغذ (${fmtInt(opts.marginBottom)} میلی‌متر — در چاپ خالی می‌ماند)</span><span>سربرگ رسمی تأمین کالا باختر</span></div>`
+      : '';
+
+    const digitalHeader = !isPaper ? `
+      <div class="pl-header">
+        <div class="pl-brand">
+          <img src="/assets/img/logo-192.webp" alt="لوگوی تأمین کالا باختر">
+          <div>
+            <strong>شرکت تأمین کالا باختر</strong>
+            <span>شناسه ملی: <span class="num">۱۴۰۰۵۷۳۶۸۰۲</span> &nbsp;|&nbsp; شماره ثبت: <span class="num">۲۸۹۵۸۱</span></span>
           </div>
         </div>
+        <div class="pl-meta">
+          <div>تاریخ نامه: <b><span class="num">${esc(todayJalali())}</span></b></div>
+          ${opts.letterNo ? `<div>شماره نامه: <b><span class="num">${esc(opts.letterNo)}</span></b></div>` : ''}
+          <div>بازه بررسی: <b>${rangeHtml}</b></div>
+        </div>
+      </div>
+    ` : '';
 
+    const recipientBlock = isPaper
+      ? `
+        <div class="pl-to">مدیریت محترم ${esc(stat.name)}${stat.nid ? ` <span style="font-weight:700;font-size:11px;color:#525b6a">(شناسه ملی: <span class="num">${esc(stat.nid)}</span>)</span>` : ''}</div>
+      `
+      : `
         <div class="pl-subject">
-          <div><strong>مخاطب:</strong> مدیریت محترم امور مالی و بازرگانی <b>${esc(stat.name)}</b>${stat.nid ? ` (شناسه ملی: <span class="num">${esc(stat.nid)}</span>)` : ''}</div>
+          <div><strong>مخاطب:</strong> مدیریت محترم <b>${esc(stat.name)}</b>${stat.nid ? ` (شناسه ملی: <span class="num">${esc(stat.nid)}</span>)` : ''}</div>
           <div><strong>موضوع:</strong> درخواست ثبت و ارسال فاکتورها و اقلام جامانده در سامانه جامع تجارت</div>
         </div>
+      `;
+
+    const bottomBlock = isPaper
+      ? `
+        <div class="pl-sign-wrap">
+          <div class="pl-sign">
+            <strong>${esc(signerLine1)}</strong>
+            ${signerLine2 ? `<span>${esc(signerLine2)}</span>` : ''}
+          </div>
+        </div>
+      `
+      : `
+        <div class="pl-footer">
+          <div>
+            <div><b>دفتر مرکزی تبریز:</b> جاده آذرشهر، شهرک صنعتی غرب تبریز | تلفن: <span class="num">۰۴۱-۳۲۴۵۹۰۷۱</span></div>
+            <div><b>شعبه اردبیل:</b> شهرک صنعتی شماره ۱ اردبیل | تلفن: <span class="num">۰۴۵-۳۳۶۴۴۰۰۸</span></div>
+          </div>
+          <div class="pl-sign">
+            <strong>${esc(signerLine1)}</strong>
+            ${signerLine2 ? `<span>${esc(signerLine2)}</span>` : '<span>شرکت تأمین کالا باختر</span>'}
+          </div>
+        </div>
+      `;
+
+    return `
+      <article class="${articleCls}" ${paperStyle}>
+        ${guideTop}
+        ${digitalHeader}
+        ${recipientBlock}
 
         <p class="pl-body">
-          با سلام و احترام، پیرو تطبیق فاکتورهای خرید شرکت تأمین کالا باختر در بازه <span class="num">${esc(rangeTxt)}</span> با اسناد ثبت‌شده در سامانه جامع تجارت، فهرست فاکتورها و یا اقلامی که تا این تاریخ سند معتبر آن‌ها در سامانه جامع تجارت برای این شرکت ارسال نگردیده، به‌صورت ناقص ثبت شده یا در پی عدم تأیید/ابطال نیازمند ارسال مجدد است، به شرح جداول زیر تقدیم می‌گردد. خواهشمند است دستور فرمایید در اسرع وقت نسبت به ارسال اسناد مربوطه در سامانه جامع تجارت اقدام و مراتب را اعلام فرمایید.
+          با سلام و احترام، به استحضار می‌رساند پیرو تطبیق فاکتورهای خرید شرکت تأمین کالا باختر در بازه ${rangeHtml} با اسناد ثبت‌شده در سامانه جامع تجارت، فهرست فاکتورها و یا اقلامی که تا این تاریخ سند معتبر آن‌ها در سامانه جامع تجارت برای این شرکت ارسال نگردیده، به‌صورت ناقص ثبت شده یا در پی عدم تأیید/ابطال نیازمند ارسال مجدد است، به شرح جداول زیر تقدیم می‌گردد. عدم بارگذاری این اسناد موجب صفر نشان دادن موجودی، بروز خطای «عدم موجودی» و اختلال در تأیید و ثبت فاکتورهای فروش این شرکت در سامانه جامع تجارت می‌شود. لذا خواهشمند است دستور فرمایید در اسرع وقت نسبت به ارسال اسناد مربوطه در سامانه جامع تجارت اقدام لازم صورت پذیرد.
         </p>
 
         <div class="pl-kpis">
-          <div class="pl-kpi bad"><small>فاکتور ارسال‌نشده / ابطالی</small><b class="num">${fmtInt(missingInvs.length)}</b></div>
-          <div class="pl-kpi bad"><small>فاکتور دارای کسری ردیف</small><b class="num">${fmtInt(partialInvs.length)}</b></div>
-          <div class="pl-kpi"><small>اقلام جاافتاده</small><b class="num">${fmtInt(partialItemsFlat.length)}</b></div>
-          <div class="pl-kpi bad"><small>جمع ریالی پیگیری</small><b class="num">${fmtInt(grandActionAmt)} ریال</b></div>
+          <div class="pl-kpi bad"><small>فاکتور ارسال‌نشده / ابطالی</small><b><span class="num">${fmtInt(missingInvs.length)}</span></b></div>
+          <div class="pl-kpi bad"><small>فاکتور دارای کسری ردیف</small><b><span class="num">${fmtInt(partialInvs.length)}</span></b></div>
+          <div class="pl-kpi"><small>اقلام جاافتاده</small><b><span class="num">${fmtInt(partialItemsFlat.length)}</span></b></div>
+          <div class="pl-kpi bad"><small>جمع ریالی پیگیری</small><b><span class="num">${fmtInt(grandActionAmt)}</span> ریال</b></div>
         </div>
 
         ${missingSection}
@@ -1661,29 +1886,50 @@
 
         ${opts.note ? `<div class="pl-note"><b>توضیح تکمیلی:</b> ${esc(opts.note)}</div>` : ''}
 
-        <div class="pl-footer">
-          <div>
-            <div><b>دفتر مرکزی تبریز:</b> شهرک صنعتی غرب تبریز | تلفن: <span class="num">۰۴۱-۳۲۴۵۹۰۷۱</span></div>
-            <div><b>شعبه اردبیل:</b> شهرک صنعتی شماره ۱ اردبیل | تلفن: <span class="num">۰۴۵-۳۳۶۴۴۰۰۸</span></div>
-          </div>
-          <div class="pl-sign">
-            <strong>واحد مالی و بازرگانی</strong>
-            <span>شرکت تأمین کالا باختر</span>
-          </div>
-        </div>
+        ${bottomBlock}
+        ${guideBottom}
       </article>
     `;
+  }
+
+  function applyDynamicPageCss(opts) {
+    let st = document.getElementById('dynamicPageStyle');
+    if (!st) {
+      st = document.createElement('style');
+      st.id = 'dynamicPageStyle';
+      document.head.appendChild(st);
+    }
+    if (opts.mode === 'letterhead-a4') {
+      st.textContent = `@page { size: A4 portrait; margin: ${opts.marginTop}mm 22mm ${opts.marginBottom}mm 20mm; }`;
+    } else if (opts.mode === 'letterhead-a5') {
+      st.textContent = `@page { size: A5 portrait; margin: ${opts.marginTop}mm 16mm ${opts.marginBottom}mm 14mm; }`;
+    } else {
+      st.textContent = `@page { size: A4 portrait; margin: 11mm 12mm; }`;
+    }
   }
 
   function renderPdfPreview() {
     if (!analysis || !pdfTargetCodes.length) return;
     const statsMap = new Map(getSupplierStats().map(s => [s.code, s]));
+    const mode = $('optPdfMode').value || 'letterhead-a4';
+    const isPaper = mode !== 'digital-a4';
+    $('letterheadCalib').hidden = !isPaper;
+    $('optPdfLetterNo').hidden = isPaper;
+
     const opts = {
+      mode,
+      marginTop: Math.max(15, Math.min(95, Number($('optMarginTop').value) || 56)),
+      marginBottom: Math.max(12, Math.min(75, Number($('optMarginBottom').value) || 34)),
       includeItems: $('optPdfIncludeItems').checked,
       includeRejected: $('optPdfIncludeRejected').checked,
       letterNo: norm($('optPdfLetterNo').value),
+      signer: $('optPdfSigner').value.trim(),
       note: $('optPdfNote').value.trim()
     };
+
+    pdfPrefs = { mode: opts.mode, marginTop: opts.marginTop, marginBottom: opts.marginBottom, signer: opts.signer };
+    saveState();
+    applyDynamicPageCss(opts);
 
     const html = pdfTargetCodes
       .map(code => statsMap.get(code))
@@ -1703,10 +1949,10 @@
     if (codes.length === 1) {
       const st = statsMap.get(codes[0]);
       $('pdfModalTitle').textContent = `نامه PDF پیگیری — ${st ? st.name : codes[0]}`;
-      $('pdfModalSub').textContent = 'برای ذخیره با کیفیت بالا، روی «ذخیره PDF / چاپ» بزنید و مقصد را Save as PDF انتخاب کنید.';
+      $('pdfModalSub').textContent = 'در حالت «سربرگ کاغذی»، هنگام چاپ حاشیه بالا و پایین دقیقاً برای سربرگ رسمی شرکت خالی می‌ماند (در تنظیمات چاپ مرورگر، گزینه Headers and footers خاموش و Margins روی Default باشد).';
     } else {
       $('pdfModalTitle').textContent = `نامه‌های PDF پیگیری — ${fmtInt(codes.length)} شرکت`;
-      $('pdfModalSub').textContent = 'نامه هر شرکت به‌طور خودکار در صفحه جدید A4 چاپ می‌شود.';
+      $('pdfModalSub').textContent = 'نامه هر شرکت به‌طور خودکار در صفحه جدید چاپ می‌شود.';
     }
     renderPdfPreview();
     $('pdfModal').hidden = false;
@@ -1857,7 +2103,18 @@
 
   $('btnClosePdf').addEventListener('click', () => { $('pdfModal').hidden = true; });
   $('pdfModal').addEventListener('click', e => { if (e.target === $('pdfModal')) $('pdfModal').hidden = true; });
-  ['optPdfIncludeItems', 'optPdfIncludeRejected', 'optPdfLetterNo', 'optPdfNote'].forEach(id => {
+  $('optPdfMode').addEventListener('change', () => {
+    const m = $('optPdfMode').value;
+    if (m === 'letterhead-a4') {
+      $('optMarginTop').value = '56';
+      $('optMarginBottom').value = '34';
+    } else if (m === 'letterhead-a5') {
+      $('optMarginTop').value = '42';
+      $('optMarginBottom').value = '26';
+    }
+    renderPdfPreview();
+  });
+  ['optPdfIncludeItems', 'optPdfIncludeRejected', 'optMarginTop', 'optMarginBottom', 'optPdfLetterNo', 'optPdfSigner', 'optPdfNote'].forEach(id => {
     $(id).addEventListener(id.startsWith('optPdfInclude') ? 'change' : 'input', renderPdfPreview);
   });
   $('btnDoPrint').addEventListener('click', printPdfLetters);

@@ -496,6 +496,16 @@ td.center, th.center { text-align: center; }
   background: #faf9f6;
   border-bottom: 1px solid var(--line);
 }
+.calib-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid var(--line-strong);
+}
+.calib-group input { width: 62px; padding: 4px 6px; text-align: center; }
 .pdf-stage {
   overflow: auto;
   padding: 20px;
@@ -508,14 +518,64 @@ td.center, th.center { text-align: center; }
   color: #0f131a;
   width: 100%;
   max-width: 210mm;
+  min-height: 297mm;
   margin: 0 auto 20px;
-  padding: 14mm 14mm 12mm;
+  padding: 14mm 15mm 12mm;
   border-radius: 10px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
   font-size: 12px;
-  line-height: 1.75;
+  line-height: 1.8;
+  position: relative;
 }
 .pdf-letter:last-child { margin-bottom: 0; }
+.pdf-letter.mode-paper {
+  padding: var(--lh-top, 56mm) var(--lh-right, 22mm) var(--lh-bottom, 34mm) var(--lh-left, 20mm);
+}
+.pdf-letter.mode-a5 {
+  max-width: 148mm;
+  min-height: 210mm;
+  font-size: 10.5px;
+  line-height: 1.65;
+}
+
+.lh-guide-top, .lh-guide-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18mm;
+  font-size: 10.5px;
+  color: #8a93a2;
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(207, 23, 37, 0.03),
+    rgba(207, 23, 37, 0.03) 8px,
+    rgba(15, 19, 26, 0.02) 8px,
+    rgba(15, 19, 26, 0.02) 16px
+  );
+  pointer-events: none;
+}
+.lh-guide-top {
+  top: 0;
+  height: var(--lh-top, 56mm);
+  border-bottom: 1.5px dashed rgba(207, 23, 37, 0.35);
+}
+.lh-guide-bottom {
+  bottom: 0;
+  height: var(--lh-bottom, 34mm);
+  border-top: 1.5px dashed rgba(207, 23, 37, 0.35);
+}
+.lh-guide-badge {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(207, 23, 37, 0.25);
+  color: #960f1b;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 10.5px;
+}
 
 .pl-header {
   display: flex;
@@ -536,15 +596,24 @@ td.center, th.center { text-align: center; }
   padding: 3px;
 }
 .pl-brand strong { display: block; font-size: 16px; font-weight: 900; color: #0f131a; }
-.pl-brand span { display: block; font-size: 11px; color: #525b6a; }
+.pl-brand > div > span { display: block; font-size: 11px; color: #525b6a; white-space: nowrap; }
 .pl-meta {
-  text-align: left;
+  text-align: right;
   font-size: 11px;
   color: #363e4d;
-  line-height: 1.8;
+  line-height: 1.85;
+  min-width: 190px;
+  border-right: 1px solid #e2e5eb;
+  padding-right: 12px;
 }
 .pl-meta b { color: #0f131a; }
 
+.pl-to {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #0f131a;
+  margin: 0 0 8px;
+}
 .pl-subject {
   background: #f8f7f5;
   border-right: 4px solid #cf1725;
@@ -594,12 +663,16 @@ td.center, th.center { text-align: center; }
   font-size: 11px;
   margin-bottom: 10px;
 }
+.mode-a5 .pl-table { font-size: 9.2px; }
+.mode-a5 .pl-table th, .mode-a5 .pl-table td { padding: 4px 4px; }
 .pl-table th, .pl-table td {
+  display: table-cell;
   border: 1px solid #cfd5de;
-  padding: 5.5px 7px;
+  padding: 6px 7px;
   text-align: right;
   vertical-align: middle;
 }
+.pl-table td.tc, .pl-table th.tc { text-align: center; }
 .pl-table thead th {
   background: #141822;
   color: #ffffff;
@@ -630,6 +703,20 @@ td.center, th.center { text-align: center; }
   color: #6f4207;
 }
 
+.pl-sign-wrap {
+  margin-top: 22px;
+  display: flex;
+  justify-content: flex-end;
+  break-inside: avoid;
+}
+.pl-sign {
+  text-align: center;
+  min-width: 200px;
+  line-height: 1.9;
+}
+.pl-sign strong { display: block; color: #0f131a; font-size: 12.5px; font-weight: 900; }
+.pl-sign span { display: block; color: #1f2633; font-size: 12px; font-weight: 800; margin-top: 2px; }
+
 .pl-footer {
   margin-top: 18px;
   padding-top: 10px;
@@ -640,9 +727,8 @@ td.center, th.center { text-align: center; }
   gap: 14px;
   font-size: 11px;
   color: #4a5362;
+  break-inside: avoid;
 }
-.pl-sign { text-align: center; min-width: 180px; }
-.pl-sign strong { display: block; color: #0f131a; font-size: 12px; }
 
 .toast {
   position: fixed;
@@ -677,11 +763,12 @@ td.center, th.center { text-align: center; }
 
 @page { size: A4 portrait; margin: 10mm 11mm; }
 @media print {
-  .no-print, header, main, footer, .sys-foot, #pdfModal, .toast { display: none !important; }
+  .no-print, .lh-guide-top, .lh-guide-bottom, header, main, footer, .sys-foot, #pdfModal, .toast { display: none !important; }
   body.sys-followup { background: #fff !important; margin: 0 !important; padding: 0 !important; }
   #pdfPrintRoot { display: block !important; }
-  .pdf-letter {
+  .pdf-letter, .pdf-letter.mode-paper, .pdf-letter.mode-a5 {
     max-width: none !important;
+    min-height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
     box-shadow: none !important;
