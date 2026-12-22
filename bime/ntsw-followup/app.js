@@ -1700,13 +1700,13 @@
         <table class="pl-table">
           <thead>
             <tr>
-              <th class="tc" style="width:32px">ردیف</th>
-              <th style="width:54px">شعبه</th>
-              <th class="tc" style="width:76px">تاریخ خرید</th>
-              <th class="tc" style="width:94px">فاکتور تأمین‌کننده</th>
-              <th class="tc" style="width:66px">فاکتور کارآمد</th>
-              <th class="tc" style="width:106px">مبلغ فاکتور (ریال)</th>
-              <th>وضعیت در جامع تجارت</th>
+              <th class="tc" style="width:5%">ردیف</th>
+              <th style="width:9%">شعبه</th>
+              <th class="tc" style="width:12%">تاریخ خرید</th>
+              <th class="tc" style="width:15%">فاکتور تأمین‌کننده</th>
+              <th class="tc" style="width:10%">فاکتور کارآمد</th>
+              <th class="tc" style="width:18%">مبلغ فاکتور (ریال)</th>
+              <th style="width:31%">وضعیت در جامع تجارت</th>
             </tr>
           </thead>
           <tbody>
@@ -1749,13 +1749,13 @@
         <table class="pl-table">
           <thead>
             <tr>
-              <th class="tc" style="width:30px">ردیف</th>
-              <th class="tc" style="width:76px">فاکتور تأمین‌کننده</th>
-              <th class="tc" style="width:72px">تاریخ</th>
-              <th>شرح کالا و شناسه جامع تجارت</th>
-              <th class="tc" style="width:72px">تعداد فاکتور</th>
-              <th class="tc" style="width:94px">مبلغ قلم (ریال)</th>
-              <th style="width:128px">مغایرت / اسناد ثبت‌شده</th>
+              <th class="tc" style="width:5%">ردیف</th>
+              <th class="tc" style="width:12%">فاکتور تأمین‌کننده</th>
+              <th class="tc" style="width:11%">تاریخ</th>
+              <th style="width:26%">شرح کالا و شناسه جامع تجارت</th>
+              <th class="tc" style="width:10%">تعداد فاکتور</th>
+              <th class="tc" style="width:14%">مبلغ قلم (ریال)</th>
+              <th style="width:22%">مغایرت / اسناد فعلی</th>
             </tr>
           </thead>
           <tbody>
@@ -1833,11 +1833,11 @@
 
     const recipientBlock = isPaper
       ? `
-        <div class="pl-to">مدیریت محترم ${esc(stat.name)}${stat.nid ? ` <span style="font-weight:700;font-size:11px;color:#525b6a">(شناسه ملی: <span class="num">${esc(stat.nid)}</span>)</span>` : ''}</div>
+        <div class="pl-to">مدیریت محترم ${esc(stat.name)}</div>
       `
       : `
         <div class="pl-subject">
-          <div><strong>مخاطب:</strong> مدیریت محترم <b>${esc(stat.name)}</b>${stat.nid ? ` (شناسه ملی: <span class="num">${esc(stat.nid)}</span>)` : ''}</div>
+          <div><strong>مخاطب:</strong> مدیریت محترم <b>${esc(stat.name)}</b></div>
           <div><strong>موضوع:</strong> درخواست ثبت و ارسال فاکتورها و اقلام جامانده در سامانه جامع تجارت</div>
         </div>
       `;
