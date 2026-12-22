@@ -43,7 +43,8 @@
 
   const cleanFloat = n => (Number.isFinite(n) ? (Math.abs(n) < 1e-9 ? 0 : Number(n.toPrecision(10))) : 0);
   const roundInt = n => {
-    const r = Math.round(cleanFloat(n));
+    const v = cleanFloat(n);
+    const r = Math.sign(v) * Math.round(Math.abs(v));
     return Object.is(r, -0) ? 0 : r;
   };
   const fmt = (n, max = 2) => {
@@ -55,6 +56,24 @@
     if (!target || target <= 0) return null;
     return (sales / target) * 100;
   };
+
+  function getRemainingDays() {
+    const el = $('remainingDays');
+    if (!el) return 0;
+    const raw = norm(el.value);
+    if (!raw) return 0;
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+
+  function dailyTargetInfo(sales, target, days) {
+    if (!days || !target || target <= 0) return { text: '—', done: false, empty: true, num: '', remain: 0 };
+    const remain = target - sales;
+    if (remain <= 1e-9) return { text: '۰', done: true, empty: false, num: 0, remain: 0 };
+    const daily = remain / days;
+    const rounded = roundInt(daily);
+    return { text: rounded.toLocaleString('fa-IR'), done: false, empty: false, num: rounded, remain };
+  }
 
   function pctBadge(sales, target) {
     const p = fmtPct(sales, target);
@@ -534,6 +553,13 @@
     const tot = sumGroup(computed.list);
     const pct = tot.totalTarget > 0 ? (tot.totalSales / tot.totalTarget) * 100 : 0;
     const remain = Math.max(0, tot.totalTarget - tot.totalSales);
+    const days = getRemainingDays();
+    const dailyTot = days > 0 ? dailyTargetInfo(tot.totalSales, tot.totalTarget, days) : null;
+    const targetSub = tot.totalTarget > 0
+      ? (dailyTot && !dailyTot.empty
+          ? `مانده: ${fmtInt(remain)} کارتن | تارگت روزانه: ${dailyTot.text}`
+          : `باقی‌مانده تا هدف: ${fmtInt(remain)} کارتن`)
+      : 'فایل اهداف را بارگذاری کنید';
 
     $('kpis').innerHTML = `
       <div class="kpi" style="--accent:#cf1725">
@@ -545,7 +571,7 @@
       <div class="kpi" style="--accent:#0f131a">
         <span>هدف کل ماه (کارتن)</span>
         <strong class="num">${tot.totalTarget > 0 ? fmtInt(tot.totalTarget) : '—'}</strong>
-        <small>${tot.totalTarget > 0 ? `باقی‌مانده تا هدف: ${fmtInt(remain)} کارتن` : 'فایل اهداف را بارگذاری کنید'}</small>
+        <small>${targetSub}</small>
       </div>
       <div class="kpi" style="--accent:#0b8764">
         <span>پوشش کل مشتریان فعال</span>
@@ -600,7 +626,17 @@
     return arr;
   }
 
-  function dsrCells(salesObj, targetObj, totalSales, totalTarget) {
+  function dsrCells(salesObj, targetObj, totalSales, totalTarget, days) {
+    let dailyTd = '';
+    if (days > 0) {
+      const d = dailyTargetInfo(totalSales, totalTarget, days);
+      const tip = d.empty
+        ? ''
+        : (d.done
+            ? 'هدف کل ماه تکمیل شده است'
+            : `مانده هدف: ${fmtInt(d.remain)} کارتن ÷ ${fmt(days, 1)} روز کاری`);
+      dailyTd = `<td class="val-daily ${d.done ? 'val-done' : ''}" title="${esc(tip)}"><span class="num">${d.text}</span></td>`;
+    }
     return CATS.map(c => {
       const sv = salesObj[c.key];
       const tv = targetObj[c.key];
@@ -613,20 +649,33 @@
       <td class="val-target col-total-bg"><span class="num">${totalTarget ? fmtInt(totalTarget) : '—'}</span></td>
       <td class="val-sales col-total-bg ${roundInt(totalSales) < 0 ? 'val-neg' : ''}"><span class="num">${fmtInt(totalSales)}</span></td>
       <td class="col-total-bg">${pctBadge(totalSales, totalTarget)}</td>
+      ${dailyTd}
     `;
   }
 
   function renderDsrTable() {
     const arr = getFilteredSortedList();
+    const days = getRemainingDays();
+    const wrapDays = $('daysFieldWrap');
+    if (wrapDays) wrapDays.classList.toggle('active', days > 0);
+    const unitLbl = $('dsrUnitLabel');
+    if (unitLbl) {
+      unitLbl.textContent = days > 0
+        ? `واحد اعداد: کارتن | تارگت روزانه = مانده کل تارگت ÷ ${fmt(days, 1)} روز کاری باقی‌مانده`
+        : 'واحد اعداد: کارتن (مایع دست معادل ۲۷۰۰ گرمی: کارتن ۴۵۰ ÷ ۴ + کارتن ۲۷۰۰)';
+    }
+
     const head1 = `<th class="name-col" rowspan="2">نام فروشنده</th>` +
       CATS.map(c => `<th colspan="3" class="${c.cls}">${c.label}</th>`).join('') +
-      `<th colspan="3" class="grp-tt">مجموع کل</th>`;
-    const head2 = [...CATS, { key: 'total' }].map(() => '<th>تارگت</th><th>فروش</th><th>درصد</th>').join('');
+      `<th colspan="${days > 0 ? 4 : 3}" class="grp-tt">مجموع کل</th>`;
+    const head2 = CATS.map(() => '<th>تارگت</th><th>فروش</th><th>درصد</th>').join('') +
+      '<th>تارگت</th><th>فروش</th><th>درصد</th>' +
+      (days > 0 ? '<th class="col-daily">تارگت روزانه</th>' : '');
 
     const bodyRows = arr.map(s => `
       <tr>
         <td class="name-col"><b>${esc(s.name)}</b><span class="seller-sub">${esc(s.sup)}</span></td>
-        ${dsrCells(s.sales, s.targets, s.totalSales, s.totalTarget)}
+        ${dsrCells(s.sales, s.targets, s.totalSales, s.totalTarget, days)}
       </tr>
     `).join('');
 
@@ -634,7 +683,7 @@
     const totalRow = `
       <tr class="row-total">
         <td class="name-col">${activeSupervisor ? 'جمع ' + esc(activeSupervisor) : 'مجموع کل'}</td>
-        ${dsrCells(tot.sales, tot.targets, tot.totalSales, tot.totalTarget)}
+        ${dsrCells(tot.sales, tot.targets, tot.totalSales, tot.totalTarget, days)}
       </tr>
     `;
 
@@ -646,7 +695,7 @@
         return `
           <tr class="row-sup">
             <td class="name-col">جمع سرپرست: ${esc(sp)}</td>
-            ${dsrCells(g.sales, g.targets, g.totalSales, g.totalTarget)}
+            ${dsrCells(g.sales, g.targets, g.totalSales, g.totalTarget, days)}
           </tr>
         `;
       }).join('');
@@ -687,20 +736,20 @@
           ${arr.map(s => `
             <tr>
               <td class="name-col"><b>${esc(s.name)}</b><span class="seller-sub">${esc(s.sup)}</span></td>
-              <td><span class="num">${fmtInt(s.hand450)}</span></td>
-              <td class="muted"><span class="num">${fmt(s.hand450 / 4, 1)}</span></td>
-              <td><span class="num">${fmtInt(s.hand2700)}</span></td>
-              <td class="val-sales"><span class="num">${fmt(s.sales['مایع دست'], 1)}</span></td>
+              <td><span class="num">${fmt(s.hand450, 2)}</span></td>
+              <td class="muted"><span class="num">${fmt(s.hand450 / 4, 2)}</span></td>
+              <td><span class="num">${fmt(s.hand2700, 2)}</span></td>
+              <td class="val-sales"><span class="num">${fmt(s.sales['مایع دست'], 2)}</span></td>
               <td class="val-target"><span class="num">${s.targets['مایع دست'] ? fmtInt(s.targets['مایع دست']) : '—'}</span></td>
               <td>${pctBadge(s.sales['مایع دست'], s.targets['مایع دست'])}</td>
             </tr>
           `).join('')}
           <tr class="row-total">
             <td class="name-col">مجموع کل</td>
-            <td><span class="num">${fmtInt(tot.hand450)}</span></td>
-            <td><span class="num">${fmt(tot.hand450 / 4, 1)}</span></td>
-            <td><span class="num">${fmtInt(tot.hand2700)}</span></td>
-            <td><span class="num">${fmt(tot.sales['مایع دست'], 1)}</span></td>
+            <td><span class="num">${fmt(tot.hand450, 2)}</span></td>
+            <td><span class="num">${fmt(tot.hand450 / 4, 2)}</span></td>
+            <td><span class="num">${fmt(tot.hand2700, 2)}</span></td>
+            <td><span class="num">${fmt(tot.sales['مایع دست'], 2)}</span></td>
             <td><span class="num">${tot.targets['مایع دست'] ? fmtInt(tot.targets['مایع دست']) : '—'}</span></td>
             <td>${pctBadge(tot.sales['مایع دست'], tot.targets['مایع دست'])}</td>
           </tr>
@@ -825,9 +874,11 @@
   function exportDsr() {
     if (!computed) return;
     const arr = getFilteredSortedList();
+    const days = getRemainingDays();
     const head = ['نام فروشنده', 'سرپرست'];
     for (const c of CATS) head.push(`${c.label} - تارگت`, `${c.label} - فروش`, `${c.label} - درصد`);
     head.push('مجموع - تارگت', 'مجموع - فروش', 'مجموع - درصد');
+    if (days > 0) head.push('مجموع - تارگت روزانه');
 
     const rowFor = (name, sup, salesObj, targetObj, ts, tt) => {
       const r = [name, sup];
@@ -837,6 +888,10 @@
         r.push(roundInt(tv), roundInt(sv), tv > 0 ? roundInt((sv / tv) * 100) + '%' : '');
       }
       r.push(roundInt(tt), roundInt(ts), tt > 0 ? roundInt((ts / tt) * 100) + '%' : '');
+      if (days > 0) {
+        const d = dailyTargetInfo(ts, tt, days);
+        r.push(d.empty ? '' : d.num);
+      }
       return r;
     };
 
@@ -1177,12 +1232,14 @@
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillStyle = isTotal
-            ? '#ffffff'
+            ? (cell.colorDark || '#ffffff')
             : cell.neg
               ? '#c0282f'
-              : cell.muted
-                ? '#646e7d'
-                : '#0f131a';
+              : cell.color
+                ? cell.color
+                : cell.muted
+                  ? '#646e7d'
+                  : '#0f131a';
           ctx.font = `${isTotal || isSup || cell.bold ? '800' : '600'} 12px ${fontFamily}`;
           ctx.fillText(String(cell.text ?? ''), cx + cw / 2, curY + rh / 2 + 0.5);
           ctx.restore();
@@ -1232,7 +1289,7 @@
     showToast('خروجی عکس با کیفیت بالا ذخیره شد.');
   }
 
-  function dsrPngRowCells(name, sub, salesObj, targetObj, ts, tt) {
+  function dsrPngRowCells(name, sub, salesObj, targetObj, ts, tt, days) {
     const cells = [{ text: name, sub }];
     for (const c of CATS) {
       const sv = salesObj[c.key];
@@ -1248,12 +1305,23 @@
       { text: fmtInt(ts), bold: true, neg: roundInt(ts) < 0 },
       { badge: pctBadgeMeta(ts, tt) }
     );
+    if (days > 0) {
+      const d = dailyTargetInfo(ts, tt, days);
+      cells.push({
+        text: d.text,
+        bold: !d.empty,
+        muted: d.empty,
+        color: d.done ? '#0b8764' : (d.empty ? '#646e7d' : '#960f1b'),
+        colorDark: d.done ? '#7ef0cb' : '#ffd4d8'
+      });
+    }
     return cells;
   }
 
   async function exportDsrPng() {
     if (!computed) return;
     const arr = getFilteredSortedList();
+    const days = getRemainingDays();
     const grpColors = [
       { bg: '#fdf0f1', fg: '#8c121e' },
       { bg: '#f2f5fb', fg: '#1b4b7a' },
@@ -1275,6 +1343,18 @@
       { w: 74, align: 'center', colBg: 'rgba(15, 19, 26, 0.03)' },
       { w: 62, align: 'center', colBg: 'rgba(15, 19, 26, 0.03)' }
     );
+    if (days > 0) {
+      columns.push({ w: 76, align: 'center', colBg: 'rgba(207, 23, 37, 0.045)' });
+    }
+
+    const subCells = Array.from({ length: CATS.length + 1 }).flatMap((_, g) => [
+      { col: 1 + g * 3, text: 'تارگت' },
+      { col: 2 + g * 3, text: 'فروش' },
+      { col: 3 + g * 3, text: 'درصد' }
+    ]);
+    if (days > 0) {
+      subCells.push({ col: 4 + CATS.length * 3, text: 'تارگت روزانه', bg: '#fdf0f1', fg: '#8c121e' });
+    }
 
     const headerRows = [
       {
@@ -1288,28 +1368,24 @@
             bg: grpColors[idx].bg,
             fg: grpColors[idx].fg
           })),
-          { col: 1 + CATS.length * 3, colspan: 3, text: 'مجموع کل', bg: '#141822', fg: '#ffffff', dark: true }
+          { col: 1 + CATS.length * 3, colspan: days > 0 ? 4 : 3, text: 'مجموع کل', bg: '#141822', fg: '#ffffff', dark: true }
         ]
       },
       {
         h: 30,
-        cells: Array.from({ length: CATS.length + 1 }).flatMap((_, g) => [
-          { col: 1 + g * 3, text: 'تارگت' },
-          { col: 2 + g * 3, text: 'فروش' },
-          { col: 3 + g * 3, text: 'درصد' }
-        ])
+        cells: subCells
       }
     ];
 
     const rows = arr.map(s => ({
       type: 'data',
-      cells: dsrPngRowCells(s.name, s.sup, s.sales, s.targets, s.totalSales, s.totalTarget)
+      cells: dsrPngRowCells(s.name, s.sup, s.sales, s.targets, s.totalSales, s.totalTarget, days)
     }));
 
     const tot = sumGroup(arr);
     rows.push({
       type: 'total',
-      cells: dsrPngRowCells(activeSupervisor ? 'جمع ' + activeSupervisor : 'مجموع کل', '', tot.sales, tot.targets, tot.totalSales, tot.totalTarget)
+      cells: dsrPngRowCells(activeSupervisor ? 'جمع ' + activeSupervisor : 'مجموع کل', '', tot.sales, tot.targets, tot.totalSales, tot.totalTarget, days)
     });
 
     if (!activeSupervisor && !norm($('searchSeller').value)) {
@@ -1318,19 +1394,23 @@
         const g = sumGroup(computed.list.filter(s => s.sup === sp));
         rows.push({
           type: 'sup',
-          cells: dsrPngRowCells('جمع سرپرست: ' + sp, '', g.sales, g.targets, g.totalSales, g.totalTarget)
+          cells: dsrPngRowCells('جمع سرپرست: ' + sp, '', g.sales, g.targets, g.totalSales, g.totalTarget, days)
         });
       }
     }
 
     const filterTxt = activeSupervisor ? `سرپرست: ${activeSupervisor}` : `همه فروشندگان (${fmtInt(arr.length)} نفر)`;
+    const daysSub = days > 0 ? `  |  روز کاری باقی‌مانده: ${fmt(days, 1)} روز` : '';
+    const footTxt = days > 0
+      ? 'واحد اعداد: کارتن  |  تارگت روزانه = مانده کل تارگت ÷ روز کاری باقی‌مانده'
+      : 'واحد اعداد: کارتن (مایع دست معادل ۲۷۰۰ گرمی: کارتن ۴۵۰ ÷ ۴ + کارتن ۲۷۰۰)';
     await renderTableToPng({
       filename: activeSupervisor ? `parjak-dsr-${activeSupervisor.replace(/\s+/g, '-')}.png` : 'parjak-dsr.png',
       title: 'گزارش عملکرد فروش و تحقق اهداف پرژک و دورتو (DSR)',
-      subtitle: `بازه فروش: ${computed.dateRange}  |  ${filterTxt}`,
-      footnote: 'واحد اعداد: کارتن (مایع دست معادل ۲۷۰۰ گرمی: کارتن ۴۵۰ ÷ ۴ + کارتن ۲۷۰۰)',
+      subtitle: `بازه فروش: ${computed.dateRange}  |  ${filterTxt}${daysSub}`,
+      footnote: footTxt,
       scale: 2,
-      minWidth: 1320,
+      minWidth: days > 0 ? 1400 : 1320,
       headerRows,
       columns,
       rows
@@ -1369,10 +1449,10 @@
       type: 'data',
       cells: [
         { text: s.name, sub: s.sup },
-        { text: fmtInt(s.hand450) },
-        { text: fmt(s.hand450 / 4, 1), muted: true },
-        { text: fmtInt(s.hand2700) },
-        { text: fmt(s.sales['مایع دست'], 1), bold: true },
+        { text: fmt(s.hand450, 2) },
+        { text: fmt(s.hand450 / 4, 2), muted: true },
+        { text: fmt(s.hand2700, 2) },
+        { text: fmt(s.sales['مایع دست'], 2), bold: true },
         { text: s.targets['مایع دست'] ? fmtInt(s.targets['مایع دست']) : '—', muted: true },
         { badge: pctBadgeMeta(s.sales['مایع دست'], s.targets['مایع دست']) }
       ]
@@ -1382,10 +1462,10 @@
       type: 'total',
       cells: [
         { text: 'مجموع کل' },
-        { text: fmtInt(tot.hand450) },
-        { text: fmt(tot.hand450 / 4, 1) },
-        { text: fmtInt(tot.hand2700) },
-        { text: fmt(tot.sales['مایع دست'], 1) },
+        { text: fmt(tot.hand450, 2) },
+        { text: fmt(tot.hand450 / 4, 2) },
+        { text: fmt(tot.hand2700, 2) },
+        { text: fmt(tot.sales['مایع دست'], 2) },
         { text: tot.targets['مایع دست'] ? fmtInt(tot.targets['مایع دست']) : '—' },
         { badge: pctBadgeMeta(tot.sales['مایع دست'], tot.targets['مایع دست']) }
       ]
@@ -1516,6 +1596,84 @@
     });
   }
 
+  function setPrintPageStyle(orientation, marginMm) {
+    let styleEl = $('parjakPrintPage');
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'parjakPrintPage';
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = `@page { size: A4 ${orientation}; margin: ${marginMm}mm; }`;
+  }
+
+  function preparePrintTarget(target) {
+    if (!computed) return false;
+    const days = getRemainingDays();
+    const specs = {
+      dsr: {
+        orientation: 'landscape',
+        margin: 6,
+        title: 'شرکت تأمین کالا باختر — گزارش عملکرد فروش پرژک و دورتو (DSR)',
+        docTitle: 'گزارش DSR پرژک و دورتو',
+        meta: `بازه فروش: ${computed.dateRange} | تعداد فروشندگان: ${fmtInt(computed.list.length)} | پوشش کل: ${fmtInt(computed.globalCov.total)} مشتری${days > 0 ? ` | روز کاری باقی‌مانده: ${fmt(days, 1)} روز` : ''}`
+      },
+      handwash: {
+        orientation: 'portrait',
+        margin: 8,
+        title: 'شرکت تأمین کالا باختر — تفکیک فروش مایع دستشویی دورتو (۴۵۰ و ۲۷۰۰ گرمی)',
+        docTitle: 'گزارش تفکیک مایع دست پرژک و دورتو',
+        meta: `بازه فروش: ${computed.dateRange} | تعداد فروشندگان: ${fmtInt(computed.list.length)} نفر`
+      },
+      'cov-cat': {
+        orientation: 'portrait',
+        margin: 8,
+        title: 'شرکت تأمین کالا باختر — گزارش پوشش مشتریان فعال به تفکیک سبد کالا',
+        docTitle: 'گزارش پوشش مشتریان به تفکیک سبد کالا',
+        meta: `بازه فروش: ${computed.dateRange} | پوشش کل یکتا: ${fmtInt(computed.globalCov.total)} مشتری`
+      },
+      'cov-brand': {
+        orientation: 'portrait',
+        margin: 8,
+        title: 'شرکت تأمین کالا باختر — گزارش پوشش مشتریان فعال به تفکیک برند (پرژک و دورتو)',
+        docTitle: 'گزارش پوشش مشتریان به تفکیک برند',
+        meta: `بازه فروش: ${computed.dateRange} | پوشش کل یکتا: ${fmtInt(computed.globalCov.total)} مشتری`
+      }
+    };
+    const spec = specs[target] || specs.dsr;
+    document.body.dataset.printTarget = target in specs ? target : 'dsr';
+    setPrintPageStyle(spec.orientation, spec.margin);
+    if ($('printTitle')) $('printTitle').textContent = spec.title;
+    if ($('printMeta')) $('printMeta').textContent = spec.meta;
+    return spec;
+  }
+
+  let explicitPrintActive = false;
+  function printReport(target) {
+    const spec = preparePrintTarget(target);
+    if (!spec) {
+      showToast('ابتدا فایل گزارش فروش را بارگذاری کنید.');
+      return;
+    }
+    const prevTitle = document.title;
+    document.title = spec.docTitle;
+    explicitPrintActive = true;
+    const restore = () => {
+      document.title = prevTitle;
+      explicitPrintActive = false;
+      window.removeEventListener('afterprint', restore);
+    };
+    window.addEventListener('afterprint', restore);
+    window.print();
+    setTimeout(restore, 1500);
+  }
+
+  window.addEventListener('beforeprint', () => {
+    if (explicitPrintActive || !computed) return;
+    const activeTab = document.querySelector('#nav button[data-tab].active')?.dataset.tab || 'dsr';
+    const fallback = activeTab === 'handwash' ? 'handwash' : activeTab === 'coverage' ? 'cov-cat' : 'dsr';
+    preparePrintTarget(fallback);
+  });
+
   $('nav').addEventListener('click', e => {
     const b = e.target.closest('button[data-tab]');
     if (!b) return;
@@ -1550,6 +1708,15 @@
 
   $('searchSeller').addEventListener('input', () => { if (computed) renderDsrTable(); });
   $('sortBy').addEventListener('change', () => { if (computed) renderDsrTable(); });
+  $('remainingDays').addEventListener('input', () => {
+    const days = getRemainingDays();
+    const wrapDays = $('daysFieldWrap');
+    if (wrapDays) wrapDays.classList.toggle('active', days > 0);
+    if (computed) {
+      renderKpis();
+      renderDsrTable();
+    }
+  });
   $('chkHideSup').addEventListener('change', e => {
     hideSupSub = !!e.target.checked;
     applyHideSupSub();
@@ -1559,6 +1726,10 @@
   $('btnExportHand').addEventListener('click', exportHandwash);
   $('btnExportCovCat').addEventListener('click', exportCoverageCat);
   $('btnExportCovBrand').addEventListener('click', exportCoverageBrand);
+  $('btnPdfDsr').addEventListener('click', () => printReport('dsr'));
+  $('btnPdfHand').addEventListener('click', () => printReport('handwash'));
+  $('btnPdfCovCat').addEventListener('click', () => printReport('cov-cat'));
+  $('btnPdfCovBrand').addEventListener('click', () => printReport('cov-brand'));
   $('btnImgDsr').addEventListener('click', () => exportDsrPng().catch(e => showToast(e.message)));
   $('btnImgHand').addEventListener('click', () => exportHandwashPng().catch(e => showToast(e.message)));
   $('btnImgCovCat').addEventListener('click', () => exportCoverageCatPng().catch(e => showToast(e.message)));
