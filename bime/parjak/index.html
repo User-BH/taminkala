@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#140d13">
   <link rel="icon" href="/assets/img/favicon-32.png" sizes="32x32">
   <link rel="stylesheet" href="/assets/css/systems.css">
-  <link rel="stylesheet" href="style.css?v=105">
+  <link rel="stylesheet" href="style.css?v=106">
 </head>
 <body class="sys-parjak">
   <header class="sys-bar no-print">
@@ -118,11 +118,11 @@
                 <option value="target_desc">بیشترین هدف کل</option>
                 <option value="name">حروف الفبا</option>
               </select>
-              <label class="days-field" id="totalDaysFieldWrap" title="کل روزهای کاری این ماه را وارد کنید (ذخیره می‌شود) تا همراه با روز کاری باقی‌مانده، ستون ماه تا روز محاسبه شود">
+              <label class="days-field" id="totalDaysFieldWrap" title="کل روزهای کاری این ماه را وارد کنید (ذخیره می‌شود) تا همراه با روز کاری باقی‌مانده، کارت «ماه تا روز» نمایش داده شود">
                 <span>کل روز کاری ماه</span>
-                <input type="number" id="totalWorkDays" min="1" max="31" step="1" inputmode="numeric" placeholder="مثلاً ۲۵">
+                <input type="number" id="totalWorkDays" min="1" max="31" step="1" inputmode="numeric" placeholder="مثلاً ۲۴">
               </label>
-              <label class="days-field" id="daysFieldWrap" title="روز کاری باقی‌مانده ماه را وارد کنید تا ستون‌های ماه تا روز و تارگت روزانه (کارتن) در مجموع کل نمایش داده شوند">
+              <label class="days-field" id="daysFieldWrap" title="روز کاری باقی‌مانده ماه را وارد کنید تا کارت «ماه تا روز» و ستون «تارگت روزانه (کارتن)» نمایش داده شوند">
                 <span>روز کاری باقی‌مانده</span>
                 <input type="number" id="remainingDays" min="1" max="31" step="1" inputmode="numeric" placeholder="خالی = مخفی">
               </label>
@@ -245,7 +245,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=105"></script>
+  <script src="app.js?v=106"></script>
   <script src="/assets/js/systems.js"></script>
 </body>
 </html>

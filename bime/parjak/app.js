@@ -629,20 +629,39 @@
           ? `مانده: ${fmtInt(remain)} کارتن | تارگت روزانه: ${dailyTot.text} کارتن`
           : `باقی‌مانده تا هدف: ${fmtInt(remain)} کارتن`)
       : 'فایل اهداف را بارگذاری کنید';
-    const salesSub = tot.totalTarget > 0
-      ? (expectedPct !== null
-          ? `تحقق کل: ${fmtInt(pct)}٪ | ماه تا روز: ${fmtInt(expectedPct)}٪`
-          : `تحقق کل: ${fmtInt(pct)}٪`)
-      : 'بدون فایل اهداف';
     const normMark = expectedPct !== null
       ? `<b class="kpi-norm-mark" style="right:${Math.min(100, Math.max(0, expectedPct))}%" title="ماه تا روز: ${fmtInt(expectedPct)}٪"></b>`
       : '';
 
-    $('kpis').innerHTML = `
+    let normCard = '';
+    if (expectedPct !== null) {
+      const info = expectedPctInfo(tot.totalSales, tot.totalTarget, expectedPct);
+      const accent = info.status === 'ok' ? '#0b8764' : info.status === 'behind' ? '#cf1725' : '#1b5e9a';
+      const elapsedTxt = `${fmt(totalDays - days, 1)} از ${fmt(totalDays, 1)} روز کاری`;
+      let statusHtml = `${elapsedTxt} (${fmt(days, 1)} روز مانده)`;
+      if (!info.empty) {
+        const diffTxt = info.diff > 0
+          ? `${fmtInt(info.diff)}٪ جلوتر`
+          : info.diff === 0
+            ? 'مطابق برنامه'
+            : `${fmtInt(Math.abs(info.diff))}٪ عقب‌تر`;
+        statusHtml = `${elapsedTxt} | <b class="kpi-diff ${info.status}">${diffTxt}</b>`;
+      }
+      normCard = `
+      <div class="kpi kpi-norm" style="--accent:${accent}" title="${esc(info.tip || elapsedTxt)}">
+        <span>ماه تا روز</span>
+        <strong class="num">${fmtInt(expectedPct)}٪</strong>
+        <small>${statusHtml}</small>
+      </div>`;
+    }
+
+    const kpisEl = $('kpis');
+    kpisEl.classList.toggle('cols-6', expectedPct !== null);
+    kpisEl.innerHTML = `
       <div class="kpi" style="--accent:#cf1725">
         <span>فروش کل (کارتن معادل)</span>
         <strong class="num">${fmtInt(tot.totalSales)}</strong>
-        <small>${salesSub}</small>
+        <small>${tot.totalTarget > 0 ? `تحقق کل: ${fmtInt(pct)}٪` : 'بدون فایل اهداف'}</small>
         ${tot.totalTarget > 0 ? `<div class="kpi-bar"><i style="width:${Math.min(100, Math.max(0, pct))}%"></i>${normMark}</div>` : ''}
       </div>
       <div class="kpi" style="--accent:#0f131a">
@@ -665,6 +684,7 @@
         <strong>${fmtInt(computed.list.length)} <small style="display:inline;font-weight:700">فروشنده</small></strong>
         <small>بازه: ${esc(computed.dateRange)}</small>
       </div>
+      ${normCard}
     `;
   }
 
@@ -703,12 +723,7 @@
     return arr;
   }
 
-  function dsrCells(salesObj, targetObj, totalSales, totalTarget, days, expectedPct) {
-    let normTd = '';
-    if (expectedPct !== null) {
-      const e = expectedPctInfo(totalSales, totalTarget, expectedPct);
-      normTd = `<td class="val-norm" title="${esc(e.tip)}"><span class="norm-badge ${e.status}">${e.text}</span></td>`;
-    }
+  function dsrCells(salesObj, targetObj, totalSales, totalTarget, days) {
     let dailyTd = '';
     if (days > 0) {
       const d = dailyTargetInfo(totalSales, totalTarget, days);
@@ -731,7 +746,6 @@
       <td class="val-target col-total-bg"><span class="num">${totalTarget ? fmtInt(totalTarget) : '—'}</span></td>
       <td class="val-sales col-total-bg ${roundInt(totalSales) < 0 ? 'val-neg' : ''}"><span class="num">${fmtInt(totalSales)}</span></td>
       <td class="col-total-bg">${pctBadge(totalSales, totalTarget)}</td>
-      ${normTd}
       ${dailyTd}
     `;
   }
@@ -749,29 +763,27 @@
     if (unitLbl) {
       unitLbl.classList.toggle('warn-text', invalidDays);
       if (invalidDays) {
-        unitLbl.textContent = 'روز کاری باقی‌مانده نمی‌تواند بیشتر از کل روز کاری ماه باشد (ستون ماه تا روز مخفی شد).';
+        unitLbl.textContent = 'روز کاری باقی‌مانده نمی‌تواند بیشتر از کل روز کاری ماه باشد (کارت ماه تا روز مخفی شد).';
       } else if (hasExpected) {
         unitLbl.textContent = `واحد اعداد: کارتن | ماه تا روز: ${fmtInt(expectedPct)}٪ (${fmt(totalDays - days, 1)} از ${fmt(totalDays, 1)} روز کاری) | تارگت روزانه (کارتن) = مانده ÷ ${fmt(days, 1)} روز`;
       } else if (days > 0) {
-        unitLbl.textContent = `واحد اعداد: کارتن | تارگت روزانه (کارتن) = مانده کل تارگت ÷ ${fmt(days, 1)} روز کاری باقی‌مانده (برای ستون ماه تا روز، کل روز کاری ماه را وارد کنید)`;
+        unitLbl.textContent = `واحد اعداد: کارتن | تارگت روزانه (کارتن) = مانده کل تارگت ÷ ${fmt(days, 1)} روز کاری باقی‌مانده (برای کارت ماه تا روز، کل روز کاری ماه را وارد کنید)`;
       } else {
         unitLbl.textContent = 'واحد اعداد: کارتن (مایع دست معادل ۲۷۰۰ گرمی: کارتن ۴۵۰ ÷ ۴ + کارتن ۲۷۰۰)';
       }
     }
 
-    const totalColspan = 3 + (hasExpected ? 1 : 0) + (days > 0 ? 1 : 0);
     const head1 = `<th class="name-col" rowspan="2">نام فروشنده</th>` +
       CATS.map(c => `<th colspan="3" class="${c.cls}">${c.label}</th>`).join('') +
-      `<th colspan="${totalColspan}" class="grp-tt">مجموع کل</th>`;
+      `<th colspan="${days > 0 ? 4 : 3}" class="grp-tt">مجموع کل</th>`;
     const head2 = CATS.map(() => '<th>تارگت</th><th>فروش</th><th>درصد</th>').join('') +
       '<th>تارگت</th><th>فروش</th><th>درصد</th>' +
-      (hasExpected ? '<th class="col-norm">ماه تا روز</th>' : '') +
       (days > 0 ? '<th class="col-daily">تارگت روزانه<span class="th-unit">(کارتن)</span></th>' : '');
 
     const bodyRows = arr.map(s => `
       <tr>
         <td class="name-col"><b>${esc(s.name)}</b><span class="seller-sub">${esc(s.sup)}</span></td>
-        ${dsrCells(s.sales, s.targets, s.totalSales, s.totalTarget, days, expectedPct)}
+        ${dsrCells(s.sales, s.targets, s.totalSales, s.totalTarget, days)}
       </tr>
     `).join('');
 
@@ -779,7 +791,7 @@
     const totalRow = `
       <tr class="row-total">
         <td class="name-col">${activeSupervisor ? 'جمع ' + esc(activeSupervisor) : 'مجموع کل'}</td>
-        ${dsrCells(tot.sales, tot.targets, tot.totalSales, tot.totalTarget, days, expectedPct)}
+        ${dsrCells(tot.sales, tot.targets, tot.totalSales, tot.totalTarget, days)}
       </tr>
     `;
 
@@ -791,7 +803,7 @@
         return `
           <tr class="row-sup">
             <td class="name-col">جمع سرپرست: ${esc(sp)}</td>
-            ${dsrCells(g.sales, g.targets, g.totalSales, g.totalTarget, days, expectedPct)}
+            ${dsrCells(g.sales, g.targets, g.totalSales, g.totalTarget, days)}
           </tr>
         `;
       }).join('');
@@ -970,14 +982,10 @@
   function exportDsr() {
     if (!computed) return;
     const arr = getFilteredSortedList();
-    const totalDays = getTotalWorkDays();
     const days = getRemainingDays();
-    const expectedPct = getExpectedPct(totalDays, days);
-    const hasExpected = expectedPct !== null;
     const head = ['نام فروشنده', 'سرپرست'];
     for (const c of CATS) head.push(`${c.label} - تارگت`, `${c.label} - فروش`, `${c.label} - درصد`);
     head.push('مجموع - تارگت', 'مجموع - فروش', 'مجموع - درصد');
-    if (hasExpected) head.push('مجموع - ماه تا روز');
     if (days > 0) head.push('مجموع - تارگت روزانه (کارتن)');
 
     const rowFor = (name, sup, salesObj, targetObj, ts, tt) => {
@@ -988,10 +996,6 @@
         r.push(roundInt(tv), roundInt(sv), tv > 0 ? roundInt((sv / tv) * 100) + '%' : '');
       }
       r.push(roundInt(tt), roundInt(ts), tt > 0 ? roundInt((ts / tt) * 100) + '%' : '');
-      if (hasExpected) {
-        const e = expectedPctInfo(ts, tt, expectedPct);
-        r.push(e.empty ? '' : e.num + '%');
-      }
       if (days > 0) {
         const d = dailyTargetInfo(ts, tt, days);
         r.push(d.empty ? '' : d.num);
@@ -1399,7 +1403,7 @@
     showToast('خروجی عکس با کیفیت بالا ذخیره شد.');
   }
 
-  function dsrPngRowCells(name, sub, salesObj, targetObj, ts, tt, days, expectedPct) {
+  function dsrPngRowCells(name, sub, salesObj, targetObj, ts, tt, days) {
     const cells = [{ text: name, sub }];
     for (const c of CATS) {
       const sv = salesObj[c.key];
@@ -1415,17 +1419,6 @@
       { text: fmtInt(ts), bold: true, neg: roundInt(ts) < 0 },
       { badge: pctBadgeMeta(ts, tt) }
     );
-    if (expectedPct !== null) {
-      const e = expectedPctInfo(ts, tt, expectedPct);
-      cells.push({
-        badge: {
-          text: e.text,
-          level: e.status === 'ok' ? 'hi' : e.status === 'behind' ? 'low' : 'zero',
-          darkBg: e.status === 'ok' ? 'rgba(11, 135, 100, 0.34)' : e.status === 'behind' ? 'rgba(207, 23, 37, 0.38)' : 'rgba(255,255,255,0.14)',
-          darkFg: e.status === 'ok' ? '#7ef0cb' : e.status === 'behind' ? '#ffb4bb' : '#ffffff'
-        }
-      });
-    }
     if (days > 0) {
       const d = dailyTargetInfo(ts, tt, days);
       cells.push({
@@ -1467,9 +1460,6 @@
       { w: 74, align: 'center', colBg: 'rgba(15, 19, 26, 0.03)' },
       { w: 62, align: 'center', colBg: 'rgba(15, 19, 26, 0.03)' }
     );
-    if (hasExpected) {
-      columns.push({ w: 68, align: 'center', colBg: 'rgba(27, 94, 154, 0.035)' });
-    }
     if (days > 0) {
       columns.push({ w: 76, align: 'center', colBg: 'rgba(207, 23, 37, 0.045)' });
     }
@@ -1479,15 +1469,10 @@
       { col: 2 + g * 3, text: 'فروش' },
       { col: 3 + g * 3, text: 'درصد' }
     ]);
-    let nextSubCol = 4 + CATS.length * 3;
-    if (hasExpected) {
-      subCells.push({ col: nextSubCol++, text: 'ماه تا روز', bg: '#edf4fb', fg: '#1b4b7a' });
-    }
     if (days > 0) {
-      subCells.push({ col: nextSubCol++, text: 'تارگت روزانه', sub: '(کارتن)', bg: '#fdf0f1', fg: '#8c121e' });
+      subCells.push({ col: 4 + CATS.length * 3, text: 'تارگت روزانه', sub: '(کارتن)', bg: '#fdf0f1', fg: '#8c121e' });
     }
 
-    const totalColspan = 3 + (hasExpected ? 1 : 0) + (days > 0 ? 1 : 0);
     const headerRows = [
       {
         h: 36,
@@ -1500,7 +1485,7 @@
             bg: grpColors[idx].bg,
             fg: grpColors[idx].fg
           })),
-          { col: 1 + CATS.length * 3, colspan: totalColspan, text: 'مجموع کل', bg: '#141822', fg: '#ffffff', dark: true }
+          { col: 1 + CATS.length * 3, colspan: days > 0 ? 4 : 3, text: 'مجموع کل', bg: '#141822', fg: '#ffffff', dark: true }
         ]
       },
       {
@@ -1511,13 +1496,13 @@
 
     const rows = arr.map(s => ({
       type: 'data',
-      cells: dsrPngRowCells(s.name, s.sup, s.sales, s.targets, s.totalSales, s.totalTarget, days, expectedPct)
+      cells: dsrPngRowCells(s.name, s.sup, s.sales, s.targets, s.totalSales, s.totalTarget, days)
     }));
 
     const tot = sumGroup(arr);
     rows.push({
       type: 'total',
-      cells: dsrPngRowCells(activeSupervisor ? 'جمع ' + activeSupervisor : 'مجموع کل', '', tot.sales, tot.targets, tot.totalSales, tot.totalTarget, days, expectedPct)
+      cells: dsrPngRowCells(activeSupervisor ? 'جمع ' + activeSupervisor : 'مجموع کل', '', tot.sales, tot.targets, tot.totalSales, tot.totalTarget, days)
     });
 
     if (!activeSupervisor && !norm($('searchSeller').value)) {
@@ -1526,7 +1511,7 @@
         const g = sumGroup(computed.list.filter(s => s.sup === sp));
         rows.push({
           type: 'sup',
-          cells: dsrPngRowCells('جمع سرپرست: ' + sp, '', g.sales, g.targets, g.totalSales, g.totalTarget, days, expectedPct)
+          cells: dsrPngRowCells('جمع سرپرست: ' + sp, '', g.sales, g.targets, g.totalSales, g.totalTarget, days)
         });
       }
     }
@@ -1536,7 +1521,7 @@
       ? `  |  ماه تا روز: ${fmtInt(expectedPct)}٪ (${fmt(totalDays - days, 1)} از ${fmt(totalDays, 1)} روز کاری)  |  باقی‌مانده: ${fmt(days, 1)} روز`
       : (days > 0 ? `  |  روز کاری باقی‌مانده: ${fmt(days, 1)} روز` : '');
     const footTxt = hasExpected
-      ? 'واحد اعداد: کارتن  |  ماه تا روز = (کل − باقی‌مانده) ÷ کل (سبز: همگام/جلوتر، قرمز: عقب‌تر)  |  تارگت روزانه (کارتن) = مانده ÷ باقی‌مانده'
+      ? 'واحد اعداد: کارتن  |  ماه تا روز = (کل − باقی‌مانده) ÷ کل  |  تارگت روزانه (کارتن) = مانده ÷ باقی‌مانده'
       : (days > 0
           ? 'واحد اعداد: کارتن  |  تارگت روزانه (کارتن) = مانده کل تارگت ÷ روز کاری باقی‌مانده'
           : 'واحد اعداد: کارتن (مایع دست معادل ۲۷۰۰ گرمی: کارتن ۴۵۰ ÷ ۴ + کارتن ۲۷۰۰)');
@@ -1546,7 +1531,7 @@
       subtitle: `بازه فروش: ${computed.dateRange}  |  ${filterTxt}${daysSub}`,
       footnote: footTxt,
       scale: 2,
-      minWidth: 1320 + (hasExpected ? 75 : 0) + (days > 0 ? 80 : 0),
+      minWidth: days > 0 ? 1400 : 1320,
       headerRows,
       columns,
       rows
