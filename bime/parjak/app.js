@@ -91,10 +91,10 @@
     const diff = actRounded - expRounded;
     const onTrack = diff >= 0;
     const diffTxt = diff > 0
-      ? `${fmtInt(diff)}٪ جلوتر از نرم امروز`
+      ? `${fmtInt(diff)}٪ جلوتر از ماه تا روز`
       : diff === 0
-        ? 'مطابق نرم امروز'
-        : `${fmtInt(Math.abs(diff))}٪ عقب‌تر از نرم امروز`;
+        ? 'مطابق ماه تا روز'
+        : `${fmtInt(Math.abs(diff))}٪ عقب‌تر از ماه تا روز`;
     return {
       text: `${expRounded.toLocaleString('fa-IR')}٪`,
       status: onTrack ? 'ok' : 'behind',
@@ -102,7 +102,7 @@
       num: expRounded,
       expRounded,
       diff,
-      tip: `تحقق فعلی: ${actRounded.toLocaleString('fa-IR')}٪ | نرم امروز: ${expRounded.toLocaleString('fa-IR')}٪ (${diffTxt})`
+      tip: `تحقق فعلی: ${actRounded.toLocaleString('fa-IR')}٪ | ماه تا روز: ${expRounded.toLocaleString('fa-IR')}٪ (${diffTxt})`
     };
   }
 
@@ -626,16 +626,16 @@
     const dailyTot = days > 0 ? dailyTargetInfo(tot.totalSales, tot.totalTarget, days) : null;
     const targetSub = tot.totalTarget > 0
       ? (dailyTot && !dailyTot.empty
-          ? `مانده: ${fmtInt(remain)} کارتن | تارگت روزانه: ${dailyTot.text}`
+          ? `مانده: ${fmtInt(remain)} کارتن | تارگت روزانه: ${dailyTot.text} کارتن`
           : `باقی‌مانده تا هدف: ${fmtInt(remain)} کارتن`)
       : 'فایل اهداف را بارگذاری کنید';
     const salesSub = tot.totalTarget > 0
       ? (expectedPct !== null
-          ? `تحقق کل: ${fmtInt(pct)}٪ | نرم امروز: ${fmtInt(expectedPct)}٪`
+          ? `تحقق کل: ${fmtInt(pct)}٪ | ماه تا روز: ${fmtInt(expectedPct)}٪`
           : `تحقق کل: ${fmtInt(pct)}٪`)
       : 'بدون فایل اهداف';
     const normMark = expectedPct !== null
-      ? `<b class="kpi-norm-mark" style="right:${Math.min(100, Math.max(0, expectedPct))}%" title="نرم امروز: ${fmtInt(expectedPct)}٪"></b>`
+      ? `<b class="kpi-norm-mark" style="right:${Math.min(100, Math.max(0, expectedPct))}%" title="ماه تا روز: ${fmtInt(expectedPct)}٪"></b>`
       : '';
 
     $('kpis').innerHTML = `
@@ -749,11 +749,11 @@
     if (unitLbl) {
       unitLbl.classList.toggle('warn-text', invalidDays);
       if (invalidDays) {
-        unitLbl.textContent = 'روز کاری باقی‌مانده نمی‌تواند بیشتر از کل روز کاری ماه باشد (ستون نرم امروز مخفی شد).';
+        unitLbl.textContent = 'روز کاری باقی‌مانده نمی‌تواند بیشتر از کل روز کاری ماه باشد (ستون ماه تا روز مخفی شد).';
       } else if (hasExpected) {
-        unitLbl.textContent = `واحد اعداد: کارتن | نرم امروز: ${fmtInt(expectedPct)}٪ (${fmt(totalDays - days, 1)} از ${fmt(totalDays, 1)} روز کاری) | تارگت روزانه = مانده ÷ ${fmt(days, 1)} روز`;
+        unitLbl.textContent = `واحد اعداد: کارتن | ماه تا روز: ${fmtInt(expectedPct)}٪ (${fmt(totalDays - days, 1)} از ${fmt(totalDays, 1)} روز کاری) | تارگت روزانه (کارتن) = مانده ÷ ${fmt(days, 1)} روز`;
       } else if (days > 0) {
-        unitLbl.textContent = `واحد اعداد: کارتن | تارگت روزانه = مانده کل تارگت ÷ ${fmt(days, 1)} روز کاری باقی‌مانده (برای ستون نرم امروز، کل روز کاری ماه را وارد کنید)`;
+        unitLbl.textContent = `واحد اعداد: کارتن | تارگت روزانه (کارتن) = مانده کل تارگت ÷ ${fmt(days, 1)} روز کاری باقی‌مانده (برای ستون ماه تا روز، کل روز کاری ماه را وارد کنید)`;
       } else {
         unitLbl.textContent = 'واحد اعداد: کارتن (مایع دست معادل ۲۷۰۰ گرمی: کارتن ۴۵۰ ÷ ۴ + کارتن ۲۷۰۰)';
       }
@@ -765,8 +765,8 @@
       `<th colspan="${totalColspan}" class="grp-tt">مجموع کل</th>`;
     const head2 = CATS.map(() => '<th>تارگت</th><th>فروش</th><th>درصد</th>').join('') +
       '<th>تارگت</th><th>فروش</th><th>درصد</th>' +
-      (hasExpected ? '<th class="col-norm">نرم امروز</th>' : '') +
-      (days > 0 ? '<th class="col-daily">تارگت روزانه</th>' : '');
+      (hasExpected ? '<th class="col-norm">ماه تا روز</th>' : '') +
+      (days > 0 ? '<th class="col-daily">تارگت روزانه<span class="th-unit">(کارتن)</span></th>' : '');
 
     const bodyRows = arr.map(s => `
       <tr>
@@ -977,8 +977,8 @@
     const head = ['نام فروشنده', 'سرپرست'];
     for (const c of CATS) head.push(`${c.label} - تارگت`, `${c.label} - فروش`, `${c.label} - درصد`);
     head.push('مجموع - تارگت', 'مجموع - فروش', 'مجموع - درصد');
-    if (hasExpected) head.push('مجموع - نرم امروز');
-    if (days > 0) head.push('مجموع - تارگت روزانه');
+    if (hasExpected) head.push('مجموع - ماه تا روز');
+    if (days > 0) head.push('مجموع - تارگت روزانه (کارتن)');
 
     const rowFor = (name, sup, salesObj, targetObj, ts, tt) => {
       const r = [name, sup];
@@ -1252,6 +1252,12 @@
         if (hc.align === 'right') {
           ctx.textAlign = 'right';
           ctx.fillText(hc.text, cx + cw - 14, curY + cellH / 2 + 0.5);
+        } else if (hc.sub) {
+          ctx.textAlign = 'center';
+          ctx.fillText(hc.text, cx + cw / 2, curY + cellH * 0.36);
+          ctx.font = `700 9.5px ${fontFamily}`;
+          ctx.globalAlpha = 0.82;
+          ctx.fillText(hc.sub, cx + cw / 2, curY + cellH * 0.74);
         } else {
           ctx.textAlign = 'center';
           ctx.fillText(hc.text, cx + cw / 2, curY + cellH / 2 + 0.5);
@@ -1475,10 +1481,10 @@
     ]);
     let nextSubCol = 4 + CATS.length * 3;
     if (hasExpected) {
-      subCells.push({ col: nextSubCol++, text: 'نرم امروز', bg: '#edf4fb', fg: '#1b4b7a' });
+      subCells.push({ col: nextSubCol++, text: 'ماه تا روز', bg: '#edf4fb', fg: '#1b4b7a' });
     }
     if (days > 0) {
-      subCells.push({ col: nextSubCol++, text: 'تارگت روزانه', bg: '#fdf0f1', fg: '#8c121e' });
+      subCells.push({ col: nextSubCol++, text: 'تارگت روزانه', sub: '(کارتن)', bg: '#fdf0f1', fg: '#8c121e' });
     }
 
     const totalColspan = 3 + (hasExpected ? 1 : 0) + (days > 0 ? 1 : 0);
@@ -1498,7 +1504,7 @@
         ]
       },
       {
-        h: 30,
+        h: days > 0 ? 36 : 30,
         cells: subCells
       }
     ];
@@ -1527,12 +1533,12 @@
 
     const filterTxt = activeSupervisor ? `سرپرست: ${activeSupervisor}` : `همه فروشندگان (${fmtInt(arr.length)} نفر)`;
     const daysSub = hasExpected
-      ? `  |  نرم امروز: ${fmtInt(expectedPct)}٪ (${fmt(totalDays - days, 1)} از ${fmt(totalDays, 1)} روز کاری)  |  باقی‌مانده: ${fmt(days, 1)} روز`
+      ? `  |  ماه تا روز: ${fmtInt(expectedPct)}٪ (${fmt(totalDays - days, 1)} از ${fmt(totalDays, 1)} روز کاری)  |  باقی‌مانده: ${fmt(days, 1)} روز`
       : (days > 0 ? `  |  روز کاری باقی‌مانده: ${fmt(days, 1)} روز` : '');
     const footTxt = hasExpected
-      ? 'واحد اعداد: کارتن  |  نرم امروز = (کل − باقی‌مانده) ÷ کل (سبز: همگام/جلوتر، قرمز: عقب‌تر)  |  تارگت روزانه = مانده ÷ باقی‌مانده'
+      ? 'واحد اعداد: کارتن  |  ماه تا روز = (کل − باقی‌مانده) ÷ کل (سبز: همگام/جلوتر، قرمز: عقب‌تر)  |  تارگت روزانه (کارتن) = مانده ÷ باقی‌مانده'
       : (days > 0
-          ? 'واحد اعداد: کارتن  |  تارگت روزانه = مانده کل تارگت ÷ روز کاری باقی‌مانده'
+          ? 'واحد اعداد: کارتن  |  تارگت روزانه (کارتن) = مانده کل تارگت ÷ روز کاری باقی‌مانده'
           : 'واحد اعداد: کارتن (مایع دست معادل ۲۷۰۰ گرمی: کارتن ۴۵۰ ÷ ۴ + کارتن ۲۷۰۰)');
     await renderTableToPng({
       filename: activeSupervisor ? `parjak-dsr-${activeSupervisor.replace(/\s+/g, '-')}.png` : 'parjak-dsr.png',
@@ -1742,7 +1748,7 @@
     const days = getRemainingDays();
     const expectedPct = getExpectedPct(totalDays, days);
     const daysMeta = expectedPct !== null
-      ? ` | نرم امروز: ${fmtInt(expectedPct)}٪ (${fmt(totalDays - days, 1)} از ${fmt(totalDays, 1)} روز کاری) | باقی‌مانده: ${fmt(days, 1)} روز`
+      ? ` | ماه تا روز: ${fmtInt(expectedPct)}٪ (${fmt(totalDays - days, 1)} از ${fmt(totalDays, 1)} روز کاری) | باقی‌مانده: ${fmt(days, 1)} روز`
       : (days > 0 ? ` | روز کاری باقی‌مانده: ${fmt(days, 1)} روز` : '');
     const specs = {
       dsr: {
@@ -1843,7 +1849,7 @@
 
   $('searchSeller').addEventListener('input', () => { if (computed) renderDsrTable(); });
   $('sortBy').addEventListener('change', () => { if (computed) renderDsrTable(); });
-  $('totalWorkDays').addEventListener('input', () => {
+  $('totalWorkDays')?.addEventListener('input', () => {
     const t = getTotalWorkDays();
     totalWorkDays = t > 0 ? String(t) : '';
     saveState();
@@ -1853,7 +1859,7 @@
       renderDsrTable();
     }
   });
-  $('remainingDays').addEventListener('input', () => {
+  $('remainingDays')?.addEventListener('input', () => {
     updateDaysFieldStyles();
     if (computed) {
       renderKpis();

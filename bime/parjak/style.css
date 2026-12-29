@@ -617,7 +617,15 @@ tr.row-sup td.name-col { background: #f6f3ee !important; color: var(--red-dark);
 .val-daily.val-done { color: var(--green); background: rgba(11, 135, 100, 0.06); }
 .col-total-bg { background: rgba(15, 19, 26, 0.025); }
 thead tr.subhead th.col-norm { background: #edf4fb; color: #1b4b7a; }
-thead tr.subhead th.col-daily { background: #fdf0f1; color: #8c121e; }
+thead tr.subhead th.col-daily { background: #fdf0f1; color: #8c121e; line-height: 1.25; }
+.th-unit {
+  display: block;
+  font-size: 9px;
+  font-weight: 700;
+  opacity: 0.78;
+  line-height: 1.15;
+  margin-top: 1px;
+}
 tr.row-total td.val-norm { background: #18202f !important; }
 tr.row-total td.val-daily { color: #ffd4d8 !important; background: #1c2230 !important; }
 tr.row-total td.val-daily.val-done { color: #7ef0cb !important; }
@@ -794,6 +802,7 @@ tr.row-total .norm-badge.zero { background: rgba(255, 255, 255, 0.14); color: #f
   body[data-print-target="dsr"] .dsr-scroll th,
   body[data-print-target="dsr"] .dsr-scroll td { padding: 3px 1.8px !important; border: 0.5pt solid #c4c9d2; }
   body[data-print-target="dsr"] .dsr-scroll thead tr.subhead th { font-size: 6.2pt !important; padding: 2.4px 1.2px !important; }
+  body[data-print-target="dsr"] .dsr-scroll .th-unit { font-size: 5.3pt !important; margin-top: 0; }
   body[data-print-target="dsr"] .dsr-scroll td.name-col,
   body[data-print-target="dsr"] .dsr-scroll th.name-col { padding-right: 5px !important; padding-left: 4px !important; }
   body[data-print-target="dsr"] .dsr-scroll .pct,
