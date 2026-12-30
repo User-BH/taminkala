@@ -104,14 +104,90 @@ button:disabled{cursor:not-allowed;opacity:.46}
 .preview-footnote{font-size:11px;color:#929da3;display:flex;align-items:flex-start;gap:8px;line-height:1.9;margin:14px 2px}.tiny-dot{flex:0 0 auto;width:7px;height:7px;background:#ad343a;border-radius:50%;margin-top:8px}
 .toast{position:fixed;left:25px;bottom:23px;background:#263341;color:#fff;padding:12px 18px;border-radius:11px;font-size:12px;box-shadow:0 9px 30px #26334133;max-width:min(400px,calc(100vw - 50px));opacity:0;transform:translateY(12px);pointer-events:none;transition:.2s;z-index:20;line-height:1.9}
 .toast.show{opacity:1;transform:translateY(0)}
+.view-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px;padding:6px;background:#fff;border:1px solid #e6e3dd;border-radius:14px;box-shadow:0 3px 14px #25313b08}
+.view-tab{display:inline-flex;align-items:center;gap:8px;border:1px solid transparent;background:transparent;color:#626e78;padding:10px 16px;border-radius:10px;font-size:12.5px;font-weight:800;transition:.18s}
+.view-tab:hover{background:#f5f4f0;color:#26313d}
+.view-tab.active{background:#a93339;color:#fff;box-shadow:0 5px 14px #a933392e}
+.tab-pill{font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:99px;background:#f0eeea;color:#5c6872;font-variant-numeric:tabular-nums}
+.view-tab.active .tab-pill{background:rgba(255,255,255,.22);color:#fff}
+.camp-card{background:#fff;border:1px solid #e6e3dd;border-radius:16px;padding:18px 20px;margin-bottom:16px;box-shadow:0 3px 16px #25313b08}
+.camp-card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.camp-card-head h3{margin:0;font-size:15px;color:#1f2a35}
+.camp-card-head p{margin:3px 0 0;font-size:11.5px;color:#78848d}
+.camp-head-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mini-btn{border:1px solid #d9dfe2;background:#fff;color:#45525e;border-radius:8px;padding:6px 11px;font-size:11px;font-weight:700;transition:.15s}
+.mini-btn:hover{border-color:#a93339;color:#a93339;background:#fff8f8}
+.mini-btn.accent{background:#a93339;border-color:#a93339;color:#fff}
+.mini-btn.accent:hover{background:#8f282e;color:#fff}
+.tier-table-wrap,.camp-scroll{overflow-x:auto;border:1px solid #e6e3dd;border-radius:12px}
+.tier-edit-table{width:100%;border-collapse:collapse;font-size:11.5px;text-align:center}
+.tier-edit-table th{background:#f5f4f0;color:#394652;padding:8px 6px;font-weight:800;border-bottom:1px solid #e2dfd8;border-left:1px solid #eceae4;white-space:nowrap}
+.tier-edit-table td{padding:6px;border-bottom:1px solid #f0eeea;border-left:1px solid #f0eeea}
+.tier-edit-table th:last-child,.tier-edit-table td:last-child{border-left:0}
+.tier-edit-table input{width:76px;padding:5px 6px;border:1px solid #d7dde0;border-radius:7px;text-align:center;font-weight:700;font-size:12px;color:#24323e;background:#fff;direction:ltr;font-variant-numeric:tabular-nums}
+.tier-edit-table input:focus{outline:0;border-color:#a93339;box-shadow:0 0 0 2px #a933391c}
+.tier-del{border:1px solid #e5d8d8;background:#fff;color:#b43239;width:26px;height:26px;border-radius:7px;font-weight:800;line-height:1}
+.tier-del:hover{background:#fdebec;border-color:#b43239}
+.camp-options{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid #f0eeea}
+.camp-opt{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:#41505c}
+.camp-opt select{border:1px solid #d7dde0;border-radius:8px;padding:5px 9px;font-size:11.5px;background:#fff;color:#24323e}
+.camp-check{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:#41505c;background:#f7f6f2;border:1px solid #e6e3dd;border-radius:9px;padding:5px 10px;cursor:pointer;user-select:none}
+.camp-check input{accent-color:#a93339;width:14px;height:14px;margin:0}
+.camp-filters{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.camp-filters select,.camp-filters input{border:1px solid #d9dfe2;border-radius:9px;background:#fff;color:#24323e;padding:7px 11px;font-size:12px;min-height:36px}
+.camp-filters input{min-width:190px;flex:1 1 180px;max-width:280px}
+.camp-filters select:focus,.camp-filters input:focus{outline:0;border-color:#a93339;box-shadow:0 0 0 2px #a933391a}
+.camp-table{width:100%;border-collapse:collapse;font-size:11.5px;text-align:center;font-variant-numeric:tabular-nums}
+.camp-table th{background:#f4f3ef;color:#2d3943;font-weight:800;padding:8px 7px;border-bottom:1px solid #dcdad4;border-left:1px solid #e8e6e0;white-space:nowrap}
+.camp-table th.sub-plain{background:#eef4fb;color:#1b4b7a}
+.camp-table th.sub-flav{background:#eef8f4;color:#0a684d}
+.camp-table th.sub-disc{background:#fdf0f1;color:#8c121e}
+.camp-table th.sub-qty{background:#fef7ea;color:#875006}
+.camp-table td{padding:8px 7px;border-bottom:1px solid #f0eeea;border-left:1px solid #f0eeea;white-space:nowrap}
+.camp-table th:last-child,.camp-table td:last-child{border-left:0}
+.camp-table td.txt-right{text-align:right;white-space:normal;min-width:150px}
+.camp-table td.txt-right b{display:block;color:#1f2a35;font-size:12px}
+.camp-table td.txt-right small{display:block;color:#78848d;font-size:10.5px;margin-top:1px}
+.camp-table tbody tr:hover td{background:#faf8f6}
+.camp-table tfoot td{background:#1b2733;color:#fff;font-weight:800;padding:9px 7px;border-top:2px solid #1b2733}
+.camp-num{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.camp-sub{display:block;font-size:10px;color:#7b8690;font-weight:600}
+.camp-table tfoot .camp-sub{color:rgba(255,255,255,.76)}
+.tier-badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:800;background:#fbe9e9;color:#9b2830;white-space:nowrap}
+.tier-badge.t4,.tier-badge.t5,.tier-badge.t6{background:#e3f5ee;color:#0b7a5a}
+.tier-badge.t0{background:#f0eeea;color:#78848d}
+.cat-pill{display:inline-block;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800}
+.cat-pill.plain{background:#e7f2fc;color:#1b5e9a}
+.cat-pill.flavmix{background:#e3f5ee;color:#0b8764}
+.camp-empty{text-align:center;padding:34px 16px;color:#7b8690;font-size:12.5px}
+.camp-print-head{display:none}
+.camp-summary-grid{display:grid;grid-template-columns:1fr;gap:16px}
 @media(max-width:1180px){.workspace{grid-template-columns:290px minmax(0,1fr);gap:17px;padding:22px 20px}.header-inner{padding:20px 24px}.paper-surround{padding:12px}.paper{padding:21px 17px}.report-table th:first-child{width:16%}.preview-toolbar{align-items:flex-start;flex-direction:column}.toolbar-actions{width:100%}}
 @media(max-width:850px){.workspace{grid-template-columns:1fr;gap:25px}.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.introduction,.settings-card,.mapping-card{grid-column:1/-1}.aside-footer{grid-column:1/-1}.header-tag{display:none}.preview-toolbar{flex-direction:row;align-items:center}.paper-surround{padding:12px}}
 @media(max-width:610px){.header-inner{padding:18px}.brand-logo{width:50px;height:50px}.brand h1{font-size:19px}.brand .eyebrow{font-size:10px}.workspace{padding:17px 12px}.controls{grid-template-columns:1fr;gap:10px}.preview-toolbar{flex-direction:column;align-items:stretch}.preview-toolbar h2{font-size:20px}.toolbar-actions{justify-content:stretch}.toolbar-actions button{flex:1;padding:12px 8px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat-card{padding:12px}.paper-surround{padding:7px}.paper{min-width:760px}.preview-footnote{font-size:10px}}
 @page{size:A4 landscape;margin:6mm}
 @media print{
   html,body{background:#fff!important;margin:0!important;padding:0!important;width:auto!important;min-height:0!important}
-  .site-header,.controls,.preview-toolbar,.stats-grid,.notice,.preview-footnote,.toast{display:none!important}
+  .site-header,.controls,.view-tabs,.preview-toolbar,.stats-grid,.notice,.preview-footnote,.toast,.no-print-camp{display:none!important}
   .workspace,.preview-panel,.paper-surround{display:block!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:#fff!important;overflow:visible!important}
+  body:not([data-print-mode="campaign"]) #view-campaign{display:none!important}
+  body[data-print-mode="campaign"] #view-sellers{display:none!important}
+  body[data-print-mode="campaign"] #view-campaign{display:block!important}
+  body[data-print-mode="campaign"] #camp-kpis{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:6px!important;margin-bottom:8px!important}
+  body[data-print-mode="campaign"] #camp-kpis .stat-card{padding:6px 8px!important;border-radius:6px!important;border:0.6pt solid #bfc6cd!important}
+  body[data-print-mode="campaign"] #camp-kpis .stat-card strong{font-size:12pt!important;margin:2px 0!important}
+  body[data-print-mode="campaign"] #camp-kpis .stat-card span,body[data-print-mode="campaign"] #camp-kpis .stat-card small{font-size:7pt!important}
+  body[data-print-mode="campaign"] .camp-print-head{display:flex!important;align-items:center;gap:10px;border-bottom:1.4pt solid #1b2733;padding-bottom:5px;margin-bottom:8px}
+  body[data-print-mode="campaign"] .camp-print-head img{width:32px;height:32px;object-fit:contain}
+  body[data-print-mode="campaign"] .camp-print-head strong{display:block;font-size:11pt;color:#000}
+  body[data-print-mode="campaign"] .camp-print-head span{display:block;font-size:7.5pt;color:#444}
+  body[data-print-mode="campaign"] .camp-card{border:0!important;box-shadow:none!important;padding:0!important;margin:0 0 10px!important}
+  body[data-print-mode="campaign"] .camp-card-head h3{font-size:9.5pt!important}
+  body[data-print-mode="campaign"] .camp-scroll{overflow:visible!important;border:0!important}
+  body[data-print-mode="campaign"] .camp-table{font-size:7pt!important;width:100%}
+  body[data-print-mode="campaign"] .camp-table th,body[data-print-mode="campaign"] .camp-table td{border:0.5pt solid #444!important;padding:3px 3px!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  body[data-print-mode="campaign"] .camp-table td.txt-right b{font-size:7pt!important}
+  body[data-print-mode="campaign"] .camp-table td.txt-right small,body[data-print-mode="campaign"] .camp-sub{font-size:6pt!important}
   .paper{width:100%!important;max-width:none!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;display:block!important;color:#000!important}
   .report-heading{padding:0 0 3mm!important;border-bottom:1.3px solid #333!important}
   .report-company{font-size:7pt!important;margin-bottom:1mm!important}
@@ -202,37 +278,172 @@ button:disabled{cursor:not-allowed;opacity:.46}
     </aside>
 
     <section class="preview-panel" aria-label="پیش‌نمایش گزارش">
-      <div class="preview-toolbar">
-        <div><div class="section-kicker">پیش‌نمایش زنده</div><h2>جدول آماده چاپ</h2><p>اردبیل و تبریز در یک برگه A4 افقی</p></div>
-        <div class="toolbar-actions">
-          <button class="secondary-button" id="reset-button" type="button">پاک‌کردن گزارش</button>
-          <button class="primary-button" id="print-button" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 15h12v6H6zM18 12h.01"/></svg> چاپ / ذخیره PDF</button>
+      <nav class="view-tabs" id="view-tabs" role="tablist" aria-label="بخش‌های گزارش تحفه">
+        <button type="button" class="view-tab active" data-view="sellers" role="tab" aria-selected="true">
+          <span>گزارش فروشنده‌ها (چاپ A4)</span>
+        </button>
+        <button type="button" class="view-tab" data-view="campaign" role="tab" aria-selected="false">
+          <span>طرح تخفیف مازاد مشتریان (VIP / عمده / A+ / A)</span>
+          <span class="tab-pill" id="camp-tab-badge" hidden>۰</span>
+        </button>
+      </nav>
+
+      <div id="view-sellers">
+        <div class="preview-toolbar">
+          <div><div class="section-kicker">پیش‌نمایش زنده</div><h2>جدول آماده چاپ</h2><p>اردبیل و تبریز در یک برگه A4 افقی</p></div>
+          <div class="toolbar-actions">
+            <button class="secondary-button" id="reset-button" type="button">پاک‌کردن گزارش</button>
+            <button class="primary-button" id="print-button" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 15h12v6H6zM18 12h.01"/></svg> چاپ / ذخیره PDF</button>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="stats-grid" hidden>
+          <div class="stat-card"><span>مناطق بارگذاری‌شده</span><strong id="stat-cities">۰</strong><small>اردبیل / تبریز</small></div>
+          <div class="stat-card"><span>فروشنده‌ها</span><strong id="stat-sellers">۰</strong><small>در گزارش فعلی</small></div>
+          <div class="stat-card"><span>ردیف‌های فروش</span><strong id="stat-lines">۰</strong><small>ردیف معتبر اکسل</small></div>
+          <div class="stat-card accent-stat"><span>شرینگ معادل کل</span><strong id="stat-shrinks">۰</strong><small>طبق ضریب انتخابی</small></div>
+        </div>
+
+        <div class="notice" id="report-notice" role="status" aria-live="polite" hidden></div>
+
+        <div class="paper-surround">
+          <div class="paper" id="print-area">
+            <div class="report-heading">
+              <div class="report-title-block"><div class="report-company">شرکت تأمین کالا باختر</div><h2>گزارش خریداران و فروش محصولات تحفه</h2><p>عملکرد فروشنده‌ها به تفکیک محصولات ساده، طعم‌دار و ترکیبی</p></div>
+              <div class="report-heading-left"><img src="/assets/img/logo-192.webp" alt="لوگوی تأمین کالا باختر"><div><strong>گزارش فروش تحفه</strong><span id="report-date"></span></div></div>
+            </div>
+            <div id="report-sections" class="report-sections">
+              <div class="empty-report"><div class="empty-symbol">▤</div><h3>گزارش شما اینجا نمایش داده می‌شود</h3><p>برای ساخت جدول، فایل اکسل اردبیل یا تبریز را از قسمت ورود اطلاعات انتخاب کنید.</p></div>
+            </div>
+            <div class="report-footer"><span>شرکت تأمین کالا باختر — محصولات تحفه</span><span id="report-footnote">شرینگ = مجموع تعداد ÷ مبنای اکسل؛ گرد شده به عدد صحیح</span></div>
+          </div>
+        </div>
+
+        <div class="preview-footnote"><span class="tiny-dot"></span> برای چاپ یک برگه، گزینه A4 و حالت افقی (Landscape) را انتخاب کنید و حاشیه مرورگر را روی پیش‌فرض یا حداقل بگذارید.</div>
+      </div>
+
+      <div id="view-campaign" hidden>
+        <div class="preview-toolbar no-print-camp">
+          <div>
+            <div class="section-kicker">طرح تخفیف مازاد پلکانی</div>
+            <h2>آمار تخفیف و معادل کالایی مشتریان</h2>
+            <p>بر اساس جدول پله‌های خرید ساده و طعم‌دار/ترکیبی (ویژه مشتریان VIP، عمده، A+ و A)</p>
+          </div>
+          <div class="toolbar-actions">
+            <button class="secondary-button" id="camp-csv-customers" type="button" disabled>خروجی اکسل مشتریان (CSV)</button>
+            <button class="secondary-button" id="camp-csv-products" type="button" disabled>خروجی اکسل محصولات (CSV)</button>
+            <button class="primary-button" id="camp-print-btn" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 15h12v6H6zM18 12h.01"/></svg> چاپ / PDF طرح</button>
+          </div>
+        </div>
+
+        <section class="camp-card no-print-camp" aria-label="تنظیمات جدول پله‌های طرح">
+          <div class="camp-card-head">
+            <div>
+              <h3>جدول پله‌های خرید و درصد تخفیف مازاد</h3>
+              <p>مشتری برای احراز هر پله باید هم‌زمان حداقل خرید «ساده» و «طعم‌دار/ترکیبی» آن پله را پر کند (بین دو پله، پله پایین‌تر اعمال می‌شود).</p>
+            </div>
+            <div class="camp-head-actions">
+              <button type="button" class="mini-btn accent" id="camp-add-tier">+ افزودن پله</button>
+              <button type="button" class="mini-btn" id="camp-reset-tiers">بازگردانی جدول کاغذ</button>
+            </div>
+          </div>
+          <div class="tier-table-wrap">
+            <table class="tier-edit-table" aria-label="ویرایش پله‌های تخفیف">
+              <thead>
+                <tr>
+                  <th>پله</th>
+                  <th>حداقل ساده (شیرینگ)</th>
+                  <th>حداقل طعم‌دار ترکیبی (شیرینگ)</th>
+                  <th>تخفیف مازاد ساده (٪)</th>
+                  <th>تخفیف مازاد طعم‌دار ترکیبی (٪)</th>
+                  <th>حذف</th>
+                </tr>
+              </thead>
+              <tbody id="camp-tier-rows"></tbody>
+            </table>
+          </div>
+          <div class="camp-options">
+            <label class="camp-opt">
+              <span>مبنای تجمیع:</span>
+              <select id="camp-scope">
+                <option value="customer">تجمیعی هر مشتری (کل فایل)</option>
+                <option value="invoice">تک‌فاکتوری (شماره فاکتور)</option>
+              </select>
+            </label>
+            <label class="camp-opt">
+              <span>مبنای مبلغ تخفیف:</span>
+              <select id="camp-amount-base">
+                <option value="gross">جمع قبل تخفیف (مطابق کارآمد)</option>
+                <option value="payable">قابل پرداخت</option>
+              </select>
+            </label>
+            <label class="camp-opt">
+              <span>واحد نمایش مبلغ:</span>
+              <select id="camp-currency">
+                <option value="toman">تومان</option>
+                <option value="rial">ریال</option>
+              </select>
+            </label>
+            <label class="camp-check">
+              <input type="checkbox" id="camp-exclude-bonus" checked>
+              <span>حذف اشانتیون (۱۰۰٪ تخفیف)</span>
+            </label>
+            <label class="camp-check">
+              <input type="checkbox" id="camp-exclude-aton" checked>
+              <span>حذف کالای آتون (غیرتحفه)</span>
+            </label>
+          </div>
+        </section>
+
+        <div class="camp-print-head">
+          <img src="/assets/img/logo-192.webp" alt="لوگوی تأمین کالا باختر">
+          <div>
+            <strong>شرکت تأمین کالا باختر — گزارش طرح تخفیف مازاد مشتریان تحفه</strong>
+            <span id="camp-print-meta">—</span>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="camp-kpis" hidden>
+          <div class="stat-card"><span>مشتریان مشمول طرح</span><strong id="camp-kpi-cust">۰</strong><small id="camp-kpi-cust-sub">—</small></div>
+          <div class="stat-card"><span>جمع خرید مشمول (شیرینگ)</span><strong id="camp-kpi-shrinks">۰</strong><small id="camp-kpi-shrinks-sub">—</small></div>
+          <div class="stat-card accent-stat"><span id="camp-kpi-disc-lbl">جمع مبلغ تخفیف مازاد</span><strong id="camp-kpi-disc">۰</strong><small id="camp-kpi-disc-sub">—</small></div>
+          <div class="stat-card"><span>معادل تخفیف به تعداد محصول</span><strong id="camp-kpi-prod">۰</strong><small id="camp-kpi-prod-sub">—</small></div>
+        </div>
+
+        <div class="camp-filters no-print-camp" id="camp-filters" hidden>
+          <select id="camp-filter-branch" aria-label="فیلتر شعبه"><option value="">همه شعب</option></select>
+          <select id="camp-filter-seller" aria-label="فیلتر فروشنده"><option value="">همه فروشنده‌ها</option></select>
+          <select id="camp-filter-tier" aria-label="فیلتر پله"><option value="qualified">فقط مشمولین طرح</option></select>
+          <input type="search" id="camp-search" placeholder="جستجوی نام یا کد مشتری...">
+        </div>
+
+        <div id="camp-empty-state" class="camp-card">
+          <div class="camp-empty">برای مشاهده آمار طرح تخفیف مشتریان، ابتدا فایل اکسل فروش تحفه را از منوی سمت راست بارگذاری کنید.</div>
+        </div>
+
+        <div id="camp-results" class="camp-summary-grid" hidden>
+          <section class="camp-card">
+            <div class="camp-card-head">
+              <div><h3>خلاصه آمار به تفکیک پله</h3><p>تعداد مشتریان، حجم خرید، مبلغ تخفیف مازاد و معادل کالایی هر پله</p></div>
+            </div>
+            <div class="camp-scroll" id="camp-tier-summary"></div>
+          </section>
+
+          <section class="camp-card">
+            <div class="camp-card-head">
+              <div><h3>خلاصه تخفیف به تفکیک محصول (نام کالا)</h3><p>مبلغ تخفیف مازاد و معادل تعداد قوطی / شیرینگ برای هر کالا در خرید مشتریان مشمول</p></div>
+            </div>
+            <div class="camp-scroll" id="camp-product-summary"></div>
+          </section>
+
+          <section class="camp-card">
+            <div class="camp-card-head">
+              <div><h3 id="camp-cust-title">جزئیات مشتریان مشمول طرح</h3><p id="camp-cust-sub">مبلغ تخفیف مازاد و معادل کالایی (شیرینگ و قوطی) به تفکیک هر مشتری</p></div>
+            </div>
+            <div class="camp-scroll" id="camp-customer-table"></div>
+          </section>
         </div>
       </div>
-
-      <div class="stats-grid" id="stats-grid" hidden>
-        <div class="stat-card"><span>مناطق بارگذاری‌شده</span><strong id="stat-cities">۰</strong><small>اردبیل / تبریز</small></div>
-        <div class="stat-card"><span>فروشنده‌ها</span><strong id="stat-sellers">۰</strong><small>در گزارش فعلی</small></div>
-        <div class="stat-card"><span>ردیف‌های فروش</span><strong id="stat-lines">۰</strong><small>ردیف معتبر اکسل</small></div>
-        <div class="stat-card accent-stat"><span>شرینگ معادل کل</span><strong id="stat-shrinks">۰</strong><small>طبق ضریب انتخابی</small></div>
-      </div>
-
-      <div class="notice" id="report-notice" role="status" aria-live="polite" hidden></div>
-
-      <div class="paper-surround">
-        <div class="paper" id="print-area">
-          <div class="report-heading">
-            <div class="report-title-block"><div class="report-company">شرکت تأمین کالا باختر</div><h2>گزارش خریداران و فروش محصولات تحفه</h2><p>عملکرد فروشنده‌ها به تفکیک محصولات ساده، طعم‌دار و ترکیبی</p></div>
-            <div class="report-heading-left"><img src="/assets/img/logo-192.webp" alt="لوگوی تأمین کالا باختر"><div><strong>گزارش فروش تحفه</strong><span id="report-date"></span></div></div>
-          </div>
-          <div id="report-sections" class="report-sections">
-            <div class="empty-report"><div class="empty-symbol">▤</div><h3>گزارش شما اینجا نمایش داده می‌شود</h3><p>برای ساخت جدول، فایل اکسل اردبیل یا تبریز را از قسمت ورود اطلاعات انتخاب کنید.</p></div>
-          </div>
-          <div class="report-footer"><span>شرکت تأمین کالا باختر — محصولات تحفه</span><span id="report-footnote">شرینگ = مجموع تعداد ÷ مبنای اکسل؛ گرد شده به عدد صحیح</span></div>
-        </div>
-      </div>
-
-      <div class="preview-footnote"><span class="tiny-dot"></span> برای چاپ یک برگه، گزینه A4 و حالت افقی (Landscape) را انتخاب کنید و حاشیه مرورگر را روی پیش‌فرض یا حداقل بگذارید.</div>
     </section>
   </main>
 
@@ -488,14 +699,34 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       const code = cleanText(col(row, "کد مشتری"));
       const customerName = cleanText(col(row, "نام مشتری"));
       const customerKey = code ? `code:${code}` : customerName ? `name:${customerName}` : "";
+      const unitPrice = asNumber(col(row, "فی فروش"));
+      const grossAmount = asNumber(col(row, "جمع قبل تخفیف"));
+      const volumeDiscount = asNumber(col(row, "تخفیف حجمی"));
+      const cashDiscount = asNumber(col(row, "تخفیف نقدی"));
+      const vatAmount = asNumber(col(row, "ارزش افزوده"));
+      const payableAmount = asNumber(col(row, "قابل پرداخت"));
+      const discountPct = asNumber(col(row, "درصد تخفیف"));
       records.push({
         seller,
         product,
+        productCode: cleanText(col(row, "کد کالا")),
         customerKey,
+        customerCode: code,
+        customerName,
+        branch: cleanText(col(row, "نام شعبه")),
+        invoiceNo: cleanText(col(row, "شماره")),
+        invoiceType: cleanText(col(row, "نوع فاکتور")),
         quantity,
         cartons,
         singles,
         basis,
+        unitPrice,
+        grossAmount,
+        volumeDiscount,
+        cashDiscount,
+        vatAmount,
+        payableAmount,
+        discountPct,
         date: cleanText(col(row, "تاریخ")),
       });
     }
@@ -716,6 +947,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const notice = $("report-notice");
     notice.hidden = notices.length === 0;
     notice.textContent = notices.join(" ");
+    renderCampaign();
   }
 
   function renderUploadStatus(regionId) {
@@ -824,11 +1056,865 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     for (const region of REGIONS) clearRegion(region.id);
     toast("اطلاعات بارگذاری‌شده از گزارش پاک شد.");
   });
-  $("print-button").addEventListener("click", () => { if (!$("print-button").disabled) window.print(); });
+  $("print-button").addEventListener("click", () => {
+    if ($("print-button").disabled) return;
+    document.body.dataset.printMode = "sellers";
+    window.print();
+  });
+
+  // =========================================================================
+  // بخش طرح تخفیف مازاد پلکانی مشتریان (VIP - عمده - A+ - A)
+  // =========================================================================
+  const CAMPAIGN_STORAGE_KEY = "bakhtar-toufeh-campaign-v1";
+  const DEFAULT_CAMPAIGN_TIERS = [
+    { plainMin: 7, flavMixMin: 3, plainPct: 1.5, flavMixPct: 1.5 },
+    { plainMin: 14, flavMixMin: 6, plainPct: 1.7, flavMixPct: 1.7 },
+    { plainMin: 21, flavMixMin: 9, plainPct: 1.9, flavMixPct: 1.9 },
+    { plainMin: 35, flavMixMin: 15, plainPct: 3, flavMixPct: 3 },
+    { plainMin: 70, flavMixMin: 30, plainPct: 3.3, flavMixPct: 3.3 },
+    { plainMin: 180, flavMixMin: 70, plainPct: 4, flavMixPct: 4 },
+  ];
+  const dec2Formatter = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2 });
+  const dec1Formatter = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 1 });
+
+  function cloneDefaultTiers() {
+    return DEFAULT_CAMPAIGN_TIERS.map((t) => ({ ...t }));
+  }
+
+  function loadCampaignConfig() {
+    const fallback = {
+      tiers: cloneDefaultTiers(),
+      scope: "customer",
+      amountBase: "gross",
+      currency: "toman",
+      excludeBonus: true,
+      excludeAton: true,
+    };
+    try {
+      const saved = JSON.parse(localStorage.getItem(CAMPAIGN_STORAGE_KEY) || "null");
+      if (!saved || typeof saved !== "object") return fallback;
+      const tiers = Array.isArray(saved.tiers) && saved.tiers.length
+        ? saved.tiers.map((t) => ({
+            plainMin: Math.max(0, Number(t.plainMin) || 0),
+            flavMixMin: Math.max(0, Number(t.flavMixMin) || 0),
+            plainPct: Math.max(0, Number(t.plainPct) || 0),
+            flavMixPct: Math.max(0, Number(t.flavMixPct) || 0),
+          }))
+        : cloneDefaultTiers();
+      return {
+        tiers,
+        scope: saved.scope === "invoice" ? "invoice" : "customer",
+        amountBase: saved.amountBase === "payable" ? "payable" : "gross",
+        currency: saved.currency === "rial" ? "rial" : "toman",
+        excludeBonus: saved.excludeBonus !== false,
+        excludeAton: saved.excludeAton !== false,
+      };
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  const campaignState = {
+    activeView: "sellers",
+    config: loadCampaignConfig(),
+    filters: { branch: "", seller: "", tier: "qualified", search: "" },
+    lastResult: null,
+  };
+
+  function saveCampaignConfig() {
+    try { localStorage.setItem(CAMPAIGN_STORAGE_KEY, JSON.stringify(campaignState.config)); } catch (_) {}
+  }
+
+  function isBonusRow(row) {
+    if (Number.isFinite(row.discountPct) && Math.abs(row.discountPct) >= 99.99) return true;
+    if (Number.isFinite(row.grossAmount) && Math.abs(row.grossAmount) > 0 && Number.isFinite(row.payableAmount) && Math.abs(row.payableAmount) < 1e-6) return true;
+    return false;
+  }
+
+  function isAtonProduct(name) {
+    return /آتون|اتون/.test(cleanText(name));
+  }
+
+  function rowAmountForCampaign(row, amountBase) {
+    if (amountBase === "payable" && Number.isFinite(row.payableAmount)) return row.payableAmount;
+    if (Number.isFinite(row.grossAmount)) return row.grossAmount;
+    if (Number.isFinite(row.unitPrice)) return quantityOf(row) * row.unitPrice;
+    return 0;
+  }
+
+  function getSortedTiers(tiers) {
+    return tiers
+      .map((t) => ({
+        plainMin: Number.isFinite(Number(t.plainMin)) ? Math.max(0, Number(t.plainMin)) : 0,
+        flavMixMin: Number.isFinite(Number(t.flavMixMin)) ? Math.max(0, Number(t.flavMixMin)) : 0,
+        plainPct: Number.isFinite(Number(t.plainPct)) ? Math.max(0, Number(t.plainPct)) : 0,
+        flavMixPct: Number.isFinite(Number(t.flavMixPct)) ? Math.max(0, Number(t.flavMixPct)) : 0,
+      }))
+      .filter((t) => t.plainMin > 0 || t.flavMixMin > 0)
+      .sort((a, b) => a.plainMin - b.plainMin || a.flavMixMin - b.flavMixMin)
+      .map((t, idx) => ({ ...t, index: idx + 1 }));
+  }
+
+  function matchCampaignTier(plainShrinks, flavMixShrinks, sortedTiers) {
+    let matched = null;
+    for (const tier of sortedTiers) {
+      if (plainShrinks + 1e-6 >= tier.plainMin && flavMixShrinks + 1e-6 >= tier.flavMixMin) {
+        matched = tier;
+      }
+    }
+    return matched;
+  }
+
+  function formatMoney(rialValue, currency) {
+    const val = currency === "toman" ? rialValue / 10 : rialValue;
+    return integerFormatter.format(Math.round(val || 0));
+  }
+
+  function currencyLabel(currency) {
+    return currency === "toman" ? "تومان" : "ریال";
+  }
+
+  function formatPctFa(value) {
+    return `${dec2Formatter.format(value || 0)}٪`;
+  }
+
+  function formatShrinkDec(value) {
+    return dec2Formatter.format(Math.abs(value) < 1e-9 ? 0 : value);
+  }
+
+  function formatQtyDec(value) {
+    return dec1Formatter.format(Math.abs(value) < 1e-9 ? 0 : value);
+  }
+
+  function computeCampaign(allRecords, config) {
+    const sortedTiers = getSortedTiers(config.tiers);
+    const groups = new Map();
+    const branchesSet = new Set();
+    const sellersSet = new Set();
+    let skippedBonus = 0;
+    let skippedAton = 0;
+    let skippedOther = 0;
+
+    for (const row of allRecords) {
+      if (config.excludeBonus && isBonusRow(row)) { skippedBonus++; continue; }
+      if (config.excludeAton && isAtonProduct(row.product)) { skippedAton++; continue; }
+      const cat = productCategory(row.product);
+      const bucket = cat === "plain" ? "plain" : (cat === "flavored" || cat === "mixed") ? "flavmix" : "";
+      if (!bucket) { skippedOther++; continue; }
+
+      const branch = row.branch || row._regionName || "نامشخص";
+      const seller = row.seller || "نامشخص";
+      branchesSet.add(branch);
+      sellersSet.add(seller);
+
+      const baseCustKey = row.customerKey || `name:${row.customerName || "نامشخص"}:${seller}`;
+      const groupKey = config.scope === "invoice"
+        ? `${baseCustKey}|inv:${row.invoiceNo || row.date || "0"}`
+        : baseCustKey;
+
+      if (!groups.has(groupKey)) {
+        groups.set(groupKey, {
+          key: groupKey,
+          customerCode: row.customerCode || "",
+          customerName: row.customerName || row.customerCode || "مشتری بدون نام",
+          invoiceNo: config.scope === "invoice" ? (row.invoiceNo || "—") : "",
+          date: config.scope === "invoice" ? (row.date || "") : "",
+          branches: new Set(),
+          sellers: new Set(),
+          invoices: new Set(),
+          plainShrinks: 0,
+          plainQty: 0,
+          plainAmount: 0,
+          flavMixShrinks: 0,
+          flavMixQty: 0,
+          flavMixAmount: 0,
+          skus: new Map(),
+        });
+      }
+
+      const g = groups.get(groupKey);
+      g.branches.add(branch);
+      g.sellers.add(seller);
+      if (row.invoiceNo) g.invoices.add(row.invoiceNo);
+
+      const qty = quantityOf(row);
+      const sh = shrinksOf(row);
+      const amt = rowAmountForCampaign(row, config.amountBase);
+      if (bucket === "plain") {
+        g.plainShrinks += sh;
+        g.plainQty += qty;
+        g.plainAmount += amt;
+      } else {
+        g.flavMixShrinks += sh;
+        g.flavMixQty += qty;
+        g.flavMixAmount += amt;
+      }
+
+      const prodKey = cleanText(row.product);
+      if (!g.skus.has(prodKey)) {
+        g.skus.set(prodKey, {
+          product: row.product,
+          productCode: row.productCode || "",
+          bucket,
+          basis: basisOf(row),
+          shrinks: 0,
+          qty: 0,
+          amount: 0,
+        });
+      }
+      const sku = g.skus.get(prodKey);
+      sku.shrinks += sh;
+      sku.qty += qty;
+      sku.amount += amt;
+    }
+
+    const entries = [];
+    for (const g of groups.values()) {
+      const tier = matchCampaignTier(g.plainShrinks, g.flavMixShrinks, sortedTiers);
+      const plainPct = tier ? tier.plainPct : 0;
+      const flavMixPct = tier ? tier.flavMixPct : 0;
+      const plainDiscAmount = g.plainAmount * (plainPct / 100);
+      const flavMixDiscAmount = g.flavMixAmount * (flavMixPct / 100);
+      const totalDiscAmount = plainDiscAmount + flavMixDiscAmount;
+      const plainDiscShrinks = g.plainShrinks * (plainPct / 100);
+      const flavMixDiscShrinks = g.flavMixShrinks * (flavMixPct / 100);
+      const totalDiscShrinks = plainDiscShrinks + flavMixDiscShrinks;
+      const plainDiscQty = g.plainQty * (plainPct / 100);
+      const flavMixDiscQty = g.flavMixQty * (flavMixPct / 100);
+      const totalDiscQty = plainDiscQty + flavMixDiscQty;
+
+      entries.push({
+        ...g,
+        branchList: Array.from(g.branches),
+        sellerList: Array.from(g.sellers),
+        branchLabel: Array.from(g.branches).join("، "),
+        sellerLabel: Array.from(g.sellers).join("، "),
+        totalShrinks: g.plainShrinks + g.flavMixShrinks,
+        totalQty: g.plainQty + g.flavMixQty,
+        totalAmount: g.plainAmount + g.flavMixAmount,
+        tier,
+        tierIndex: tier ? tier.index : 0,
+        plainPct,
+        flavMixPct,
+        plainDiscAmount,
+        flavMixDiscAmount,
+        totalDiscAmount,
+        plainDiscShrinks,
+        flavMixDiscShrinks,
+        totalDiscShrinks,
+        plainDiscQty,
+        flavMixDiscQty,
+        totalDiscQty,
+      });
+    }
+
+    entries.sort((a, b) =>
+      b.tierIndex - a.tierIndex ||
+      b.totalDiscAmount - a.totalDiscAmount ||
+      b.totalShrinks - a.totalShrinks
+    );
+
+    return {
+      sortedTiers,
+      entries,
+      branches: Array.from(branchesSet).sort((a, b) => a.localeCompare(b, "fa")),
+      sellers: Array.from(sellersSet).sort((a, b) => a.localeCompare(b, "fa")),
+      skippedBonus,
+      skippedAton,
+      skippedOther,
+    };
+  }
+
+  function renderTierEditor() {
+    const tbody = $("camp-tier-rows");
+    tbody.replaceChildren();
+    campaignState.config.tiers.forEach((tier, idx) => {
+      const tr = createElement("tr");
+      appendCell(tr, "td", `پله ${formatCount(idx + 1)}`);
+      const fields = [
+        { key: "plainMin", step: "1", min: "0", label: `حداقل ساده پله ${idx + 1}` },
+        { key: "flavMixMin", step: "1", min: "0", label: `حداقل طعم‌دار ترکیبی پله ${idx + 1}` },
+        { key: "plainPct", step: "0.1", min: "0", label: `درصد تخفیف ساده پله ${idx + 1}` },
+        { key: "flavMixPct", step: "0.1", min: "0", label: `درصد تخفیف طعم‌دار ترکیبی پله ${idx + 1}` },
+      ];
+      for (const f of fields) {
+        const td = createElement("td");
+        const input = createElement("input");
+        input.type = "number";
+        input.min = f.min;
+        input.step = f.step;
+        input.inputMode = "decimal";
+        input.value = String(tier[f.key]);
+        input.setAttribute("aria-label", f.label);
+        input.addEventListener("input", () => {
+          const val = asNumber(input.value);
+          campaignState.config.tiers[idx][f.key] = Number.isFinite(val) && val >= 0 ? val : 0;
+          saveCampaignConfig();
+          renderCampaign();
+        });
+        td.appendChild(input);
+        tr.appendChild(td);
+      }
+      const delTd = createElement("td");
+      const delBtn = createElement("button", "tier-del", "×");
+      delBtn.type = "button";
+      delBtn.title = "حذف این پله";
+      delBtn.disabled = campaignState.config.tiers.length <= 1;
+      delBtn.addEventListener("click", () => {
+        if (campaignState.config.tiers.length <= 1) return;
+        campaignState.config.tiers.splice(idx, 1);
+        saveCampaignConfig();
+        renderTierEditor();
+        renderCampaign();
+      });
+      delTd.appendChild(delBtn);
+      tr.appendChild(delTd);
+      tbody.appendChild(tr);
+    });
+  }
+
+  function syncCampaignControls() {
+    $("camp-scope").value = campaignState.config.scope;
+    $("camp-amount-base").value = campaignState.config.amountBase;
+    $("camp-currency").value = campaignState.config.currency;
+    $("camp-exclude-bonus").checked = campaignState.config.excludeBonus;
+    $("camp-exclude-aton").checked = campaignState.config.excludeAton;
+  }
+
+  function populateSelectOptions(selectEl, items, defaultLabel, currentValue) {
+    selectEl.replaceChildren();
+    const def = createElement("option", "", defaultLabel);
+    def.value = "";
+    selectEl.appendChild(def);
+    for (const item of items) {
+      const opt = createElement("option", "", item.label ?? item);
+      opt.value = item.value ?? item;
+      selectEl.appendChild(opt);
+    }
+    const validValues = new Set(["", ...items.map((i) => String(i.value ?? i))]);
+    selectEl.value = validValues.has(String(currentValue)) ? String(currentValue) : "";
+    return selectEl.value;
+  }
+
+  function buildProductSummary(qualifiedEntries) {
+    const map = new Map();
+    for (const entry of qualifiedEntries) {
+      if (!entry.tier) continue;
+      for (const sku of entry.skus.values()) {
+        if (Math.abs(sku.qty) < 1e-9 && Math.abs(sku.amount) < 1e-9) continue;
+        const pct = sku.bucket === "plain" ? entry.plainPct : entry.flavMixPct;
+        const key = cleanText(sku.product);
+        if (!map.has(key)) {
+          map.set(key, {
+            product: sku.product,
+            productCode: sku.productCode,
+            bucket: sku.bucket,
+            customers: 0,
+            shrinks: 0,
+            qty: 0,
+            amount: 0,
+            discAmount: 0,
+            discShrinks: 0,
+            discQty: 0,
+          });
+        }
+        const p = map.get(key);
+        p.customers += 1;
+        p.shrinks += sku.shrinks;
+        p.qty += sku.qty;
+        p.amount += sku.amount;
+        p.discAmount += sku.amount * (pct / 100);
+        p.discShrinks += sku.shrinks * (pct / 100);
+        p.discQty += sku.qty * (pct / 100);
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => b.discAmount - a.discAmount || b.shrinks - a.shrinks);
+  }
+
+  function renderCampaign() {
+    const active = REGIONS.filter(({ id }) => state.datasets[id]?.rows?.length);
+    const allRecords = active.flatMap(({ id, name }) =>
+      state.datasets[id].rows.map((r) => ({ ...r, _regionName: name }))
+    );
+
+    const hasData = allRecords.length > 0;
+    $("camp-empty-state").hidden = hasData;
+    $("camp-kpis").hidden = !hasData;
+    $("camp-filters").hidden = !hasData;
+    $("camp-results").hidden = !hasData;
+    $("camp-csv-customers").disabled = !hasData;
+    $("camp-csv-products").disabled = !hasData;
+    $("camp-print-btn").disabled = !hasData;
+
+    const badge = $("camp-tab-badge");
+    if (!hasData) {
+      badge.hidden = true;
+      campaignState.lastResult = null;
+      return;
+    }
+
+    const computed = computeCampaign(allRecords, campaignState.config);
+    const totalQualifiedAll = computed.entries.filter((e) => e.tier).length;
+    badge.textContent = formatCount(totalQualifiedAll);
+    badge.hidden = false;
+
+    campaignState.filters.branch = populateSelectOptions($("camp-filter-branch"), computed.branches, "همه شعب", campaignState.filters.branch);
+    campaignState.filters.seller = populateSelectOptions($("camp-filter-seller"), computed.sellers, "همه فروشنده‌ها", campaignState.filters.seller);
+
+    const tierSelect = $("camp-filter-tier");
+    const prevTierVal = campaignState.filters.tier;
+    tierSelect.replaceChildren();
+    const tierOptions = [
+      { value: "qualified", label: `فقط مشمولین طرح (${formatCount(totalQualifiedAll)})` },
+      ...computed.sortedTiers.map((t) => ({
+        value: `tier:${t.index}`,
+        label: `پله ${formatCount(t.index)} (${formatCount(t.plainMin)} ساده + ${formatCount(t.flavMixMin)} طعم‌دار — ${formatPctFa(t.plainPct)})`,
+      })),
+      { value: "unqualified", label: "نامشمولین دارای خرید" },
+      { value: "all", label: "همه مشتریان فایل" },
+    ];
+    for (const optDef of tierOptions) {
+      const opt = createElement("option", "", optDef.label);
+      opt.value = optDef.value;
+      tierSelect.appendChild(opt);
+    }
+    const validTiers = new Set(tierOptions.map((o) => o.value));
+    campaignState.filters.tier = validTiers.has(prevTierVal) ? prevTierVal : "qualified";
+    tierSelect.value = campaignState.filters.tier;
+
+    const q = cleanText(campaignState.filters.search).toLowerCase();
+    const filteredAll = computed.entries.filter((e) => {
+      if (campaignState.filters.branch && !e.branchList.includes(campaignState.filters.branch)) return false;
+      if (campaignState.filters.seller && !e.sellerList.includes(campaignState.filters.seller)) return false;
+      if (q) {
+        const hay = cleanText(`${e.customerName} ${e.customerCode} ${e.sellerLabel} ${e.branchLabel} ${e.invoiceNo}`).toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const filteredQualified = filteredAll.filter((e) => e.tier);
+    const displayEntries = filteredAll.filter((e) => {
+      if (campaignState.filters.tier === "qualified") return Boolean(e.tier);
+      if (campaignState.filters.tier === "unqualified") return !e.tier && e.totalShrinks > 1e-6;
+      if (campaignState.filters.tier.startsWith("tier:")) {
+        return e.tierIndex === Number(campaignState.filters.tier.slice(5));
+      }
+      return true;
+    });
+
+    const cur = campaignState.config.currency;
+    const curName = currencyLabel(cur);
+    const kpiBase = campaignState.filters.tier.startsWith("tier:") ? displayEntries : filteredQualified;
+    const sumPlainSh = kpiBase.reduce((s, e) => s + e.plainShrinks, 0);
+    const sumFlavSh = kpiBase.reduce((s, e) => s + e.flavMixShrinks, 0);
+    const sumPlainDisc = kpiBase.reduce((s, e) => s + e.plainDiscAmount, 0);
+    const sumFlavDisc = kpiBase.reduce((s, e) => s + e.flavMixDiscAmount, 0);
+    const sumTotalDisc = sumPlainDisc + sumFlavDisc;
+    const sumPlainDiscSh = kpiBase.reduce((s, e) => s + e.plainDiscShrinks, 0);
+    const sumFlavDiscSh = kpiBase.reduce((s, e) => s + e.flavMixDiscShrinks, 0);
+    const sumTotalDiscSh = sumPlainDiscSh + sumFlavDiscSh;
+    const sumTotalDiscQty = kpiBase.reduce((s, e) => s + e.totalDiscQty, 0);
+
+    $("camp-kpi-cust").textContent = formatCount(kpiBase.length);
+    $("camp-kpi-cust-sub").textContent = `از ${formatCount(filteredAll.length)} ${campaignState.config.scope === "invoice" ? "فاکتور" : "مشتری"} بررسی‌شده`;
+    $("camp-kpi-shrinks").textContent = formatShrinkDec(sumPlainSh + sumFlavSh);
+    $("camp-kpi-shrinks-sub").textContent = `ساده: ${formatShrinkDec(sumPlainSh)} | طعم‌دار/ترکیبی: ${formatShrinkDec(sumFlavSh)}`;
+    $("camp-kpi-disc-lbl").textContent = `جمع مبلغ تخفیف مازاد (${curName})`;
+    $("camp-kpi-disc").textContent = formatMoney(sumTotalDisc, cur);
+    $("camp-kpi-disc-sub").textContent = `ساده: ${formatMoney(sumPlainDisc, cur)} | طعم‌دار: ${formatMoney(sumFlavDisc, cur)}`;
+    $("camp-kpi-prod").textContent = `${formatShrinkDec(sumTotalDiscSh)} شیرینگ`;
+    $("camp-kpi-prod-sub").textContent = `معادل ${formatQtyDec(sumTotalDiscQty)} قوطی (ساده ${formatShrinkDec(sumPlainDiscSh)} + طعم‌دار ${formatShrinkDec(sumFlavDiscSh)})`;
+
+    const dateLabel = sourceDateRange(allRecords);
+    const baseLabel = campaignState.config.amountBase === "payable" ? "قابل پرداخت" : "جمع قبل تخفیف";
+    const scopeLabel = campaignState.config.scope === "invoice" ? "تک‌فاکتوری" : "تجمیعی مشتری";
+    $("camp-print-meta").textContent = [
+      dateLabel,
+      `مبنا: ${scopeLabel} / ${baseLabel} (${curName})`,
+      campaignState.filters.branch ? `شعبه: ${campaignState.filters.branch}` : "همه شعب",
+      `${formatCount(kpiBase.length)} مشمول`,
+    ].filter(Boolean).join("  |  ");
+
+    // جدول ۱: خلاصه به تفکیک پله
+    const tierWrap = $("camp-tier-summary");
+    tierWrap.replaceChildren();
+    const tierTable = createElement("table", "camp-table");
+    tierTable.innerHTML = `
+      <thead>
+        <tr>
+          <th>پله طرح</th>
+          <th>شرط خرید (ساده / طعم‌دار)</th>
+          <th>درصد تخفیف (ساده / طعم‌دار)</th>
+          <th>تعداد مشمول</th>
+          <th class="sub-plain">خرید ساده (شیرینگ)</th>
+          <th class="sub-flav">خرید طعم‌دار ترکیبی (شیرینگ)</th>
+          <th class="sub-disc">مبلغ تخفیف مازاد (${curName})</th>
+          <th class="sub-qty">معادل محصول (شیرینگ / قوطی)</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+      <tfoot></tfoot>
+    `;
+    const tierTbody = tierTable.querySelector("tbody");
+    let tTotCount = 0, tTotPlain = 0, tTotFlav = 0, tTotDisc = 0, tTotDiscSh = 0, tTotDiscQty = 0;
+    for (const tier of computed.sortedTiers) {
+      const members = filteredQualified.filter((e) => e.tierIndex === tier.index);
+      const pSh = members.reduce((s, e) => s + e.plainShrinks, 0);
+      const fSh = members.reduce((s, e) => s + e.flavMixShrinks, 0);
+      const dAmt = members.reduce((s, e) => s + e.totalDiscAmount, 0);
+      const dSh = members.reduce((s, e) => s + e.totalDiscShrinks, 0);
+      const dQty = members.reduce((s, e) => s + e.totalDiscQty, 0);
+      tTotCount += members.length;
+      tTotPlain += pSh;
+      tTotFlav += fSh;
+      tTotDisc += dAmt;
+      tTotDiscSh += dSh;
+      tTotDiscQty += dQty;
+      const tr = createElement("tr");
+      tr.innerHTML = `
+        <td><span class="tier-badge t${Math.min(6, tier.index)}">پله ${formatCount(tier.index)}</span></td>
+        <td><span class="camp-num">${formatCount(tier.plainMin)}</span> / <span class="camp-num">${formatCount(tier.flavMixMin)}</span></td>
+        <td><span class="camp-num">${formatPctFa(tier.plainPct)}</span> / <span class="camp-num">${formatPctFa(tier.flavMixPct)}</span></td>
+        <td><b>${formatCount(members.length)}</b></td>
+        <td><span class="camp-num">${formatShrinkDec(pSh)}</span></td>
+        <td><span class="camp-num">${formatShrinkDec(fSh)}</span></td>
+        <td><b class="camp-num">${formatMoney(dAmt, cur)}</b></td>
+        <td><b class="camp-num">${formatShrinkDec(dSh)} شیرینگ</b><span class="camp-sub">${formatQtyDec(dQty)} قوطی</span></td>
+      `;
+      tierTbody.appendChild(tr);
+    }
+    tierTable.querySelector("tfoot").innerHTML = `
+      <tr>
+        <td colspan="3">جمع کل مشمولین</td>
+        <td>${formatCount(tTotCount)}</td>
+        <td><span class="camp-num">${formatShrinkDec(tTotPlain)}</span></td>
+        <td><span class="camp-num">${formatShrinkDec(tTotFlav)}</span></td>
+        <td><span class="camp-num">${formatMoney(tTotDisc, cur)}</span></td>
+        <td><span class="camp-num">${formatShrinkDec(tTotDiscSh)} شیرینگ</span><span class="camp-sub">${formatQtyDec(tTotDiscQty)} قوطی</span></td>
+      </tr>
+    `;
+    tierWrap.appendChild(tierTable);
+
+    // جدول ۲: خلاصه تخفیف به تفکیک محصول (نام کالا)
+    const productSummary = buildProductSummary(kpiBase);
+    const prodWrap = $("camp-product-summary");
+    prodWrap.replaceChildren();
+    if (!productSummary.length) {
+      prodWrap.innerHTML = `<div class="camp-empty">در فیلتر فعلی محصول مشمول تخفیفی وجود ندارد.</div>`;
+    } else {
+      const prodTable = createElement("table", "camp-table");
+      prodTable.innerHTML = `
+        <thead>
+          <tr>
+            <th>نام محصول</th>
+            <th>سبد طرح</th>
+            <th>مشتریان مشمول</th>
+            <th>خرید مشمول (شیرینگ / قوطی)</th>
+            <th>مبلغ فروش مشمول (${curName})</th>
+            <th class="sub-disc">مبلغ تخفیف مازاد (${curName})</th>
+            <th class="sub-qty">معادل تخفیف (شیرینگ)</th>
+            <th class="sub-qty">معادل تخفیف (قوطی)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+        <tfoot></tfoot>
+      `;
+      const pTbody = prodTable.querySelector("tbody");
+      let pTotSh = 0, pTotQty = 0, pTotAmt = 0, pTotDisc = 0, pTotDiscSh = 0, pTotDiscQty = 0;
+      for (const p of productSummary) {
+        pTotSh += p.shrinks;
+        pTotQty += p.qty;
+        pTotAmt += p.amount;
+        pTotDisc += p.discAmount;
+        pTotDiscSh += p.discShrinks;
+        pTotDiscQty += p.discQty;
+        const tr = createElement("tr");
+        const tdName = createElement("td", "txt-right");
+        const b = createElement("b", "", p.product);
+        tdName.appendChild(b);
+        if (p.productCode) tdName.appendChild(createElement("small", "", `کد کالا: ${p.productCode}`));
+        tr.appendChild(tdName);
+        const bucketLbl = p.bucket === "plain" ? "ساده" : "طعم‌دار / ترکیبی";
+        const rest = document.createElement("template");
+        rest.innerHTML = `
+          <td><span class="cat-pill ${p.bucket}">${bucketLbl}</span></td>
+          <td>${formatCount(p.customers)}</td>
+          <td><span class="camp-num">${formatShrinkDec(p.shrinks)}</span><span class="camp-sub">${formatCount(Math.round(p.qty))} قوطی</span></td>
+          <td><span class="camp-num">${formatMoney(p.amount, cur)}</span></td>
+          <td><b class="camp-num">${formatMoney(p.discAmount, cur)}</b></td>
+          <td><b class="camp-num">${formatShrinkDec(p.discShrinks)}</b></td>
+          <td><b class="camp-num">${formatQtyDec(p.discQty)}</b></td>
+        `;
+        tr.appendChild(rest.content);
+        pTbody.appendChild(tr);
+      }
+      prodTable.querySelector("tfoot").innerHTML = `
+        <tr>
+          <td colspan="3">جمع کل محصولات مشمول</td>
+          <td><span class="camp-num">${formatShrinkDec(pTotSh)}</span><span class="camp-sub">${formatCount(Math.round(pTotQty))} قوطی</span></td>
+          <td><span class="camp-num">${formatMoney(pTotAmt, cur)}</span></td>
+          <td><span class="camp-num">${formatMoney(pTotDisc, cur)}</span></td>
+          <td><span class="camp-num">${formatShrinkDec(pTotDiscSh)}</span></td>
+          <td><span class="camp-num">${formatQtyDec(pTotDiscQty)}</span></td>
+        </tr>
+      `;
+      prodWrap.appendChild(prodTable);
+    }
+
+    // جدول ۳: جزئیات مشتریان
+    $("camp-cust-title").textContent = campaignState.filters.tier === "unqualified"
+      ? `مشتریان نامشمول (${formatCount(displayEntries.length)})`
+      : campaignState.filters.tier === "all"
+        ? `همه مشتریان فایل (${formatCount(displayEntries.length)})`
+        : `جزئیات مشتریان مشمول طرح (${formatCount(displayEntries.length)})`;
+    $("camp-cust-sub").textContent = `مبنای مبلغ: ${baseLabel} (${curName}) | ردیف‌های حذف‌شده: ${formatCount(computed.skippedBonus)} اشانتیون، ${formatCount(computed.skippedAton)} آتون`;
+
+    const custWrap = $("camp-customer-table");
+    custWrap.replaceChildren();
+    if (!displayEntries.length) {
+      custWrap.innerHTML = `<div class="camp-empty">مشتری‌ای با این فیلتر پیدا نشد.</div>`;
+    } else {
+      const custTable = createElement("table", "camp-table");
+      const invCol = campaignState.config.scope === "invoice" ? "<th>شماره فاکتور</th>" : "";
+      custTable.innerHTML = `
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>مشتری</th>
+            <th>شعبه / فروشنده</th>
+            ${invCol}
+            <th class="sub-plain">ساده (شیرینگ)</th>
+            <th class="sub-flav">طعم‌دار ترکیبی (شیرینگ)</th>
+            <th>پله و درصد</th>
+            <th>مبلغ مشمول (${curName})</th>
+            <th class="sub-disc">تخفیف ساده (${curName})</th>
+            <th class="sub-disc">تخفیف طعم‌دار (${curName})</th>
+            <th class="sub-disc">جمع تخفیف (${curName})</th>
+            <th class="sub-qty">معادل محصول (شیرینگ / قوطی)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+        <tfoot></tfoot>
+      `;
+      const cTbody = custTable.querySelector("tbody");
+      let cPlain = 0, cFlav = 0, cAmt = 0, cDiscP = 0, cDiscF = 0, cDiscT = 0, cDiscSh = 0, cDiscQty = 0;
+      displayEntries.forEach((e, idx) => {
+        cPlain += e.plainShrinks;
+        cFlav += e.flavMixShrinks;
+        cAmt += e.totalAmount;
+        cDiscP += e.plainDiscAmount;
+        cDiscF += e.flavMixDiscAmount;
+        cDiscT += e.totalDiscAmount;
+        cDiscSh += e.totalDiscShrinks;
+        cDiscQty += e.totalDiscQty;
+
+        const tr = createElement("tr");
+        appendCell(tr, "td", formatCount(idx + 1));
+
+        const tdCust = createElement("td", "txt-right");
+        tdCust.appendChild(createElement("b", "", e.customerName));
+        if (e.customerCode) tdCust.appendChild(createElement("small", "", `کد: ${e.customerCode}`));
+        tr.appendChild(tdCust);
+
+        const tdMeta = createElement("td", "txt-right");
+        tdMeta.appendChild(createElement("b", "", e.branchLabel));
+        tdMeta.appendChild(createElement("small", "", e.sellerLabel));
+        tr.appendChild(tdMeta);
+
+        if (campaignState.config.scope === "invoice") {
+          const tdInv = createElement("td");
+          tdInv.appendChild(createElement("span", "camp-num", e.invoiceNo || "—"));
+          if (e.date) tdInv.appendChild(createElement("span", "camp-sub", e.date));
+          tr.appendChild(tdInv);
+        }
+
+        const tierHtml = e.tier
+          ? `<span class="tier-badge t${Math.min(6, e.tierIndex)}">پله ${formatCount(e.tierIndex)}</span><span class="camp-sub">${formatPctFa(e.plainPct)}${e.plainPct !== e.flavMixPct ? ` / ${formatPctFa(e.flavMixPct)}` : ""}</span>`
+          : `<span class="tier-badge t0">نامشمول</span>`;
+
+        const rest = document.createElement("template");
+        rest.innerHTML = `
+          <td><span class="camp-num">${formatShrinkDec(e.plainShrinks)}</span></td>
+          <td><span class="camp-num">${formatShrinkDec(e.flavMixShrinks)}</span></td>
+          <td>${tierHtml}</td>
+          <td><span class="camp-num">${formatMoney(e.totalAmount, cur)}</span></td>
+          <td><span class="camp-num">${formatMoney(e.plainDiscAmount, cur)}</span></td>
+          <td><span class="camp-num">${formatMoney(e.flavMixDiscAmount, cur)}</span></td>
+          <td><b class="camp-num">${formatMoney(e.totalDiscAmount, cur)}</b></td>
+          <td><b class="camp-num">${formatShrinkDec(e.totalDiscShrinks)} شیرینگ</b><span class="camp-sub">${formatQtyDec(e.totalDiscQty)} قوطی (ساده ${formatShrinkDec(e.plainDiscShrinks)} + طعم‌دار ${formatShrinkDec(e.flavMixDiscShrinks)})</span></td>
+        `;
+        tr.appendChild(rest.content);
+        cTbody.appendChild(tr);
+      });
+
+      const footSpan = campaignState.config.scope === "invoice" ? 4 : 3;
+      custTable.querySelector("tfoot").innerHTML = `
+        <tr>
+          <td colspan="${footSpan}">جمع کل (${formatCount(displayEntries.length)} ردیف)</td>
+          <td><span class="camp-num">${formatShrinkDec(cPlain)}</span></td>
+          <td><span class="camp-num">${formatShrinkDec(cFlav)}</span></td>
+          <td>—</td>
+          <td><span class="camp-num">${formatMoney(cAmt, cur)}</span></td>
+          <td><span class="camp-num">${formatMoney(cDiscP, cur)}</span></td>
+          <td><span class="camp-num">${formatMoney(cDiscF, cur)}</span></td>
+          <td><span class="camp-num">${formatMoney(cDiscT, cur)}</span></td>
+          <td><span class="camp-num">${formatShrinkDec(cDiscSh)} شیرینگ</span><span class="camp-sub">${formatQtyDec(cDiscQty)} قوطی</span></td>
+        </tr>
+      `;
+      custWrap.appendChild(custTable);
+    }
+
+    campaignState.lastResult = { computed, displayEntries, productSummary, cur, curName };
+  }
+
+  function downloadCampaignCsv(rows, filename) {
+    const cell = (v) => {
+      let s = String(typeof v === "number" && !Number.isFinite(v) ? "" : v ?? "");
+      if (/^[\s]*[=+@\-]/.test(s) && !/^[-+]?\d+(\.\d+)?$/.test(s)) s = "'" + s;
+      return '"' + s.replace(/"/g, '""') + '"';
+    };
+    const content = "\ufeff" + rows.map((r) => r.map(cell).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  function exportCampaignCustomersCsv() {
+    const res = campaignState.lastResult;
+    if (!res || !res.displayEntries.length) { toast("ردیفی برای خروجی اکسل وجود ندارد."); return; }
+    const div = res.cur === "toman" ? 10 : 1;
+    const head = [
+      "کد مشتری", "نام مشتری", "شعبه", "فروشنده",
+      ...(campaignState.config.scope === "invoice" ? ["شماره فاکتور", "تاریخ"] : []),
+      "خرید ساده (شیرینگ)", "خرید طعم‌دار ترکیبی (شیرینگ)", "پله",
+      "درصد تخفیف ساده", "درصد تخفیف طعم‌دار ترکیبی",
+      `مبلغ فروش مشمول (${res.curName})`,
+      `مبلغ تخفیف ساده (${res.curName})`,
+      `مبلغ تخفیف طعم‌دار (${res.curName})`,
+      `جمع مبلغ تخفیف مازاد (${res.curName})`,
+      "معادل تخفیف ساده (شیرینگ)", "معادل تخفیف طعم‌دار (شیرینگ)",
+      "جمع معادل تخفیف (شیرینگ)", "جمع معادل تخفیف (قوطی)",
+    ];
+    const rows = [head];
+    for (const e of res.displayEntries) {
+      rows.push([
+        e.customerCode, e.customerName, e.branchLabel, e.sellerLabel,
+        ...(campaignState.config.scope === "invoice" ? [e.invoiceNo, e.date] : []),
+        Number(e.plainShrinks.toFixed(2)), Number(e.flavMixShrinks.toFixed(2)),
+        e.tier ? `پله ${e.tierIndex}` : "نامشمول",
+        e.plainPct ? `${e.plainPct}%` : "0%", e.flavMixPct ? `${e.flavMixPct}%` : "0%",
+        Math.round(e.totalAmount / div),
+        Math.round(e.plainDiscAmount / div),
+        Math.round(e.flavMixDiscAmount / div),
+        Math.round(e.totalDiscAmount / div),
+        Number(e.plainDiscShrinks.toFixed(2)),
+        Number(e.flavMixDiscShrinks.toFixed(2)),
+        Number(e.totalDiscShrinks.toFixed(2)),
+        Number(e.totalDiscQty.toFixed(1)),
+      ]);
+    }
+    downloadCampaignCsv(rows, "tohfe-campaign-customers.csv");
+  }
+
+  function exportCampaignProductsCsv() {
+    const res = campaignState.lastResult;
+    if (!res || !res.productSummary.length) { toast("محصول مشمولی برای خروجی اکسل وجود ندارد."); return; }
+    const div = res.cur === "toman" ? 10 : 1;
+    const rows = [[
+      "کد کالا", "نام کالا", "سبد طرح", "تعداد مشتری مشمول",
+      "خرید مشمول (شیرینگ)", "خرید مشمول (قوطی)",
+      `مبلغ فروش مشمول (${res.curName})`,
+      `مبلغ تخفیف مازاد (${res.curName})`,
+      "معادل تخفیف (شیرینگ)", "معادل تخفیف (قوطی)",
+    ]];
+    for (const p of res.productSummary) {
+      rows.push([
+        p.productCode, p.product, p.bucket === "plain" ? "ساده" : "طعم‌دار / ترکیبی",
+        p.customers, Number(p.shrinks.toFixed(2)), Math.round(p.qty),
+        Math.round(p.amount / div), Math.round(p.discAmount / div),
+        Number(p.discShrinks.toFixed(2)), Number(p.discQty.toFixed(1)),
+      ]);
+    }
+    downloadCampaignCsv(rows, "tohfe-campaign-products.csv");
+  }
+
+  function switchView(view) {
+    campaignState.activeView = view === "campaign" ? "campaign" : "sellers";
+    $("view-sellers").hidden = campaignState.activeView !== "sellers";
+    $("view-campaign").hidden = campaignState.activeView !== "campaign";
+    document.querySelectorAll("#view-tabs .view-tab").forEach((btn) => {
+      const on = btn.dataset.view === campaignState.activeView;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-selected", String(on));
+    });
+  }
+
+  $("view-tabs").addEventListener("click", (e) => {
+    const btn = e.target.closest(".view-tab[data-view]");
+    if (btn) switchView(btn.dataset.view);
+  });
+
+  $("camp-add-tier").addEventListener("click", () => {
+    const last = campaignState.config.tiers[campaignState.config.tiers.length - 1] || { plainMin: 0, flavMixMin: 0, plainPct: 0, flavMixPct: 0 };
+    campaignState.config.tiers.push({
+      plainMin: last.plainMin + 10,
+      flavMixMin: last.flavMixMin + 5,
+      plainPct: Number((last.plainPct + 0.5).toFixed(1)),
+      flavMixPct: Number((last.flavMixPct + 0.5).toFixed(1)),
+    });
+    saveCampaignConfig();
+    renderTierEditor();
+    renderCampaign();
+  });
+
+  $("camp-reset-tiers").addEventListener("click", () => {
+    campaignState.config.tiers = cloneDefaultTiers();
+    saveCampaignConfig();
+    renderTierEditor();
+    renderCampaign();
+    toast("پله‌های طرح به مقادیر جدول کاغذ بازگردانی شد.");
+  });
+
+  $("camp-scope").addEventListener("change", (e) => { campaignState.config.scope = e.target.value; saveCampaignConfig(); renderCampaign(); });
+  $("camp-amount-base").addEventListener("change", (e) => { campaignState.config.amountBase = e.target.value; saveCampaignConfig(); renderCampaign(); });
+  $("camp-currency").addEventListener("change", (e) => { campaignState.config.currency = e.target.value; saveCampaignConfig(); renderCampaign(); });
+  $("camp-exclude-bonus").addEventListener("change", (e) => { campaignState.config.excludeBonus = !!e.target.checked; saveCampaignConfig(); renderCampaign(); });
+  $("camp-exclude-aton").addEventListener("change", (e) => { campaignState.config.excludeAton = !!e.target.checked; saveCampaignConfig(); renderCampaign(); });
+
+  $("camp-filter-branch").addEventListener("change", (e) => { campaignState.filters.branch = e.target.value; renderCampaign(); });
+  $("camp-filter-seller").addEventListener("change", (e) => { campaignState.filters.seller = e.target.value; renderCampaign(); });
+  $("camp-filter-tier").addEventListener("change", (e) => { campaignState.filters.tier = e.target.value; renderCampaign(); });
+  $("camp-search").addEventListener("input", (e) => { campaignState.filters.search = e.target.value; renderCampaign(); });
+
+  $("camp-csv-customers").addEventListener("click", exportCampaignCustomersCsv);
+  $("camp-csv-products").addEventListener("click", exportCampaignProductsCsv);
+  $("camp-print-btn").addEventListener("click", () => {
+    if ($("camp-print-btn").disabled) return;
+    document.body.dataset.printMode = "campaign";
+    window.print();
+  });
+  window.addEventListener("beforeprint", () => {
+    if (!document.body.dataset.printMode) {
+      document.body.dataset.printMode = campaignState.activeView;
+    }
+  });
+  window.addEventListener("afterprint", () => {
+    delete document.body.dataset.printMode;
+  });
+
+  syncCampaignControls();
+  renderTierEditor();
   renderReport();
 
   // Expose read-only calculation hooks for local verification; never stores or transmits source data.
-  window.BakhtarReport = { cleanText, defaultCategory, summarizeRows, asNumber, formatShrinks, shrinksOf };
+  window.BakhtarReport = {
+    cleanText, defaultCategory, summarizeRows, asNumber, formatShrinks, shrinksOf,
+    computeCampaign, matchCampaignTier, DEFAULT_CAMPAIGN_TIERS,
+  };
 })();
 
 </script>
