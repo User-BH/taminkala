@@ -53,9 +53,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 .chk .count{white-space:nowrap}
 .chk{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer;white-space:nowrap}
 .chk input{accent-color:var(--accent);width:16px;height:16px;margin:0}
-html,body{margin:0}
+html,body{margin:0;overflow-x:clip}
 body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.7;direction:rtl}
-.wrap{max-width:1240px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+.wrap{max-width:1320px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px;min-width:0}
 h1{font-size:22px;font-weight:800;margin:0;text-wrap:balance}
 h2{font-size:16px;font-weight:700;margin:0}
 .sub{color:var(--muted);margin:2px 0 0;font-size:13px}
@@ -64,34 +64,40 @@ button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
-.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.head-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.branch-switch{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.branch-switch button{border:0;background:transparent;color:var(--muted);font-weight:800;font-size:12.5px;padding:5px 14px;border-radius:7px;transition:.15s}
+.branch-switch button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 11px}
 .live i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
 .live.on i{background:var(--good);box-shadow:0 0 0 3px var(--good-bg)}
 
-.sources{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.25fr);gap:10px}
-@media (max-width:900px){.sources{grid-template-columns:1fr 1fr}}
-@media (max-width:520px){.sources{grid-template-columns:1fr}}
+.sources{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.35fr);gap:10px}
+@media (max-width:1100px){.sources{grid-template-columns:repeat(2,minmax(0,1fr))}.drop{grid-column:1/-1}}
+@media (max-width:560px){.sources{grid-template-columns:minmax(0,1fr)}}
 .src{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;min-width:0;display:flex;flex-direction:column;gap:2px}
-.src .k{font-size:12px;color:var(--muted);font-weight:500}
-.src .f{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.src .t{font-size:12px;color:var(--muted)}
+.src .k{font-size:11.5px;color:var(--muted);font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.src .k small{font-weight:600;opacity:.8}
+.src .f{font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.src .t{font-size:11.5px;color:var(--muted)}
 .src.missing .f{color:var(--bad)}
+.src.opt.missing .f{color:var(--muted);font-weight:600}
 .drop{border:1.5px dashed var(--accent);background:var(--accent-soft);border-radius:var(--r);padding:10px 12px;display:flex;flex-direction:column;justify-content:center;gap:4px;cursor:pointer;min-width:0}
 .drop.over{background:var(--panel)}
 .drop b{color:var(--accent)}
-.drop small{color:var(--muted);font-size:12px;line-height:1.5}
+.drop small{color:var(--muted);font-size:11.5px;line-height:1.5}
 .drop input{position:absolute;width:1px;height:1px;opacity:0}
 .msg{font-size:13px;padding:8px 12px;border-radius:8px;background:var(--info-bg);color:var(--info)}
 .msg.bad{background:var(--bad-bg);color:var(--bad)}
 .msg.good{background:var(--good-bg);color:var(--good)}
 
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto;max-width:100%}
 .tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;font-weight:700;color:var(--muted);white-space:nowrap}
 .tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
 
 .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-.group{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.group{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
 .group h3{font-size:13px;margin:0 0 4px;color:var(--muted);font-weight:700}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 8px;border-radius:8px;background:none;border:0;text-align:right;width:100%}
 .row:hover{background:var(--sunk)}
@@ -103,22 +109,26 @@ button{cursor:pointer}
 .sheet-tabs button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 12px;font-size:13px}
 .sheet-tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .sheet-note{color:var(--muted);font-size:13px;margin:0}
-.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.toolbar input[type=search],.toolbar select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-width:0}
-.toolbar input[type=search]{flex:1 1 220px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:100%}
+.toolbar input[type=search],.toolbar select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-width:0;max-width:100%}
+.toolbar input[type=search]{flex:1 1 210px}
 .toolbar .count{color:var(--muted);font-size:13px}
-.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:7px 14px;font-weight:700}
+.batch-opts{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
+.batch-opts label.sel-lbl{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--muted);max-width:100%}
+.batch-opts select{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:12.5px;color:var(--fg);max-width:100%;min-width:0}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:7px 14px;font-weight:700;max-width:100%}
+.btn.good{background:var(--good);color:#fff}
 .btn.ghost{background:var(--panel);color:var(--accent);border:1px solid var(--accent)}
 .btn:disabled{opacity:.5;cursor:default}
 
-.tw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.tw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);max-width:100%;-webkit-overflow-scrolling:touch}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th{position:sticky;top:0;background:var(--sunk);text-align:right;font-weight:700;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 tr:last-child td{border-bottom:0}
 td.n{text-align:left;white-space:nowrap;direction:ltr}
 td.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;white-space:nowrap;direction:ltr;text-align:right}
-td.wide{min-width:220px}
+td.wide{min-width:210px}
 td.note{color:var(--muted);font-size:12px;min-width:180px}
 .neg{color:var(--bad)}
 .pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:700;white-space:nowrap}
@@ -152,27 +162,34 @@ footer{color:var(--muted);font-size:12px}
   <div class="head">
     <div>
       <h1>کنترل موجودی تامین کالا باختر</h1>
-      <p class="sub">مقایسه سامانه جامع تجارت، سامانه انبار و انبار تامین کالا، و چک فاکتورهای «موجودی کافی نیست»</p>
+      <p class="sub">مقایسه دقیق سامانه جامع تجارت، سامانه انبار و انبار کارآمد (با ضریب پایه و تفکیک ضایعات) و آماده‌سازی فاکتورهای قابل ارسال</p>
     </div>
-    <span class="live" id="live"><i></i><span id="liveText">در حال اتصال…</span></span>
+    <div class="head-tools">
+      <div class="branch-switch" id="branchSwitch" role="group" aria-label="انتخاب شعبه">
+        <button type="button" data-branch="tabriz" aria-pressed="true">شعبه تبریز</button>
+        <button type="button" data-branch="ardabil" aria-pressed="false">شعبه اردبیل</button>
+      </div>
+      <span class="live" id="live"><i></i><span id="liveText">در حال اتصال…</span></span>
+    </div>
   </div>
 
   <div class="sources">
-    <div class="src" id="src-ntsw"><span class="k">سامانه جامع تجارت (NTSW)</span><span class="f">—</span><span class="t">بارگذاری نشده</span></div>
-    <div class="src" id="src-cardex"><span class="k">سامانه انبار (کاردکس)</span><span class="f">—</span><span class="t">بارگذاری نشده</span></div>
-    <div class="src" id="src-anbar"><span class="k">انبار تامین کالا</span><span class="f">—</span><span class="t">بارگذاری نشده</span></div>
+    <div class="src" id="src-ntsw"><span class="k"><span>سامانه جامع تجارت (NTSW)</span><small>xls / xlsx</small></span><span class="f">—</span><span class="t">بارگذاری نشده</span></div>
+    <div class="src" id="src-cardex"><span class="k"><span>سامانه انبار (کاردکس)</span></span><span class="f">—</span><span class="t">بارگذاری نشده</span></div>
+    <div class="src" id="src-anbar"><span class="k"><span>گزارش انبار کارآمد</span></span><span class="f">—</span><span class="t">بارگذاری نشده</span></div>
+    <div class="src opt" id="src-base"><span class="k"><span>اطلاعات پایه کالا</span><small>ضریب دقیق</small></span><span class="f">—</span><span class="t">اختیاری (مشترک دو شعبه)</span></div>
     <label class="drop" id="drop" for="files">
-      <b>بارگذاری فایل‌های جدید</b>
-      <small>هر سه فایل را با هم، یا فقط فایلی که عوض شده را اینجا بیندازید. نوع هر فایل خودکار تشخیص داده می‌شود.</small>
-      <input type="file" id="files" multiple accept=".xls,.xlsx,.htm,.html">
+      <b>بارگذاری فایل‌های اکسل (.xls / .xlsx)</b>
+      <small>موجودی تجارت (حتی خروجی خام .xls)، سامانه انبار، گزارش انبار کارآمد، اطلاعات پایه کالا و فاکتورهای ارسال‌نشده را یک‌جا بیندازید.</small>
+      <input type="file" id="files" multiple accept=".xls,.xlsx,.xlsm,.htm,.html,.xml">
     </label>
   </div>
   <div class="msg" id="msg" hidden></div>
 
   <nav class="tabs" role="tablist">
-    <button role="tab" id="t-report" aria-selected="true" data-tab="report">گزارش مغایرت</button>
-    <button role="tab" id="t-invoice" aria-selected="false" data-tab="invoice">چک فاکتور (JSON)</button>
+    <button role="tab" id="t-report" aria-selected="true" data-tab="report">گزارش مغایرت موجودی</button>
     <button role="tab" id="t-batch" aria-selected="false" data-tab="batch">فاکتورهای ارسال‌نشده</button>
+    <button role="tab" id="t-invoice" aria-selected="false" data-tab="invoice">چک تک‌فاکتور (JSON)</button>
     <button role="tab" id="t-history" aria-selected="false" data-tab="history">تاریخچه به‌روزرسانی</button>
   </nav>
 
@@ -184,6 +201,7 @@ footer{color:var(--muted);font-size:12px}
       <div class="toolbar">
         <input id="q" type="search" placeholder="جستجو در شناسه، کد یا نام کالا">
         <select id="flt" aria-label="فیلتر نتیجه"></select>
+        <label class="chk" for="optExcludeWaste" title="موجودی ستون انبار ضایعات از مقایسه با سامانه تجارت کم شود"><input type="checkbox" id="optExcludeWaste" checked> حذف انبار ضایعات</label>
         <span class="count" id="cnt"></span>
         <button class="btn ghost" id="dlReport">دانلود اکسل گزارش</button>
       </div>
@@ -210,25 +228,46 @@ footer{color:var(--muted);font-size:12px}
 
   <section id="tab-batch" hidden>
     <div style="display:flex;flex-direction:column;gap:12px">
-      <p class="sheet-note">خروجی اکسل «فاکتورهای ارسال‌نشده» سامانه جامع تجارت را اینجا (یا در کادر بالا) بیندازید. فاکتورها به ترتیب تاریخ با موجودی سامانه جامع تجارت (NTSW) بررسی می‌شوند: فاکتوری قابل ارسال است که همه سطرهایش در موجودی باقی‌مانده سامانه تجارت جا شود، و مقدارش از موجودی کم می‌شود تا فاکتورهای بعدی با موجودی واقعی سنجیده شوند.</p>
+      <p class="sheet-note">خروجی اکسل «لیست فاکتورهای ارسال‌نشده به جامع تجارت» را اینجا (یا در کادر بالا) بیندازید. سامانه فاکتورهای قابل ارسال را با کسر تجمعی موجودی مشخص می‌کند و خروجی <strong>دقیقاً با همان ۲۰ ستون استاندارد</strong> آماده آپلود مستقیم در جامع تجارت می‌سازد.</p>
       <div class="inv-actions">
         <label class="btn" for="batchFile" style="cursor:pointer">انتخاب فایل فاکتورهای ارسال‌نشده</label>
-        <input type="file" id="batchFile" accept=".xls,.xlsx" hidden>
+        <input type="file" id="batchFile" accept=".xls,.xlsx,.xlsm" hidden>
+        <button class="btn good" id="batchDlReady" hidden>دانلود اکسل قابل ارسال (آماده آپلود ۲۰ ستونه)</button>
+        <button class="btn ghost" id="batchDlBlocked" hidden>دانلود فاکتورهای متوقف‌شده (۲۰ ستونه)</button>
         <span class="count" id="batchSrc"></span>
+      </div>
+      <div class="batch-opts">
+        <label class="chk" for="bSrcNtsw"><input type="checkbox" id="bSrcNtsw" checked> کنترل با جامع تجارت (NTSW)</label>
+        <label class="chk" for="bSrcCardex"><input type="checkbox" id="bSrcCardex"> کنترل هم‌زمان با سامانه انبار</label>
+        <label class="sel-lbl">مبنای NTSW:
+          <select id="bNtswMode">
+            <option value="usable">موجودی قابل استفاده</option>
+            <option value="real">موجودی واقعی</option>
+          </select>
+        </label>
+        <label class="sel-lbl">اولویت ارسال:
+          <select id="bOrder">
+            <option value="date_asc">قدیمی‌ترین تاریخ اول (FIFO)</option>
+            <option value="date_desc">جدیدترین تاریخ اول</option>
+            <option value="max_count">بیشترین تعداد فاکتور ممکن</option>
+            <option value="max_value">بیشترین ارزش ریالی اول</option>
+          </select>
+        </label>
+        <label class="chk" for="b6m"><input type="checkbox" id="b6m"> فقط ۶ ماه آخر <span class="count" id="b6mFrom"></span></label>
+        <label class="chk" for="bStrictStruct" title="فاکتورهایی که کدپستی انبار مبدا، شناسه ملی خریدار یا شناسه کالا ناقص است در لیست قابل ارسال قرار نگیرند"><input type="checkbox" id="bStrictStruct"> حذف خطاهای ساختاری از قابل ارسال</label>
       </div>
       <div id="batchVerdict"></div>
       <div id="batchBody" hidden style="display:flex;flex-direction:column;gap:10px">
         <div class="sheet-tabs" id="batchViews" role="tablist">
-          <button role="tab" data-v="inv" aria-selected="true">فاکتورها</button>
-          <button role="tab" data-v="items" aria-selected="false">کالاهای مانع ارسال</button>
+          <button role="tab" data-v="inv" aria-selected="true">لیست فاکتورها</button>
+          <button role="tab" data-v="items" aria-selected="false">کالاهای مانع و رفع گلوگاه</button>
         </div>
         <p class="sheet-note" id="batchNote"></p>
         <div class="toolbar">
-          <input id="bq" type="search" placeholder="جستجو در شماره صورتحساب، خریدار یا شناسه کالا">
+          <input id="bq" type="search" placeholder="جستجو در شماره صورتحساب، خریدار، شناسه کالا یا خطا">
           <select id="bflt" aria-label="فیلتر وضعیت"></select>
-          <label class="chk" for="b6m"><input type="checkbox" id="b6m"> فقط ۶ ماه آخر <span class="count" id="b6mFrom"></span></label>
           <span class="count" id="bcnt"></span>
-          <button class="btn ghost" id="batchDl">دانلود اکسل نتیجه</button>
+          <button class="btn ghost" id="batchDl">دانلود گزارش تحلیلی (.xlsx)</button>
         </div>
         <div class="tw"><table id="btbl"></table></div>
         <button class="btn ghost more" id="bmore" hidden>نمایش همه ردیف‌ها</button>
@@ -317,45 +356,114 @@ footer{color:var(--muted);font-size:12px}
 /* ===== Stock-control logic (pure functions, no DOM) ===== */
 const Logic = (() => {
   const FA_DIG = '۰۱۲۳۴۵۶۷۸۹', AR_DIG = '٠١٢٣٤٥٦٧٨٩';
-  const normDigits = s => String(s).replace(/[۰-۹]/g, d => FA_DIG.indexOf(d)).replace(/[٠-٩]/g, d => AR_DIG.indexOf(d));
-  const normHead = s => normDigits(s).replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[‌‏‎]/g, '').replace(/\s+/g, ' ').trim();
-  const str = v => (v === null || v === undefined) ? '' : String(v).trim();
-  const numv = v => { const n = parseFloat(normDigits(str(v)).replace(/,/g, '')); return isFinite(n) ? n : 0; };
+  const normDigits = s => String(s ?? '').replace(/[۰-۹]/g, d => FA_DIG.indexOf(d)).replace(/[٠-٩]/g, d => AR_DIG.indexOf(d));
+  const normHead = s => normDigits(s).replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[\ufeff‌‏‎]/g, '').replace(/\s+/g, ' ').trim();
+  const normUnit = s => normHead(s);
+  const str = v => (v === null || v === undefined) ? '' : String(v).replace(/\ufeff/g, '').trim();
+  const numv = v => { const n = parseFloat(normDigits(str(v)).replace(/[,٬]/g, '').replace(/٫/g, '.')); return isFinite(n) ? n : 0; };
+  const parseCartonPart = (raw, mb) => {
+    const t = normDigits(str(raw)).replace(/,/g, '');
+    if (!t || t === '0' || t === '0/0') return 0;
+    if (t.includes('/')) {
+      const [c, p] = t.split('/');
+      const cn = parseFloat(c), pn = parseFloat(p);
+      return (isFinite(cn) ? cn : 0) * (mb > 0 ? mb : 1) + (isFinite(pn) ? pn : 0);
+    }
+    const n = parseFloat(t);
+    return isFinite(n) ? n : 0;
+  };
 
   /* ---------- file detection & compaction ---------- */
   const KINDS = {
     ntsw: { label: 'سامانه جامع تجارت (NTSW)', need: ['شناسه کالا', 'موجودی قابل استفاده', 'موجودی واقعی'] },
     cardex: { label: 'سامانه انبار (کاردکس)', need: ['شناسه کالا', 'موجودی قابل برداشت', 'آخرین زمان اعلام موجودی'] },
-    anbar: { label: 'انبار تامین کالا', need: ['کد کالا', 'شناسه سامانه تجارت', 'جمع'] },
+    anbar: { label: 'گزارش انبار کارآمد', need: ['کد کالا', 'شناسه سامانه تجارت', 'جمع'] },
+    base: { label: 'اطلاعات پایه کالا (ضریب)', need: ['کد', 'نام', 'سامانه جامع تجارت', 'ضریب'] },
     invoices: { label: 'فاکتورهای ارسال‌نشده', need: ['شماره صورتحساب', 'شناسه کالا', 'تعداد/مقدار'] },
   };
   function headerIndex(aoa) {
-    for (let r = 0; r < Math.min(aoa.length, 10); r++) {
+    for (let r = 0; r < Math.min(aoa.length, 20); r++) {
+      if (!Array.isArray(aoa[r])) continue;
       const h = aoa[r].map(normHead);
-      for (const k of Object.keys(KINDS)) if (KINDS[k].need.every(n => h.includes(n))) return { kind: k, row: r, h };
+      for (const k of Object.keys(KINDS)) {
+        if (KINDS[k].need.every(n => h.includes(n))) return { kind: k, row: r, h };
+      }
     }
     return null;
   }
-  function compact(aoa) {
+  function compact(aoa, fileName = '') {
     const hi = headerIndex(aoa);
     if (!hi) return null;
     const col = n => hi.h.indexOf(n);
     const body = aoa.slice(hi.row + 1);
     let rows = [];
+    let branchHint = '';
+    let rawHeaders = null, rawRows = null;
+
     if (hi.kind === 'ntsw') {
       const c = [col('شناسه کالا'), col('شرح کالا'), col('واحد اندازه گیری'), col('موجودی قابل استفاده'), col('موجودی واقعی')];
-      rows = body.filter(r => str(r[c[0]])).map(r => [normDigits(str(r[c[0]])), str(r[c[1]]), str(r[c[2]]), numv(r[c[3]]), numv(r[c[4]])]);
+      rows = body.filter(r => r && str(r[c[0]])).map(r => [
+        normDigits(str(r[c[0]])), str(r[c[1]]), normUnit(r[c[2]]), numv(r[c[3]]), numv(r[c[4]])
+      ]);
     } else if (hi.kind === 'cardex') {
+      const cPostal = col('کدپستی'), cCity = col('شهرستان');
       const c = [col('شناسه کالا'), col('نام کالا'), col('شرح کالا'), col('واحد اندازه گیری'), col('موجودی قابل برداشت'), col('آخرین زمان اعلام موجودی')];
-      rows = body.filter(r => str(r[c[0]])).map(r => [normDigits(str(r[c[0]])), str(r[c[1]]), str(r[c[2]]), str(r[c[3]]), numv(r[c[4]]), normDigits(str(r[c[5]]))]);
+      rows = body.filter(r => r && str(r[c[0]])).map(r => [
+        normDigits(str(r[c[0]])), str(r[c[1]]), str(r[c[2]]), normUnit(r[c[3]]), numv(r[c[4]]), normDigits(str(r[c[5]])),
+        cPostal >= 0 ? normDigits(str(r[cPostal])) : ''
+      ]);
+      const samplePostal = rows.find(x => x[6])?.[6] || '';
+      const sampleCity = cCity >= 0 ? normHead(body.find(r => r && str(r[cCity]))?.[cCity] || '') : '';
+      if (samplePostal === '5197165816' || sampleCity.includes('تبریز')) branchHint = 'tabriz';
+      else if (samplePostal === '5618414333' || sampleCity.includes('اردبیل')) branchHint = 'ardabil';
+    } else if (hi.kind === 'base') {
+      const cCode = col('کد'), cTid = col('سامانه جامع تجارت'), cFac = col('ضریب'), cMUnit = col('نام واحد اندازه گیری سامانه مودیان');
+      rows = body.filter(r => r && str(r[cCode])).map(r => [
+        normDigits(str(r[cCode])), normDigits(str(r[cTid])), numv(r[cFac]), cMUnit >= 0 ? normUnit(r[cMUnit]) : ''
+      ]);
     } else if (hi.kind === 'invoices') {
-      const c = [col('تاریخ سند'), col('شماره صورتحساب'), col('نام خریدار'), col('کد/شناسه ملی خریدار'), col('شناسه کالا'), col('تعداد/مقدار')];
-      rows = body.filter(r => str(r[c[1]]) && str(r[c[4]])).map(r => [normDigits(str(r[c[0]])).replace(/-/g, '/'), normDigits(str(r[c[1]])), str(r[c[2]]), normDigits(str(r[c[3]])), normDigits(str(r[c[4]])), numv(r[c[5]])]);
+      const cDate = col('تاریخ سند'), cNo = col('شماره صورتحساب'), cBuyer = col('نام خریدار'), cBid = col('کد/شناسه ملی خریدار');
+      const cCode = col('شناسه کالا'), cQty = col('تعداد/مقدار'), cPrice = col('مبلغ واحد (ریال)'), cDisc = col('مبلغ تخفیف (ریال)');
+      const cTax = col('مبلغ مالیات و عوارض (ریال)'), cExt = col('سایر اضافات (ریال)'), cPostal = col('کدپستی انبار مبدا');
+      rawHeaders = aoa[hi.row].map(v => str(v));
+      rawRows = [];
+      for (const r of body) {
+        if (!r || (!str(r[cNo]) && !str(r[cCode]))) continue;
+        const no = normDigits(str(r[cNo])), code = normDigits(str(r[cCode]));
+        if (!no) continue;
+        const qty = numv(r[cQty]);
+        const price = cPrice >= 0 ? numv(r[cPrice]) : 0;
+        const disc = cDisc >= 0 ? numv(r[cDisc]) : 0;
+        const tax = cTax >= 0 ? numv(r[cTax]) : 0;
+        const ext = cExt >= 0 ? numv(r[cExt]) : 0;
+        const lineVal = Math.max(0, qty * price - disc + tax + ext);
+        const srcPostal = cPostal >= 0 ? normDigits(str(r[cPostal])) : '';
+        const idx = rawRows.length;
+        rawRows.push(rawHeaders.map((_, j) => (r[j] === undefined || r[j] === null) ? '' : r[j]));
+        rows.push([
+          normDigits(str(r[cDate])).replace(/-/g, '/'), no, str(r[cBuyer]), normDigits(str(r[cBid])), code, qty, lineVal, srcPostal, idx
+        ]);
+      }
+      const p0 = rows.find(x => x[7])?.[7] || '';
+      if (p0 === '5197165816') branchHint = 'tabriz';
+      else if (p0 === '5618414333') branchHint = 'ardabil';
     } else {
       const c = [col('کد کالا'), col('نام کالا'), col('شناسه سامانه تجارت'), col('شناسه سامانه مودیان'), col('نام تامین کننده'), col('جمع'), col('مبنا')];
-      rows = body.filter(r => str(r[c[0]]) && str(r[c[1]])).map(r => [str(r[c[0]]), str(r[c[1]]), normDigits(str(r[c[2]])), normDigits(str(r[c[3]])), str(r[c[4]]), numv(r[c[5]]), numv(r[c[6]]) || 1]);
+      const wasteCols = hi.h.map((h, idx) => /ضایعات/.test(h) ? idx : -1).filter(i => i >= 0);
+      if (hi.h.some(h => h.includes('تبریز'))) branchHint = 'tabriz';
+      else if (hi.h.some(h => h.includes('اردبیل'))) branchHint = 'ardabil';
+      rows = body.filter(r => r && str(r[c[0]]) && str(r[c[1]])).map(r => {
+        const mb = numv(r[c[6]]) || 1;
+        const waste = wasteCols.reduce((s, ci) => s + parseCartonPart(r[ci], mb), 0);
+        return [normDigits(str(r[c[0]])), str(r[c[1]]), normDigits(str(r[c[2]])), normDigits(str(r[c[3]])), str(r[c[4]]), numv(r[c[5]]), mb, waste];
+      });
     }
-    return { kind: hi.kind, rows };
+    if (!branchHint && fileName) {
+      const fn = normHead(fileName);
+      if (fn.includes('تبریز') || /tabriz/i.test(fn)) branchHint = 'tabriz';
+      else if (fn.includes('اردبیل') || /ardabil/i.test(fn)) branchHint = 'ardabil';
+    }
+    return { kind: hi.kind, rows, branchHint, rawHeaders, rawRows };
   }
 
   /* ---------- unit size parsing ---------- */
@@ -388,17 +496,48 @@ const Logic = (() => {
     return ['g', 'ml', 'cc'].includes(last[2]) ? v / 1000 : v;
   }
 
-  const COUNT_UNITS = new Set(['عدد', 'بسته', 'رول', 'جفت', 'بطري', 'بطری', 'گالن']);
+  const COUNT_UNITS = new Set(['عدد', 'بسته', 'رول', 'جفت', 'بطری', 'گالن']);
   function jday(s) {
-    const [y, m, d] = s.split('-').map(Number);
+    const [y, m, d] = normDigits(s).replace(/\//g, '-').split('-').map(Number);
     return y * 400 + (m <= 7 ? (m - 1) * 31 + d : 6 * 31 + (m - 7) * 30 + d);
   }
 
   /* ---------- report ---------- */
-  function build(src) {
-    const TR = new Map((src.ntsw || []).map(r => [r[0], { desc: r[1], unit: r[2], q: r[3] }]));
-    const AN = new Map((src.cardex || []).map(r => [r[0], { name: r[1], desc: r[2], unit: r[3], q: r[4], date: r[5] }]));
-    const A = (src.anbar || []).map(r => ({ code: r[0], name: r[1], tid: r[2], md: r[3], sup: r[4], n: r[5], mb: r[6] }));
+  function build(src, opts = {}) {
+    const excludeWaste = opts.excludeWaste !== false;
+    const TR = new Map();
+    for (const r of (src.ntsw || [])) {
+      const id = r[0];
+      const uq = Number(r[3]) || 0, rq = (r[4] !== undefined && r[4] !== null) ? Number(r[4]) || 0 : uq;
+      if (!TR.has(id)) TR.set(id, { desc: r[1], unit: normUnit(r[2]), q: uq, qReal: rq });
+      else { const x = TR.get(id); x.q += uq; x.qReal += rq; }
+    }
+    const AN = new Map();
+    let cardexPostal = '';
+    for (const r of (src.cardex || [])) {
+      const id = r[0], q = Number(r[4]) || 0, dt = r[5] || '', postal = r[6] || '';
+      if (postal && !cardexPostal) cardexPostal = postal;
+      if (!AN.has(id)) AN.set(id, { name: r[1], desc: r[2], unit: normUnit(r[3]), q, date: dt, postal });
+      else {
+        const x = AN.get(id);
+        x.q += q;
+        if (dt && (!x.date || dt > x.date)) x.date = dt;
+      }
+    }
+    const BASE = new Map();
+    for (const r of (src.base || [])) {
+      if (r && r[0]) BASE.set(r[0], { tid: r[1] || '', factor: Number(r[2]) || 0, mUnit: r[3] || '' });
+    }
+    const hasBase = BASE.size > 0;
+
+    const A = (src.anbar || []).map(r => {
+      const total = Number(r[5]) || 0;
+      const waste = Number(r[7]) || 0;
+      const n = excludeWaste && waste > 0 && total >= 0 ? Math.max(0, total - waste) : total;
+      const bi = BASE.get(r[0]);
+      return { code: r[0], name: r[1], tid: r[2], md: r[3], sup: r[4], total, waste, n, mb: Number(r[6]) || 1, baseFactor: bi?.factor || 0, baseTid: bi?.tid || '' };
+    });
+
     const byTid = new Map();
     for (const x of A) if (x.tid) { if (!byTid.has(x.tid)) byTid.set(x.tid, []); byTid.get(x.tid).push(x); }
     const sum = (arr, f) => arr.reduce((s, x) => s + f(x), 0);
@@ -411,10 +550,15 @@ const Logic = (() => {
     };
     const sysIds = new Set([...TR.keys(), ...AN.keys()]);
 
-    // 1. trade vs warehouse system
+    // 1. trade vs warehouse system (including unit mismatch & usable vs real check)
     const s1 = [...TR.keys()].filter(i => AN.has(i)).sort().map(i => {
       const t = TR.get(i), w = AN.get(i), d = t.q - w.q;
-      return { id: i, name: nameOf(i), unitT: t.unit, qT: t.q, unitW: w.unit, qW: w.q, diff: d, res: Math.abs(d) < 0.001 ? 'برابر' : 'نابرابر' };
+      const uDiff = !!(t.unit && w.unit && t.unit !== w.unit);
+      const qDiff = Math.abs(d) >= 0.001;
+      const urDiff = Math.abs(t.q - t.qReal) >= 0.001;
+      const res = qDiff ? 'نابرابر' : (uDiff ? 'اختلاف واحد' : 'برابر');
+      const note = [urDiff ? `قابل استفاده (${t.q}) ≠ واقعی (${t.qReal})` : '', uDiff ? `واحد تجارت «${t.unit}» ولی سامانه انبار «${w.unit}»` : ''].filter(Boolean).join(' • ');
+      return { id: i, name: nameOf(i), unitT: t.unit, qT: t.q, qReal: t.qReal, unitW: w.unit, qW: w.q, diff: d, res, note, uDiff, urDiff };
     });
 
     // 2. presence
@@ -436,47 +580,79 @@ const Logic = (() => {
     s2.sort((a, b) => a.o - b.o || (b.nA || 0) - (a.nA || 0) || (b.inT ? b.qT : 0) - (a.inT ? a.qT : 0));
 
     // 3. empty trade id
-    const s3 = A.filter(x => !x.tid).sort((a, b) => b.n - a.n || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0)).map(x => ({
-      code: x.code, name: x.name, sup: x.sup, n: x.n, pri: x.n > 0 ? 'فوری – موجودی دارد' : 'عادی – موجودی صفر', md: x.md,
-      sug: x.md && sysIds.has(x.md) ? `شناسه مودیان (${x.md}) در سامانه تجارت/انبار هست؛ بررسی شود که شناسه تجارت همین است یا نه` : '',
-    }));
+    const s3 = A.filter(x => !x.tid).sort((a, b) => b.n - a.n || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0)).map(x => {
+      const sugParts = [];
+      if (x.baseTid) sugParts.push(`در اطلاعات پایه شناسه ${x.baseTid} ثبت شده است`);
+      if (x.md && sysIds.has(x.md)) sugParts.push(`شناسه مودیان (${x.md}) در سامانه تجارت/انبار هست`);
+      return {
+        code: x.code, name: x.name, sup: x.sup, n: x.n, pri: x.n > 0 ? 'فوری – موجودی دارد' : 'عادی – موجودی صفر', md: x.md,
+        sug: sugParts.join(' • '),
+      };
+    });
+
+    // Helper: compute exact factor for one Karamad item toward target NTSW/Cardex unit
+    const calcItemFactor = (x, unit, desc) => {
+      if (hasBase && x.baseFactor > 0) {
+        let conflict = '';
+        if (unit === 'کیلوگرم' || unit === 'لیتر') {
+          const guess = parseCompany(x.name);
+          if (guess && Math.abs(guess - x.baseFactor) / Math.max(guess, x.baseFactor) > 0.05) {
+            conflict = `تعارض ضریب پایه (${x.baseFactor}) با وزن نام (${guess})`;
+          }
+        }
+        return { f: x.baseFactor, src: 'ضریب پایه', conflict };
+      }
+      if (COUNT_UNITS.has(unit)) return { f: 1, src: 'تعدادی ۱:۱', conflict: '' };
+      if (unit === 'کارتن') return { f: 1 / (x.mb || 1), src: 'تعداد ÷ مبنا', conflict: '' };
+      const g = parseCompany(x.name) || parseTrade(desc) || 0;
+      return { f: unit === 'گرم' ? g * 1000 : g, src: g ? 'تخمینی از نام' : 'ضریب نامشخص', conflict: '' };
+    };
 
     // 4. trade qty vs company warehouse
     const conv4 = new Map();
     let s4 = [];
+    let factorConflicts = 0, wasteExcludedItems = 0;
     for (const [i, t] of TR) {
       const g = byTid.get(i) || [];
-      if (!g.length) { s4.push({ id: i, name: nameOf(i), unit: t.unit, q: t.q, n: null, f: null, conv: null, diff: null, res: 'تعریف نشده', note: 'در انبار تامین تعریف نشده', o: 3, ad: t.q }); continue; }
-      const gz = g.filter(x => x.n > 0), notes = [];
-      let conv;
-      if (COUNT_UNITS.has(t.unit)) conv = sum(gz, x => x.n);
-      else if (t.unit === 'کارتن') {
-        conv = sum(gz, x => x.n / x.mb);
-        notes.push('واحد تجارت «کارتن» است: تعداد ÷ مبنا' + (AN.has(i) && AN.get(i).unit !== 'کارتن' ? `؛ در سامانه انبار واحد «${AN.get(i).unit}» است – واحد بررسی شود` : ''));
-      } else {
-        conv = sum(gz, x => x.n * (parseCompany(x.name) || parseTrade(t.desc) || 0));
-        if (t.unit === 'گرم') conv *= 1000;
+      if (!g.length) {
+        s4.push({ id: i, name: nameOf(i), unit: t.unit, q: t.q, n: null, waste: null, f: null, fSrc: '—', conv: null, diff: null, res: 'تعریف نشده', note: 'در انبار کارآمد تعریف نشده', o: 3, ad: t.q });
+        continue;
+      }
+      const gz = g.filter(x => x.n > 0);
+      const notes = [], fSrcs = new Set();
+      let conv = 0, hasConf = false;
+      for (const x of gz) {
+        const cf = calcItemFactor(x, t.unit, t.desc);
+        conv += x.n * cf.f;
+        fSrcs.add(cf.src);
+        if (cf.conflict) { hasConf = true; notes.push(`${x.code}: ${cf.conflict}`); }
+      }
+      if (hasConf) factorConflicts++;
+      const wasteTot = sum(g, x => x.waste);
+      if (excludeWaste && wasteTot > 0) { wasteExcludedItems++; notes.push(`ضایعات حذف‌شده: ${wasteTot}`); }
+      if (t.unit === 'کارتن' && !hasBase) {
+        notes.push('واحد تجارت «کارتن»: تعداد ÷ مبنا' + (AN.has(i) && AN.get(i).unit !== 'کارتن' ? `؛ واحد سامانه انبار «${AN.get(i).unit}» است` : ''));
       }
       const tot = sum(g, x => x.n), f = tot ? conv / tot : 0;
-      if (gz.length > 1) notes.push(`${gz.length} کالای انبار با یک شناسه؛ مقدار هر عدد میانگین است`);
-      if (tot === 0) notes.push('در انبار تامین موجودی صفر است');
+      if (gz.length > 1) notes.push(`${gz.length} کالای کارآمد با یک شناسه`);
+      if (tot === 0) notes.push('در انبار کارآمد موجودی صفر است');
       const diff = conv - t.q;
       const o = Math.abs(diff) <= 0.005 * Math.max(Math.abs(t.q), Math.abs(conv)) ? 2 : (diff > 0 ? 0 : 1);
       const res = ['اضافه انبار', 'کسری انبار', 'برابر'][o];
-      conv4.set(i, { n: tot, conv, f });
-      s4.push({ id: i, name: nameOf(i), unit: t.unit, q: t.q, n: tot, f, conv, diff, res, note: notes.join(' • '), o, ad: Math.abs(diff) });
+      const fSrc = [...fSrcs].join(' / ') || (hasBase ? 'ضریب پایه' : '—');
+      conv4.set(i, { n: tot, conv, f, fSrc, waste: wasteTot });
+      s4.push({ id: i, name: nameOf(i), unit: t.unit, q: t.q, n: tot, waste: wasteTot, f, fSrc, conv, diff, res, note: notes.join(' • '), o, ad: Math.abs(diff) });
     }
     s4.sort((a, b) => a.o - b.o || b.ad - a.ad);
-    // company-warehouse stock in trade units also for codes that are not in the trade system
+
+    // company-warehouse stock in trade units also for codes not in trade system
     for (const [i, g] of byTid) {
       if (conv4.has(i)) continue;
       const w = AN.get(i), unit = w ? w.unit : 'عدد', gz = g.filter(x => x.n > 0);
-      let conv;
-      if (COUNT_UNITS.has(unit)) conv = sum(gz, x => x.n);
-      else if (unit === 'کارتن') conv = sum(gz, x => x.n / x.mb);
-      else { conv = sum(gz, x => x.n * (parseCompany(x.name) || parseTrade(w ? w.desc : '') || 0)); if (unit === 'گرم') conv *= 1000; }
+      let conv = 0;
+      for (const x of gz) conv += x.n * calcItemFactor(x, unit, w ? w.desc : '').f;
       const tot = sum(g, x => x.n);
-      conv4.set(i, { n: tot, conv, f: tot ? conv / tot : 0 });
+      conv4.set(i, { n: tot, conv, f: tot ? conv / tot : 0, waste: sum(g, x => x.waste) });
     }
 
     // 5. one trade id for several products
@@ -497,6 +673,8 @@ const Logic = (() => {
     const cnt = (arr, f) => arr.filter(f).length;
     const counts = {
       common: s1.length, eq: cnt(s1, x => x.res === 'برابر'), neq: cnt(s1, x => x.res === 'نابرابر'),
+      unitDiff: cnt(s1, x => x.uDiff),
+      usableNeqReal: cnt([...TR.values()], x => Math.abs(x.q - x.qReal) >= 0.001),
       onlyAnbar: cnt(s2, x => x.o === 1),
       tradeNotWh: cnt(s2, x => x.res.startsWith('در سامانه تجارت هست')),
       whNotTrade: cnt(s2, x => x.res.startsWith('در سامانه انبار هست')),
@@ -505,18 +683,18 @@ const Logic = (() => {
       onlyWh: cnt(s2, x => x.res === 'فقط در سامانه انبار'),
       emptyUrgent: cnt(s3, x => x.n > 0), emptyZero: cnt(s3, x => x.n === 0),
       short: cnt(s4, x => x.o === 1), surplus: cnt(s4, x => x.o === 0), equal: cnt(s4, x => x.o === 2),
+      factorConflicts, wasteExcludedItems,
       multi: new Set(s5.map(x => x.tid)).size, stale: s6.length,
     };
-    return { s1, s2, s3, s4, s5, s6, newest, counts, TR, AN, byTid, conv4, nameOf };
+    return { s1, s2, s3, s4, s5, s6, newest, counts, TR, AN, BASE, hasBase, cardexPostal, byTid, conv4, nameOf };
   }
 
-  /* ---------- invoice check ---------- */
+  /* ---------- invoice check (single JSON) ---------- */
   function parseInvoices(text) {
-    const t = String(text).replace(/^﻿/, '').trim();
+    const t = String(text).replace(/^\ufeff/, '').trim();
     let docs = [];
     try { const j = JSON.parse(t); docs = Array.isArray(j) ? j : [j]; }
     catch (e) {
-      // several JSON objects pasted one after another
       let depth = 0, start = -1, inS = false, esc = false;
       for (let k = 0; k < t.length; k++) {
         const ch = t[k];
@@ -563,79 +741,218 @@ const Logic = (() => {
     return out;
   }
 
-  /* ---------- batch of unsent invoices ----------
-     Invoices are taken in date order (then invoice number). An invoice can be sent only if
-     every line fits in what is left of the chosen stock source(s); when it fits, its amounts
-     are deducted from each chosen source so later invoices see the reduced stock.
-     basis: list of sources — 'ntsw' (سامانه تجارت), 'anbar' (انبار تامین, in trade units), 'cardex' (سامانه انبار). */
-  const SRC_LABEL = { ntsw: 'سامانه تجارت', anbar: 'انبار تامین', cardex: 'سامانه انبار' };
-  function stockOf(R, src, code) {
-    if (src === 'ntsw') return R.TR.has(code) ? R.TR.get(code).q : undefined;
+  /* ---------- batch of unsent invoices ---------- */
+  const SRC_LABEL = { ntsw: 'سامانه تجارت', anbar: 'انبار کارآمد', cardex: 'سامانه انبار' };
+  function stockOf(R, src, code, ntswMode = 'usable') {
+    if (src === 'ntsw') {
+      if (!R.TR.has(code)) return undefined;
+      const t = R.TR.get(code);
+      return ntswMode === 'real' ? t.qReal : t.q;
+    }
     if (src === 'cardex') return R.AN.has(code) ? R.AN.get(code).q : undefined;
     const c = R.conv4.get(code);
     if (c) return c.conv;
     return R.byTid.has(code) ? 0 : undefined;
   }
-  function checkBatch(R, rows, basis) {
-    basis = basis && basis.length ? basis : ['ntsw'];
+  function checkBatch(R, rows, opts = {}) {
+    const basis = (Array.isArray(opts) ? opts : opts.basis) || ['ntsw'];
+    const usedBasis = basis.length ? basis : ['ntsw'];
+    const ntswMode = opts.ntswMode === 'real' ? 'real' : 'usable';
+    const order = opts.order || 'date_asc';
+    const strictStruct = !!opts.strictStruct;
+    const expectedPostal = opts.expectedPostal || R.cardexPostal || '';
+
     const invs = new Map();
-    for (const [date, no, buyer, bid, code, n] of rows) {
-      if (!invs.has(no)) invs.set(no, { no, date, buyer, bid, need: new Map(), lines: 0 });
-      const v = invs.get(no); v.lines++;
-      v.need.set(code, (v.need.get(code) || 0) + n);
+    for (const r of rows) {
+      const [date, no, buyer, bid, code, n, lineVal = 0, srcPostal = '', rawIdx = -1] = r;
+      if (!invs.has(no)) {
+        invs.set(no, { no, date, buyer, bid, need: new Map(), lines: 0, value: 0, srcPostals: new Set(), rawIndices: [], structIssues: new Set() });
+      }
+      const v = invs.get(no);
+      v.lines++;
+      v.value += Number(lineVal) || 0;
+      if (rawIdx >= 0) v.rawIndices.push(rawIdx);
+      if (code) v.need.set(code, (v.need.get(code) || 0) + n);
       if (date && (!v.date || date < v.date)) v.date = date;
+      if (srcPostal) v.srcPostals.add(srcPostal);
+      else v.structIssues.add('کدپستی انبار مبدا خالی');
+      if (expectedPostal && srcPostal && srcPostal !== expectedPostal) v.structIssues.add(`کدپستی مبدا (${srcPostal}) ≠ انبار شعبه (${expectedPostal})`);
+      if (!bid || !/^\d{10,11}$/.test(bid)) v.structIssues.add('شناسه/کدملی خریدار نامعتبر');
+      if (!code || !/^\d{13}$/.test(code)) v.structIssues.add('شناسه کالا نامعتبر');
+      if (!(n > 0)) v.structIssues.add('مقدار صفر یا نامعتبر');
     }
-    const pad = d => d.split('/').map((x, i) => i ? x.padStart(2, '0') : x).join('/');
-    const list = [...invs.values()].sort((a, b) => (pad(a.date) < pad(b.date) ? -1 : pad(a.date) > pad(b.date) ? 1 : 0) || (a.no < b.no ? -1 : a.no > b.no ? 1 : 0));
+
+    const pad = d => String(d || '').split('/').map((x, i) => i ? x.padStart(2, '0') : x).join('/');
+    const cmpNo = (a, b) => {
+      const na = Number(a), nb = Number(b);
+      if (isFinite(na) && isFinite(nb) && na !== nb) return na - nb;
+      return a < b ? -1 : a > b ? 1 : 0;
+    };
+    const cmpDateAsc = (a, b) => (pad(a.date) < pad(b.date) ? -1 : pad(a.date) > pad(b.date) ? 1 : 0) || cmpNo(a.no, b.no);
+
     const init = {}, rem = {};
-    for (const s of basis) { init[s] = new Map(); rem[s] = new Map(); }
+    for (const s of usedBasis) { init[s] = new Map(); rem[s] = new Map(); }
     const codes = new Map();
     const C = code => {
       if (!codes.has(code)) {
         const t = R.TR.get(code);
-        const c = { code, name: R.nameOf(code) || '—', unit: t ? t.unit : '', qT: stockOf(R, 'ntsw', code) ?? null, qA: stockOf(R, 'anbar', code) ?? null, qW: stockOf(R, 'cardex', code) ?? null, demand: 0, invs: 0, blocked: 0, missing: [] };
-        for (const s of basis) { const v = stockOf(R, s, code); if (v === undefined) c.missing.push(SRC_LABEL[s]); else { init[s].set(code, v); rem[s].set(code, v); } }
-        c.base = c.missing.length ? null : Math.min(...basis.map(s => init[s].get(code)));
+        const c = {
+          code, name: R.nameOf(code) || '—', unit: t ? t.unit : '',
+          qT: stockOf(R, 'ntsw', code, ntswMode) ?? null,
+          qA: stockOf(R, 'anbar', code) ?? null,
+          qW: stockOf(R, 'cardex', code) ?? null,
+          demand: 0, invs: 0, blocked: 0, unlockAlone: 0, unlockValue: 0, missing: [],
+        };
+        for (const s of usedBasis) {
+          const v = stockOf(R, s, code, ntswMode);
+          if (v === undefined) c.missing.push(SRC_LABEL[s]);
+          else { init[s].set(code, v); rem[s].set(code, v); }
+        }
+        c.base = c.missing.length ? null : Math.min(...usedBasis.map(s => init[s].get(code)));
         codes.set(code, c);
       }
       return codes.get(code);
     };
+
+    // Pre-register all codes so max_count heuristic knows total scarcity
+    const invList = [...invs.values()];
+    for (const v of invList) {
+      for (const [code] of v.need) C(code);
+    }
+
+    if (order === 'date_desc') {
+      invList.sort((a, b) => -cmpDateAsc(a, b));
+    } else if (order === 'max_value') {
+      invList.sort((a, b) => b.value - a.value || cmpDateAsc(a, b));
+    } else if (order === 'max_count') {
+      const weightOf = v => {
+        let w = 0;
+        for (const [code, n] of v.need) {
+          const b = codes.get(code)?.base;
+          w += (b && b > 0) ? (n / b) : 1e6;
+        }
+        return w;
+      };
+      invList.sort((a, b) => weightOf(a) - weightOf(b) || a.need.size - b.need.size || cmpDateAsc(a, b));
+    } else {
+      invList.sort(cmpDateAsc);
+    }
+
     const EPS = 1e-6, r3 = x => +(+x).toFixed(3);
-    const out = list.map((v, idx) => {
-      const reasons = []; let notDef = false, lackAlone = false;
+    let okValue = 0, totalValue = 0, structWarnCount = 0;
+    const readyRawIndices = [];
+    const blockedRawIndices = [];
+
+    const out = invList.map((v, idx) => {
+      totalValue += v.value;
+      const structArr = [...v.structIssues];
+      if (structArr.length) structWarnCount++;
+      const reasons = [], blockedTids = [];
+      let notDef = false, lackAlone = false;
+
       for (const [code, n] of v.need) {
-        const c = C(code); c.demand += n; c.invs++;
-        if (c.missing.length) { notDef = true; reasons.push(`${code} (در ${c.missing.join(' و ')} تعریف نشده)`); c.blocked++; continue; }
-        const short = basis.filter(s => n > rem[s].get(code) + EPS);
+        const c = C(code);
+        c.demand += n;
+        c.invs++;
+        if (c.missing.length) {
+          notDef = true;
+          blockedTids.push(code);
+          reasons.push(`${code} (در ${c.missing.join(' و ')} تعریف نشده)`);
+          c.blocked++;
+          continue;
+        }
+        const short = usedBasis.filter(s => n > rem[s].get(code) + EPS);
         if (short.length) {
-          if (basis.some(s => n > init[s].get(code) + EPS)) lackAlone = true;
+          if (usedBasis.some(s => n > init[s].get(code) + EPS)) lackAlone = true;
+          blockedTids.push(code);
           reasons.push(`${code} (نیاز ${r3(n)}؛ ${short.map(s => `مانده ${SRC_LABEL[s]} ${r3(Math.max(0, rem[s].get(code)))}`).join('، ')})`);
           c.blocked++;
         }
       }
+
       let st;
-      if (!reasons.length) { st = 'قابل ارسال'; for (const [code, n] of v.need) for (const s of basis) rem[s].set(code, rem[s].get(code) - n); }
-      else if (notDef) st = 'کالا تعریف نشده';
-      else if (lackAlone) st = 'موجودی کافی نیست';
-      else st = 'کافی نیست به‌خاطر فاکتورهای قبلی';
+      if (strictStruct && structArr.length) {
+        st = 'خطای ساختاری';
+      } else if (!reasons.length) {
+        st = 'قابل ارسال';
+        okValue += v.value;
+        for (const [code, n] of v.need) for (const s of usedBasis) rem[s].set(code, rem[s].get(code) - n);
+      } else if (notDef) {
+        st = 'کالا تعریف نشده';
+      } else if (lackAlone) {
+        st = 'موجودی کافی نیست';
+      } else {
+        st = 'کافی نیست به‌خاطر فاکتورهای قبلی';
+      }
+
+      if (st === 'قابل ارسال') {
+        for (const ri of v.rawIndices) readyRawIndices.push(ri);
+      } else {
+        for (const ri of v.rawIndices) blockedRawIndices.push(ri);
+        if (blockedTids.length === 1 && (!strictStruct || !structArr.length)) {
+          const only = codes.get(blockedTids[0]);
+          if (only) { only.unlockAlone++; only.unlockValue += v.value; }
+        }
+      }
+
       let alone = 'بله';
-      for (const [code, n] of v.need) { const c = codes.get(code); if (c.missing.length || basis.some(s => n > init[s].get(code) + EPS)) { alone = 'خیر'; break; } }
-      return { seq: idx + 1, no: v.no, date: v.date, buyer: v.buyer, lines: v.need.size, bad: reasons.length, st, alone, codes: reasons.join('، ') };
+      for (const [code, n] of v.need) {
+        const c = codes.get(code);
+        if (c.missing.length || usedBasis.some(s => n > init[s].get(code) + EPS)) { alone = 'خیر'; break; }
+      }
+      return {
+        seq: idx + 1, no: v.no, date: v.date, buyer: v.buyer, lines: v.need.size, value: Math.round(v.value),
+        bad: reasons.length, st, alone,
+        struct: structArr.length ? structArr.join('، ') : 'سالم',
+        hasStruct: structArr.length > 0,
+        codes: reasons.join('، ')
+      };
     });
-    const items = [...codes.values()].map(c => ({
-      ...c, short: c.base === null ? c.demand : Math.max(0, c.demand - c.base),
-      after: c.missing.length ? null : Math.min(...basis.map(s => rem[s].get(c.code))),
-      kind: c.missing.length ? `مانع ارسال – در ${c.missing.join(' و ')} تعریف نشده` : c.blocked ? 'مانع ارسال – کسری موجودی' : (c.demand > c.base + EPS ? 'کسری کل دارد، فعلاً مانع نشده' : 'کافی'),
-    })).sort((a, b) => b.blocked - a.blocked || b.short - a.short);
+
+    const items = [...codes.values()].map(c => {
+      const short = c.base === null ? c.demand : Math.max(0, c.demand - c.base);
+      const after = c.missing.length ? null : Math.min(...usedBasis.map(s => rem[s].get(c.code)));
+      let diag = 'کافی';
+      if (c.missing.length) {
+        diag = c.qA !== null && c.qA > EPS
+          ? `در ${c.missing.join(' و ')} نیست — در کارآمد موجود است`
+          : `در ${c.missing.join(' و ')} تعریف نشده`;
+      } else if (c.blocked > 0) {
+        if (c.qA !== null && c.qA + EPS >= c.demand * 0.9) diag = 'در کارآمد موجود است — خرید/انتقال در تجارت ثبت شود';
+        else if (c.qA !== null && c.qA > (c.base || 0) + EPS) diag = 'انبار کارآمد بیشتر از تجارت است (کسری جزئی)';
+        else diag = 'کمبود واقعی در انبار';
+      } else if (c.demand > c.base + EPS) {
+        diag = 'کسری کل دارد، فعلاً مانع نشده';
+      }
+      return {
+        ...c,
+        short,
+        after,
+        unlockValue: Math.round(c.unlockValue),
+        kind: c.missing.length ? `مانع ارسال – در ${c.missing.join(' و ')} تعریف نشده` : c.blocked ? 'مانع ارسال – کسری موجودی' : (c.demand > c.base + EPS ? 'کسری کل دارد، فعلاً مانع نشده' : 'کافی'),
+        diag,
+      };
+    }).sort((a, b) => b.unlockAlone - a.unlockAlone || b.blocked - a.blocked || b.short - a.short);
+
     const cnt = f => out.filter(f).length;
+    const allDates = invList.map(x => pad(x.date)).filter(Boolean).sort();
     const counts = {
       invoices: out.length, lines: rows.length, ok: cnt(x => x.st === 'قابل ارسال'),
       aloneOk: cnt(x => x.alone === 'بله'), notDef: cnt(x => x.st === 'کالا تعریف نشده'),
       lack: cnt(x => x.st === 'موجودی کافی نیست'), lackSeq: cnt(x => x.st.startsWith('کافی نیست به‌خاطر')),
+      structBlocked: cnt(x => x.st === 'خطای ساختاری'),
+      structWarn: structWarnCount,
       blockers: items.filter(x => x.blocked > 0).length,
-      dateFrom: list.length ? list[0].date : '', dateTo: list.length ? list[list.length - 1].date : '',
+      okValue: Math.round(okValue),
+      totalValue: Math.round(totalValue),
+      dateFrom: allDates.length ? allDates[0] : '',
+      dateTo: allDates.length ? allDates[allDates.length - 1] : '',
     };
-    return { invoices: out, items, counts, basis: basis.map(s => SRC_LABEL[s]) };
+    return {
+      invoices: out, items, counts,
+      basis: usedBasis.map(s => SRC_LABEL[s]),
+      readyRawIndices, blockedRawIndices,
+    };
   }
 
   /* ---------- chunking for storage ---------- */
@@ -651,7 +968,7 @@ const Logic = (() => {
     return chunks;
   }
 
-  return { KINDS, compact, build, parseInvoices, checkInvoice, checkBatch, chunkRows, parseCompany, parseTrade, normDigits };
+  return { KINDS, compact, build, parseInvoices, checkInvoice, checkBatch, chunkRows, parseCompany, parseTrade, normDigits, normHead };
 })();
 if (typeof module !== 'undefined') module.exports = Logic;
 
@@ -659,8 +976,20 @@ if (typeof module !== 'undefined') module.exports = Logic;
 <script>
 (() => {
 const $ = s => document.querySelector(s);
-const SRC = ['ntsw', 'cardex', 'anbar'];
-const S = { meta: {}, data: {}, R: null, db: null, user: null, uid: null, names: {}, hist: [], sheet: 's4', shown: 400, inv: null, loading: {} };
+const BRANCH_SRC = ['ntsw', 'cardex', 'anbar'];
+const ALL_SRC = ['ntsw', 'cardex', 'anbar', 'base'];
+const BRANCH_LABEL = { tabriz: 'تبریز', ardabil: 'اردبیل' };
+const BRANCH_POSTAL = { tabriz: '5197165816', ardabil: '5618414333' };
+const storeKeyOf = (branch, k) => (k === 'base' || branch === 'tabriz') ? k : `${branch}__${k}`;
+
+const S = {
+  branch: 'tabriz',
+  storeData: {}, storeMeta: {}, loaded: {}, remote: {}, loading: {},
+  meta: {}, data: {}, R: null, db: null, user: null, uid: null, names: {}, hist: [],
+  sheet: 's4', shown: 400, inv: null, batch: null
+};
+try { const b = localStorage.getItem('bakhtar-branch'); if (b === 'ardabil' || b === 'tabriz') S.branch = b; } catch (e) {}
+
 const fa = (n, d = 2) => (n === null || n === undefined || n === '') ? '—' : Number(n).toLocaleString('fa-IR', { maximumFractionDigits: d });
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const jdate = iso => { try { return new Date(iso).toLocaleString('fa-IR', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } };
@@ -672,77 +1001,112 @@ const ago = iso => {
 };
 function say(text, kind) { const m = $('#msg'); m.hidden = !text; m.textContent = text || ''; m.className = 'msg' + (kind ? ' ' + kind : ''); }
 
+function syncBranchState() {
+  S.data = {}; S.meta = {};
+  for (const k of ALL_SRC) {
+    const sk = storeKeyOf(S.branch, k);
+    if (S.storeData[sk]) S.data[k] = S.storeData[sk];
+    if (S.storeMeta[sk]) S.meta[k] = S.storeMeta[sk];
+  }
+  document.querySelectorAll('#branchSwitch button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.branch === S.branch)));
+}
+
 /* ---------- sheet definitions ---------- */
 const pillClass = t => {
   t = String(t);
-  if (t === 'قابل ارسال' || t === 'بله') return 'p-good';
-  if (t.startsWith('کسری کل دارد')) return 'p-warn';
-  if (t === 'خیر') return 'p-bad';
-  if (/نابرابر|کسری|کافی نیست|تعریف نشده/.test(t)) return 'p-bad';
-  if (/فوری|کمتر از ۱۰٪|فقط در|نیست/.test(t)) return 'p-warn';
+  if (t === 'قابل ارسال' || t === 'بله' || t === 'سالم') return 'p-good';
+  if (t.startsWith('کسری کل دارد') || t.includes('اختلاف واحد') || t.includes('جزئی')) return 'p-warn';
+  if (t === 'خیر' || t === 'خطای ساختاری') return 'p-bad';
+  if (/نابرابر|کسری|کافی نیست|تعریف نشده|کمبود واقعی/.test(t)) return 'p-bad';
+  if (/فوری|کمتر از ۱۰٪|فقط در|نیست|در کارآمد موجود/.test(t)) return 'p-warn';
   if (/اضافه/.test(t)) return 'p-info';
   if (/عادی/.test(t)) return 'p-mute';
   if (/برابر|کافی/.test(t)) return 'p-good';
   return 'p-mute';
 };
 const SHEETS = {
-  s1: { tab: '۱ تجارت با سامانه انبار', note: 'موجودی هر شناسه در سامانه جامع تجارت (NTSW) با سامانه انبار (کاردکس) برابر است؟', filter: 'res',
-    cols: [['id', 'شناسه کالا', 'code'], ['name', 'نام کالا', 'wide'], ['unitT', 'واحد تجارت'], ['qT', 'موجودی تجارت', 'n'], ['unitW', 'واحد انبار'], ['qW', 'موجودی سامانه انبار', 'n'], ['diff', 'اختلاف', 'n'], ['res', 'نتیجه', 'pill']] },
-  s2: { tab: '۲ کالاهای جاافتاده', note: 'شناسه‌هایی که در هر سه جا (انبار تامین، سامانه تجارت، سامانه انبار) نیستند. کالاهایی که فقط در انبار تامین تعریف شده‌اند و موجودی صفر دارند نیامده‌اند.', filter: 'res',
-    cols: [['id', 'شناسه کالا', 'code'], ['name', 'نام کالا', 'wide'], ['inA', 'انبار تامین', 'yn'], ['inT', 'سامانه تجارت', 'yn'], ['inW', 'سامانه انبار', 'yn'], ['nA', 'تعداد در انبار تامین', 'n'], ['qT', 'موجودی تجارت', 'n'], ['qW', 'موجودی سامانه انبار', 'n'], ['res', 'نتیجه', 'pill']] },
-  s3: { tab: '۳ شناسه خالی در انبار تامین', note: 'کالاهای انبار تامین که «شناسه سامانه تجارت» ندارند؛ اول کالاهای دارای موجودی.', filter: 'pri',
+  s1: { tab: '۱ تجارت با سامانه انبار', note: 'مقایسه موجودی قابل استفاده و واقعی در سامانه جامع تجارت (NTSW) با موجودی قابل برداشت در سامانه انبار (کاردکس) + کنترل اختلاف واحد.', filter: 'res',
+    cols: [['id', 'شناسه کالا', 'code'], ['name', 'نام کالا', 'wide'], ['unitT', 'واحد تجارت'], ['qT', 'قابل استفاده تجارت', 'n'], ['qReal', 'واقعی تجارت', 'n'], ['unitW', 'واحد سامانه انبار'], ['qW', 'موجودی سامانه انبار', 'n'], ['diff', 'اختلاف', 'n'], ['res', 'نتیجه', 'pill'], ['note', 'توضیح', 'note']] },
+  s2: { tab: '۲ کالاهای جاافتاده', note: 'شناسه‌هایی که در هر سه جا (انبار کارآمد، سامانه تجارت، سامانه انبار) نیستند. کالاهای فقط کارآمد با موجودی صفر نیامده‌اند.', filter: 'res',
+    cols: [['id', 'شناسه کالا', 'code'], ['name', 'نام کالا', 'wide'], ['inA', 'انبار کارآمد', 'yn'], ['inT', 'سامانه تجارت', 'yn'], ['inW', 'سامانه انبار', 'yn'], ['nA', 'تعداد در کارآمد', 'n'], ['qT', 'موجودی تجارت', 'n'], ['qW', 'موجودی سامانه انبار', 'n'], ['res', 'نتیجه', 'pill']] },
+  s3: { tab: '۳ شناسه خالی در کارآمد', note: 'کالاهای گزارش انبار کارآمد که «شناسه سامانه تجارت» ندارند؛ اول کالاهای دارای موجودی.', filter: 'pri',
     cols: [['code', 'کد کالا', 'code'], ['name', 'نام کالا', 'wide'], ['sup', 'تامین کننده'], ['n', 'تعداد موجود', 'n'], ['pri', 'اولویت', 'pill'], ['md', 'شناسه مودیان', 'code'], ['sug', 'پیشنهاد', 'note']] },
-  s4: { tab: '۴ مقدار تجارت با انبار تامین', note: 'موجودی سامانه تجارت در برابر موجودی واقعی انبار تامین (تعداد × وزن یا حجم هر عدد، به واحد سامانه تجارت). اختلاف کمتر از ۰٫۵٪ «برابر» حساب شده.', filter: 'res',
-    cols: [['id', 'شناسه کالا', 'code'], ['name', 'نام کالا', 'wide'], ['unit', 'واحد تجارت'], ['q', 'موجودی تجارت', 'n'], ['n', 'تعداد در انبار تامین', 'n'], ['f', 'مقدار هر عدد', 'n'], ['conv', 'انبار تامین به واحد تجارت', 'n'], ['diff', 'اختلاف', 'n'], ['res', 'نتیجه', 'pill'], ['note', 'توضیح', 'note']] },
-  s5: { tab: '۵ یک شناسه برای چند کالا', note: 'در انبار تامین، چند کالای مختلف (با موجودی) زیر یک شناسه تجارت ثبت شده‌اند؛ بهتر است هر کدام شناسه خودش را داشته باشد.', filter: null,
-    cols: [['tid', 'شناسه سامانه تجارت', 'code'], ['code', 'کد کالا', 'code'], ['name', 'نام کالا در انبار تامین', 'wide'], ['n', 'تعداد موجود', 'n'], ['cnt', 'تعداد کالا با این شناسه', 'n']] },
+  s4: { tab: '۴ مقدار تجارت با انبار کارآمد', note: 'موجودی سامانه تجارت در برابر موجودی واقعی انبار کارآمد (در صورت بارگذاری اطلاعات پایه کالا از ستون دقیق «ضریب» استفاده می‌شود). اختلاف کمتر از ۰٫۵٪ «برابر» حساب شده.', filter: 'res',
+    cols: [['id', 'شناسه کالا', 'code'], ['name', 'نام کالا', 'wide'], ['unit', 'واحد تجارت'], ['q', 'موجودی تجارت', 'n'], ['n', 'تعداد مؤثر کارآمد', 'n'], ['waste', 'ضایعات', 'n'], ['f', 'ضریب تبدیل', 'n'], ['fSrc', 'منبع ضریب'], ['conv', 'کارآمد به واحد تجارت', 'n'], ['diff', 'اختلاف', 'n'], ['res', 'نتیجه', 'pill'], ['note', 'توضیح', 'note']] },
+  s5: { tab: '۵ یک شناسه برای چند کالا', note: 'در انبار کارآمد، چند کالای مختلف (با موجودی) زیر یک شناسه تجارت ثبت شده‌اند.', filter: null,
+    cols: [['tid', 'شناسه سامانه تجارت', 'code'], ['code', 'کد کالا', 'code'], ['name', 'نام کالا در انبار کارآمد', 'wide'], ['n', 'تعداد موجود', 'n'], ['cnt', 'تعداد کالا با این شناسه', 'n']] },
   s6: { tab: '۶ اعلام موجودی قدیمی', note: '', filter: null,
     cols: [['id', 'شناسه کالا', 'code'], ['name', 'نام کالا', 'wide'], ['q', 'موجودی سامانه انبار', 'n'], ['date', 'آخرین اعلام موجودی'], ['age', 'چند روز گذشته', 'n']] },
 };
 const GROUPS = [
-  ['تجارت و سامانه انبار', [['common', 'شناسه‌های مشترک', 's1', ''], ['eq', 'موجودی برابر', 's1', 'good', 'برابر'], ['neq', 'موجودی نابرابر', 's1', 'bad', 'نابرابر']]],
-  ['کالاهای جاافتاده', [['onlyAnbar', 'در انبار تامین با موجودی، نه در تجارت نه در سامانه انبار', 's2', 'bad', 'فقط در انبار تامین – در تجارت و سامانه انبار ثبت نشده'],
+  ['تجارت و سامانه انبار', [
+    ['common', 'شناسه‌های مشترک', 's1', ''],
+    ['eq', 'موجودی و واحد برابر', 's1', 'good', 'برابر'],
+    ['neq', 'موجودی نابرابر', 's1', 'bad', 'نابرابر'],
+    ['unitDiff', 'اختلاف واحد (مثل جفت ≠ عدد)', 's1', 'warn', '', 'واحد تجارت'],
+    ['usableNeqReal', 'قابل استفاده ≠ واقعی در NTSW', 's1', 'warn', '', 'قابل استفاده']
+  ]],
+  ['کالاهای جاافتاده', [
+    ['onlyAnbar', 'در کارآمد با موجودی، نه در تجارت نه در سامانه انبار', 's2', 'bad', 'فقط در انبار تامین – در تجارت و سامانه انبار ثبت نشده'],
     ['tradeNotWh', 'در تجارت هست، در سامانه انبار نیست', 's2', 'warn', 'در سامانه تجارت هست، ولی در سامانه انبار نیست'],
     ['whNotTrade', 'در سامانه انبار هست، در تجارت نیست', 's2', 'warn', 'در سامانه انبار هست، ولی در سامانه تجارت نیست'],
-    ['notInAnbar', 'در هر دو سامانه هست، در انبار تامین تعریف نشده', 's2', 'warn', 'در تجارت و سامانه انبار هست، ولی در انبار تامین تعریف نشده'],
-    ['onlyTrade', 'فقط در سامانه تجارت', 's2', 'warn', 'فقط در سامانه تجارت – نه در سامانه انبار، نه در انبار تامین']]],
-  ['شناسه خالی در انبار تامین', [['emptyUrgent', 'بدون شناسه تجارت، دارای موجودی (فوری)', 's3', 'bad', 'فوری – موجودی دارد'], ['emptyZero', 'بدون شناسه تجارت، موجودی صفر', 's3', '', 'عادی – موجودی صفر']]],
-  ['مقدار تجارت با انبار تامین', [['short', 'کسری انبار (انبار تامین کمتر از تجارت)', 's4', 'bad', 'کسری انبار'], ['surplus', 'اضافه انبار (انبار تامین بیشتر از تجارت)', 's4', 'warn', 'اضافه انبار'], ['equal', 'مقدار برابر', 's4', 'good', 'برابر'],
-    ['multi', 'شناسه‌ای که برای چند کالا استفاده شده', 's5', 'warn'], ['stale', 'اعلام موجودی سامانه انبار قدیمی‌تر از ۷ روز', 's6', 'warn']]],
+    ['notInAnbar', 'در هر دو سامانه هست، در کارآمد تعریف نشده', 's2', 'warn', 'در تجارت و سامانه انبار هست، ولی در انبار تامین تعریف نشده'],
+    ['onlyTrade', 'فقط در سامانه تجارت', 's2', 'warn', 'فقط در سامانه تجارت – نه در سامانه انبار، نه در انبار تامین']
+  ]],
+  ['شناسه خالی و کیفیت پایه', [
+    ['emptyUrgent', 'بدون شناسه تجارت، دارای موجودی (فوری)', 's3', 'bad', 'فوری – موجودی دارد'],
+    ['emptyZero', 'بدون شناسه تجارت، موجودی صفر', 's3', '', 'عادی – موجودی صفر'],
+    ['factorConflicts', 'تعارض ضریب پایه با وزن نام کالا', 's4', 'warn', '', 'تعارض ضریب'],
+    ['wasteExcludedItems', 'کالاهای دارای ضایعات (حذف‌شده از مقایسه)', 's4', '', '', 'ضایعات حذف‌شده']
+  ]],
+  ['مقدار تجارت با انبار کارآمد', [
+    ['short', 'کسری انبار (کارآمد کمتر از تجارت)', 's4', 'bad', 'کسری انبار'],
+    ['surplus', 'اضافه انبار (کارآمد بیشتر از تجارت)', 's4', 'warn', 'اضافه انبار'],
+    ['equal', 'مقدار برابر', 's4', 'good', 'برابر'],
+    ['multi', 'شناسه‌ای که برای چند کالا استفاده شده', 's5', 'warn'],
+    ['stale', 'اعلام موجودی سامانه انبار قدیمی‌تر از ۷ روز', 's6', 'warn']
+  ]],
 ];
 
 /* ---------- rendering ---------- */
 function renderSources() {
-  for (const k of SRC) {
+  for (const k of ALL_SRC) {
     const el = $('#src-' + k), m = S.meta[k];
+    if (!el) continue;
     el.classList.toggle('missing', !m);
-    el.querySelector('.f').textContent = m ? m.fileName : 'فایلی بارگذاری نشده';
-    el.querySelector('.t').textContent = m ? `${fa(m.rows, 0)} ردیف • ${ago(m.at)}${m.by && S.names[m.by] ? ' • ' + S.names[m.by] : ''}` : 'این فایل را بیندازید';
+    el.querySelector('.f').textContent = m ? m.fileName : (k === 'base' ? 'بارگذاری نشده (تخمین از نام)' : 'فایلی بارگذاری نشده');
+    el.querySelector('.t').textContent = m
+      ? `${fa(m.rows, 0)} ردیف • ${ago(m.at)}${m.by && S.names[m.by] ? ' • ' + S.names[m.by] : ''}`
+      : (k === 'base' ? 'اختیاری — برای محاسبه دقیق با ستون ضریب' : `شعبه ${BRANCH_LABEL[S.branch]} — فایل را بیندازید`);
     el.title = m ? jdate(m.at) : '';
   }
 }
 function rebuild() {
-  if (!SRC.some(k => S.data[k])) { S.R = null; renderReport(); return; }
-  S.R = Logic.build(S.data);
+  if (!BRANCH_SRC.some(k => S.data[k])) { S.R = null; renderReport(); if (S.batch) runBatch(); return; }
+  const excludeWaste = $('#optExcludeWaste') ? $('#optExcludeWaste').checked : true;
+  S.R = Logic.build(S.data, { excludeWaste });
   SHEETS.s6.note = S.R.newest ? `کالاهایی که آخرین اعلام موجودی‌شان در سامانه انبار بیش از ۷ روز قبل از آخرین اعلام (${S.R.newest}) است.` : 'فایل سامانه انبار بارگذاری نشده.';
+  SHEETS.s4.note = S.R.hasBase
+    ? `تبدیل دقیق با ستون «ضریب» فایل اطلاعات پایه کالا (${fa(S.R.BASE.size, 0)} کالا)${excludeWaste ? ' و حذف انبار ضایعات' : ' (شامل ضایعات)'}. اختلاف کمتر از ۰٫۵٪ «برابر» حساب شده.`
+    : `اطلاعات پایه کالا بارگذاری نشده؛ تبدیل بر اساس وزن نام کالا و واحد است. برای دقت ۱۰۰٪ فایل «اطلاعات_پایه_کالا.xlsx» را هم بارگذاری کنید.`;
   renderReport();
   if (S.inv) runInvoice(false);
   if (S.batch) runBatch();
 }
 function renderReport() {
   const g = $('#groups');
-  if (!S.R) { g.innerHTML = '<div class="group empty">هنوز فایلی بارگذاری نشده. سه فایل NTSW، کاردکس و انبار تامین را در کادر بالا بیندازید.</div>'; $('#tbl').innerHTML = ''; return; }
-  const missing = SRC.filter(k => !S.data[k]).map(k => Logic.KINDS[k].label);
-  g.innerHTML = GROUPS.map(([title, rows]) => `<div class="group"><h3>${title}</h3>${rows.map(([k, label, sh, cls, f]) => {
-    const v = S.R.counts[k]; const c = v === 0 ? 'zero' : cls;
-    return `<button class="row ${c}" data-sheet="${sh}" data-f="${esc(f || '')}"><span>${label}</span><b>${fa(v, 0)}</b></button>`;
-  }).join('')}</div>`).join('') + (missing.length ? `<div class="group"><h3>کامل نیست</h3><span class="sheet-note">این فایل‌ها هنوز بارگذاری نشده‌اند و نتیجه بدون آن‌هاست: ${missing.join('، ')}</span></div>` : '');
-  g.querySelectorAll('.row').forEach(b => b.onclick = () => { openSheet(b.dataset.sheet, b.dataset.f); $('#sheetTabs').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  if (!S.R) { g.innerHTML = `<div class="group empty">برای شعبه ${BRANCH_LABEL[S.branch]} هنوز فایلی بارگذاری نشده. فایل‌های NTSW، کاردکس و انبار کارآمد را در کادر بالا بیندازید.</div>`; $('#tbl').innerHTML = ''; $('#sheetTabs').innerHTML = ''; return; }
+  const missing = BRANCH_SRC.filter(k => !S.data[k]).map(k => Logic.KINDS[k].label);
+  g.innerHTML = GROUPS.map(([title, rows]) => `<div class="group"><h3>${title}</h3>${rows.map(([k, label, sh, cls, f, q]) => {
+    const v = S.R.counts[k] ?? 0; const c = v === 0 ? 'zero' : cls;
+    return `<button class="row ${c}" data-sheet="${sh}" data-f="${esc(f || '')}" data-q="${esc(q || '')}"><span>${label}</span><b>${fa(v, 0)}</b></button>`;
+  }).join('')}</div>`).join('') + (missing.length ? `<div class="group"><h3>فایل‌های بارگذاری‌نشده (${BRANCH_LABEL[S.branch]})</h3><span class="sheet-note">این فایل‌ها هنوز برای شعبه ${BRANCH_LABEL[S.branch]} بارگذاری نشده‌اند: ${missing.join('، ')}</span></div>` : '');
+  g.querySelectorAll('.row').forEach(b => b.onclick = () => { openSheet(b.dataset.sheet, b.dataset.f, b.dataset.q || ''); $('#sheetTabs').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   $('#sheetTabs').innerHTML = Object.entries(SHEETS).map(([k, d]) => `<button role="tab" data-s="${k}" aria-selected="${k === S.sheet}">${d.tab} <span class="num">(${fa(S.R[k].length, 0)})</span></button>`).join('');
-  $('#sheetTabs').querySelectorAll('button').forEach(b => b.onclick = () => openSheet(b.dataset.s, ''));
+  $('#sheetTabs').querySelectorAll('button').forEach(b => b.onclick = () => openSheet(b.dataset.s, '', ''));
   renderFilter(); renderTable();
 }
-function openSheet(k, f) { S.sheet = k; S.shown = 400; $('#q').value = ''; renderReport(); if (f !== undefined) { $('#flt').value = f; renderTable(); } }
+function openSheet(k, f, q = '') { S.sheet = k; S.shown = 400; $('#q').value = q || ''; renderReport(); if (f !== undefined) { $('#flt').value = f; renderTable(); } }
 function renderFilter() {
   const d = SHEETS[S.sheet], sel = $('#flt'), cur = sel.value;
   sel.hidden = !d.filter;
@@ -754,6 +1118,7 @@ function renderFilter() {
 function cell(r, [k, , t]) {
   const v = r[k];
   if (t === 'n') return `<td class="n${typeof v === 'number' && v < 0 ? ' neg' : ''}">${fa(v, 3)}</td>`;
+  if (t === 'int') return `<td class="n">${fa(v, 0)}</td>`;
   if (t === 'code') return `<td class="code">${esc(v)}</td>`;
   if (t === 'pill') return `<td><span class="pill ${pillClass(v)}">${esc(v)}</span></td>`;
   if (t === 'yn') return `<td><span class="yn ${v ? 'y' : 'n'}">${v ? 'هست' : 'نیست'}</span></td>`;
@@ -776,6 +1141,23 @@ function renderTable() {
 $('#q').addEventListener('input', () => { S.shown = 400; renderTable(); });
 $('#flt').addEventListener('change', () => { S.shown = 400; renderTable(); });
 $('#more').onclick = () => { S.shown = Infinity; renderTable(); };
+$('#optExcludeWaste').addEventListener('change', () => {
+  try { localStorage.setItem('bakhtar-exwaste', $('#optExcludeWaste').checked ? '1' : '0'); } catch (e) {}
+  rebuild();
+});
+try { const ew = localStorage.getItem('bakhtar-exwaste'); if (ew === '0') $('#optExcludeWaste').checked = false; } catch (e) {}
+
+/* branch switcher */
+document.querySelectorAll('#branchSwitch button').forEach(b => b.onclick = () => {
+  const nb = b.dataset.branch;
+  if (!nb || nb === S.branch) return;
+  S.branch = nb;
+  try { localStorage.setItem('bakhtar-branch', nb); } catch (e) {}
+  syncBranchState();
+  renderSources();
+  rebuild();
+  say(`شعبه فعال به «${BRANCH_LABEL[nb]}» تغییر یافت.`);
+});
 
 /* tabs */
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
@@ -785,62 +1167,147 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
 });
 try { const t = localStorage.getItem('bakhtar-tab'); if (t) document.querySelector(`.tabs [data-tab="${t}"]`)?.click(); } catch (e) {}
 
-/* ---------- file reading ---------- */
+/* ---------- resilient file reading (.xlsx / .xls BIFF8 / HTML-xls / XML-xls / Windows-1256) ---------- */
+function decodeTextBest(u8) {
+  let start = 0;
+  if (u8[0] === 0xef && u8[1] === 0xbb && u8[2] === 0xbf) start = 3;
+  else if (u8[0] === 0xff && u8[1] === 0xfe) return new TextDecoder('utf-16le').decode(u8.slice(2));
+  else if (u8[0] === 0xfe && u8[1] === 0xff) return new TextDecoder('utf-16be').decode(u8.slice(2));
+  const slice = start ? u8.slice(start) : u8;
+  const utf8 = new TextDecoder('utf-8').decode(slice);
+  if (!utf8.includes('\uFFFD') && /[\u0600-\u06FF]/.test(utf8)) return utf8;
+  try {
+    const win = new TextDecoder('windows-1256').decode(slice);
+    if (/[\u0600-\u06FF]/.test(win)) return win;
+  } catch (e) {}
+  return utf8;
+}
+function parseSpreadsheetMlXml(text) {
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length) return [];
+  const sheets = [...doc.getElementsByTagNameNS('*', 'Worksheet')];
+  const roots = sheets.length ? sheets : [doc];
+  const out = [];
+  for (const root of roots) {
+    const rows = [];
+    for (const tr of root.getElementsByTagNameNS('*', 'Row')) {
+      const row = [];
+      let colIdx = 0;
+      for (const cell of tr.getElementsByTagNameNS('*', 'Cell')) {
+        const explicit = cell.getAttribute('ss:Index') || cell.getAttribute('Index');
+        if (explicit) colIdx = Math.max(colIdx, Number(explicit) - 1);
+        const dataEl = cell.getElementsByTagNameNS('*', 'Data')[0];
+        row[colIdx] = dataEl ? dataEl.textContent.trim() : '';
+        colIdx++;
+      }
+      if (row.length) rows.push(row);
+    }
+    if (rows.length) out.push(rows);
+  }
+  return out;
+}
 async function readAoa(file) {
   const u8 = new Uint8Array(await file.arrayBuffer());
   const out = [];
-  if ((u8[0] === 0x50 && u8[1] === 0x4b) || (u8[0] === 0xd0 && u8[1] === 0xcf)) {
-    const wb = XLSX.read(u8, { type: 'array' });
-    for (const n of wb.SheetNames) out.push(XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }));
-  } else {
-    const doc = new DOMParser().parseFromString(new TextDecoder('utf-8').decode(u8), 'text/html');
-    for (const t of doc.querySelectorAll('table')) out.push([...t.rows].map(tr => [...tr.cells].map(td => td.textContent.trim())));
+  const isZip = u8[0] === 0x50 && u8[1] === 0x4b;
+  const isOle = u8[0] === 0xd0 && u8[1] === 0xcf;
+  if (isZip || isOle) {
+    try {
+      const wb = XLSX.read(u8, { type: 'array', codepage: 1256 });
+      for (const n of wb.SheetNames) out.push(XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }));
+    } catch (e) {}
   }
-  for (const aoa of out) { const c = Logic.compact(aoa); if (c && c.rows.length) return c; }
+  for (const aoa of out) { const c = Logic.compact(aoa, file.name); if (c && c.rows.length) return c; }
+
+  // Fallback for HTML-table .xls, SpreadsheetML XML .xls, or CSV/TSV
+  const text = decodeTextBest(u8);
+  const textOut = [];
+  if (/<table[\s>]/i.test(text)) {
+    const doc = new DOMParser().parseFromString(text, 'text/html');
+    for (const t of doc.querySelectorAll('table')) {
+      textOut.push([...t.rows].map(tr => [...tr.cells].map(td => td.textContent.replace(/\u00a0/g, ' ').trim())));
+    }
+  }
+  if (!textOut.length && /<Workbook[\s>]|<Worksheet[\s>]/i.test(text)) {
+    textOut.push(...parseSpreadsheetMlXml(text));
+  }
+  if (!textOut.length) {
+    try {
+      const wb = XLSX.read(text, { type: 'string' });
+      for (const n of wb.SheetNames) textOut.push(XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }));
+    } catch (e) {}
+  }
+  for (const aoa of textOut) { const c = Logic.compact(aoa, file.name); if (c && c.rows.length) return c; }
   return null;
 }
+
 async function handleFiles(files) {
   if (!files.length) return;
   say('در حال خواندن فایل‌ها…');
-  const found = {}, bad = [];
+  const found = {}, bad = [], hints = new Set();
   for (const f of files) {
-    try { const c = await readAoa(f); if (c) found[c.kind] = { rows: c.rows, fileName: f.name }; else bad.push(f.name); }
-    catch (e) { bad.push(f.name); }
+    try {
+      const c = await readAoa(f);
+      if (c) {
+        found[c.kind] = { rows: c.rows, fileName: f.name, rawHeaders: c.rawHeaders, rawRows: c.rawRows };
+        if (c.branchHint) hints.add(c.branchHint);
+      } else bad.push(f.name);
+    } catch (e) { bad.push(f.name); }
   }
   if (found.invoices) {
-    S.batch = { rows: found.invoices.rows, fileName: found.invoices.fileName, at: new Date().toISOString(), view: 'inv', shown: 400 };
-    delete found.invoices; runBatch();
-    if (!Object.keys(found).length) { say(''); document.querySelector('.tabs [data-tab="batch"]').click(); return; }
+    S.batch = {
+      rows: found.invoices.rows, rawHeaders: found.invoices.rawHeaders, rawRows: found.invoices.rawRows,
+      fileName: found.invoices.fileName, at: new Date().toISOString(), view: 'inv', shown: 400
+    };
+    delete found.invoices;
+    runBatch();
+    if (!Object.keys(found).length) {
+      say(bad.length ? `فایل فاکتورها خوانده شد؛ شناخته نشد: ${bad.join('، ')}` : '', bad.length ? 'bad' : '');
+      document.querySelector('.tabs [data-tab="batch"]').click();
+      return;
+    }
   }
   const kinds = Object.keys(found);
-  if (!kinds.length) { say(`نوع این فایل(ها) شناخته نشد: ${bad.join('، ')}. ستون‌های «شناسه کالا / موجودی قابل استفاده» (NTSW)، «موجودی قابل برداشت» (کاردکس) یا «شناسه سامانه تجارت / جمع» (انبار تامین) باید در فایل باشد.`, 'bad'); return; }
+  if (!kinds.length) {
+    say(`نوع این فایل(ها) شناخته نشد: ${bad.join('، ')}. ستون‌های NTSW، سامانه انبار، گزارش انبار کارآمد، اطلاعات پایه کالا یا فاکتورهای ارسال‌نشده باید در فایل باشد.`, 'bad');
+    return;
+  }
   const at = new Date().toISOString();
   for (const k of kinds) {
-    S.data[k] = found[k].rows;
-    S.meta[k] = { ...(S.meta[k] || {}), fileName: found[k].fileName, at, by: S.uid, rows: found[k].rows.length, _local: true };
+    const sk = storeKeyOf(S.branch, k);
+    S.storeData[sk] = found[k].rows;
+    S.storeMeta[sk] = { ...(S.storeMeta[sk] || {}), fileName: found[k].fileName, at, by: S.uid, rows: found[k].rows.length, _local: true };
   }
+  syncBranchState();
   renderSources(); rebuild();
   const names = kinds.map(k => Logic.KINDS[k].label).join('، ');
-  if (!S.db) { say(`${names} خوانده شد. ذخیره و همگام‌سازی در این نما در دسترس نیست؛ نتیجه فقط تا بستن صفحه می‌ماند.` + (bad.length ? ` شناخته نشد: ${bad.join('، ')}` : ''), bad.length ? 'bad' : ''); return; }
-  say(`${names} خوانده شد؛ در حال ذخیره برای همه…`);
+  const branchWarn = [...hints].some(h => h !== S.branch)
+    ? ` (توجه: نام ستون/کدپستی فایل بیشتر به شعبه ${BRANCH_LABEL[[...hints].find(h => h !== S.branch)]} می‌خورد؛ در صورت نیاز بالا شعبه را عوض کنید)`
+    : '';
+  if (!S.db) {
+    say(`${names} برای شعبه ${BRANCH_LABEL[S.branch]} خوانده شد.${branchWarn}` + (bad.length ? ` شناخته نشد: ${bad.join('، ')}` : ''), bad.length ? 'bad' : 'good');
+    return;
+  }
+  say(`${names} خوانده شد؛ در حال ذخیره…`);
   try {
-    for (const k of kinds) await saveSource(k, found[k], at);
-    await S.db.collection('history').add({ at, by: S.uid || null, changed: kinds, files: Object.fromEntries(kinds.map(k => [k, found[k].fileName])), counts: S.R.counts });
-    say(`ذخیره شد: ${names}.` + (bad.length ? ` این فایل‌ها شناخته نشد: ${bad.join('، ')}` : ''), bad.length ? 'bad' : 'good');
+    for (const k of kinds) await saveSource(storeKeyOf(S.branch, k), found[k], at);
+    await S.db.collection('history').add({ at, by: S.uid || null, branch: S.branch, changed: kinds, files: Object.fromEntries(kinds.map(k => [k, found[k].fileName])), counts: S.R ? S.R.counts : {} });
+    say(`ذخیره شد (${BRANCH_LABEL[S.branch]}): ${names}.${branchWarn}` + (bad.length ? ` شناخته نشد: ${bad.join('، ')}` : ''), bad.length ? 'bad' : 'good');
   } catch (e) {
-    say(e && e.code === 'invalid_argument' ? 'شما اجازه ذخیره در این صفحه را ندارید؛ نتیجه فقط برای خودتان نمایش داده می‌شود.' : `ذخیره نشد (${e && (e.code || e.message)}). نتیجه روی همین صفحه نمایش داده می‌شود؛ دوباره امتحان کنید.`, 'bad');
+    say(e && e.code === 'invalid_argument' ? 'شما اجازه ذخیره ندارید؛ نتیجه فقط در همین صفحه نمایش داده می‌شود.' : `ذخیره نشد (${e && (e.code || e.message)}). نتیجه در همین صفحه نمایش داده می‌شود.`, 'bad');
   }
 }
-async function saveSource(k, f, at) {
+async function saveSource(sk, f, at) {
   const ver = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const chunks = Logic.chunkRows(f.rows);
-  for (let i = 0; i < chunks.length; i++) await S.db.doc(`chunks/${k}-${ver}-${i}`).set({ rows: chunks[i] });
-  const old = S.remote?.[k];
+  for (let i = 0; i < chunks.length; i++) await S.db.doc(`chunks/${sk}-${ver}-${i}`).set({ rows: chunks[i] });
+  const old = S.remote?.[sk];
   const meta = { ver, fileName: f.fileName, at, by: S.uid || null, rows: f.rows.length, chunks: chunks.length };
-  S.loaded[k] = ver;
-  await S.db.doc('sources/' + k).set(meta);
-  S.meta[k] = meta;
-  if (old && old.ver !== ver) for (let i = 0; i < (old.chunks || 0); i++) { try { await S.db.doc(`chunks/${k}-${old.ver}-${i}`).delete(); } catch (e) {} }
+  S.loaded[sk] = ver;
+  await S.db.doc('sources/' + sk).set(meta);
+  S.storeMeta[sk] = meta;
+  syncBranchState();
+  if (old && old.ver !== ver) for (let i = 0; i < (old.chunks || 0); i++) { try { await S.db.doc(`chunks/${sk}-${old.ver}-${i}`).delete(); } catch (e) {} }
 }
 const drop = $('#drop');
 $('#files').addEventListener('change', e => { handleFiles([...e.target.files]); e.target.value = ''; });
@@ -848,7 +1315,7 @@ $('#files').addEventListener('change', e => { handleFiles([...e.target.files]); 
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', e => handleFiles([...e.dataTransfer.files]));
 
-/* ---------- invoice ---------- */
+/* ---------- invoice (single JSON) ---------- */
 function runInvoice(scroll = true) {
   const out = $('#invOut');
   const txt = $('#invText').value.trim();
@@ -868,7 +1335,7 @@ function runInvoice(scroll = true) {
       <span class="meta">${head}<br>بر اساس فایل NTSW «${esc(m?.fileName || '')}»${m?.at ? ' (' + ago(m.at) + ')' : ''}</span>
     </div>
     <div class="tw" style="margin-top:10px"><table>
-      <thead><tr><th>شناسه کالا</th><th>نام کالا</th><th>واحد</th><th>مقدار فاکتور</th><th>موجودی سامانه تجارت</th><th>باقی‌مانده بعد از فاکتور</th><th>کمبود</th><th>وضعیت</th><th>سامانه انبار</th><th>انبار تامین (تعداد)</th><th>انبار تامین به واحد تجارت</th></tr></thead>
+      <thead><tr><th>شناسه کالا</th><th>نام کالا</th><th>واحد</th><th>مقدار فاکتور</th><th>موجودی سامانه تجارت</th><th>باقی‌مانده بعد از فاکتور</th><th>کمبود</th><th>وضعیت</th><th>سامانه انبار</th><th>انبار کارآمد (تعداد)</th><th>کارآمد به واحد تجارت</th></tr></thead>
       <tbody>${res.map(r => `<tr>
         <td class="code">${esc(r.code)}</td><td class="wide">${esc(r.name)}</td><td>${esc(r.unit || '—')}</td>
         <td class="n">${fa(r.count, 3)}</td><td class="n">${fa(r.stock, 3)}</td>
@@ -876,7 +1343,7 @@ function runInvoice(scroll = true) {
         <td class="n${r.lack ? ' neg' : ''}">${r.lack ? fa(r.lack, 3) : '—'}</td>
         <td><span class="pill ${pillClass(r.st)}">${esc(r.st)}</span></td>
         <td class="n">${fa(r.qW, 3)}</td><td class="n">${fa(r.nA, 0)}</td><td class="n">${fa(r.convA, 3)}</td></tr>`).join('')}</tbody></table></div>
-    <p class="sheet-note" style="margin-top:8px">«باقی‌مانده» = موجودی قابل استفاده در سامانه تجارت منهای مقدار همین فاکتور. اگر یک شناسه چند بار در فاکتور آمده باشد، مقدارها جمع شده‌اند. دو ستون آخر نشان می‌دهد در انبار واقعی چقدر از آن کالا هست، تا معلوم شود کمبود واقعی است یا فقط در سامانه ثبت نشده.</p>`;
+    <p class="sheet-note" style="margin-top:8px">«باقی‌مانده» = موجودی قابل استفاده در سامانه تجارت منهای مقدار همین فاکتور. اگر یک شناسه چند بار در فاکتور آمده باشد، مقدارها جمع شده‌اند.</p>`;
   $('#invCopy').hidden = !prob.length; $('#invDl').hidden = false;
   if (scroll) out.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -899,80 +1366,129 @@ $('#invCopy').onclick = async () => {
 try { const t = localStorage.getItem('bakhtar-inv'); if (t) $('#invText').value = t; } catch (e) {}
 
 /* ---------- excel export ---------- */
-async function saveXlsx(filename, sheets) {
+async function saveXlsx(filename, sheets, opts = {}) {
   const wb = XLSX.utils.book_new();
   wb.Workbook = { Views: [{ RTL: true }] };
   for (const [name, header, rows] of sheets) {
     const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
-    ws['!cols'] = header.map((h, i) => ({ wch: Math.min(60, Math.max(10, h.length + 2, ...rows.slice(0, 200).map(r => String(r[i] ?? '').length))) }));
-    if (rows.length) ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length, c: header.length - 1 } }) };
+    if (opts.textCols && opts.textCols.size) {
+      for (let r = 1; r <= rows.length; r++) {
+        for (const c of opts.textCols) {
+          const addr = XLSX.utils.encode_cell({ r, c });
+          const cellObj = ws[addr];
+          if (cellObj && cellObj.v !== '' && cellObj.v !== null && cellObj.v !== undefined) {
+            cellObj.t = 's';
+            cellObj.v = String(cellObj.v);
+            delete cellObj.w;
+          }
+        }
+      }
+    }
+    ws['!cols'] = header.map((h, i) => ({ wch: Math.min(55, Math.max(11, String(h).length + 3, ...rows.slice(0, 200).map(r => String(r[i] ?? '').length + 1))) }));
+    if (rows.length && !opts.noFilter) ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length, c: header.length - 1 } }) };
     XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 31));
   }
-  const blob = new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })]);
+  const blob = new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   const dl = await tkbStore.use('downloads');
   if (!dl) { say('دانلود فایل در این نما در دسترس نیست. مرورگر دیگری را امتحان کنید.', 'bad'); return; }
   try { await dl.save({ filename, data: blob }); }
   catch (e) { if (e && e.code !== 'declined') say(`دانلود انجام نشد (${e.code || e.message}).`, 'bad'); }
 }
+
 $('#dlReport').onclick = () => {
   if (!S.R) return;
   const c = S.R.counts;
-  const sum = GROUPS.flatMap(([t, rows]) => [[t, ''], ...rows.map(([k, l]) => [l, c[k]])]);
+  const sum = GROUPS.flatMap(([t, rows]) => [[t, ''], ...rows.map(([k, l]) => [l, c[k] ?? 0])]);
   const yn = v => v ? 'هست' : 'نیست';
   const sheets = [['خلاصه', ['کنترل', 'تعداد'], sum]];
   for (const [k, d] of Object.entries(SHEETS)) sheets.push([d.tab, d.cols.map(x => x[1]), S.R[k].map(r => d.cols.map(([f, , t]) => t === 'yn' ? yn(r[f]) : (r[f] ?? '')))]);
   const stamp = new Date().toLocaleDateString('fa-IR-u-nu-latn').replace(/\//g, '-');
-  saveXlsx(`Bakhtar-stock-control-${stamp}.xlsx`, sheets);
+  saveXlsx(`Bakhtar-stock-control-${S.branch}-${stamp}.xlsx`, sheets);
 };
 $('#invDl').onclick = () => {
   if (!S.inv) return;
-  const h = ['شناسه کالا', 'نام کالا', 'واحد', 'مقدار فاکتور', 'موجودی سامانه تجارت', 'باقی‌مانده', 'کمبود', 'وضعیت', 'سامانه انبار', 'انبار تامین (تعداد)', 'انبار تامین به واحد تجارت'];
+  const h = ['شناسه کالا', 'نام کالا', 'واحد', 'مقدار فاکتور', 'موجودی سامانه تجارت', 'باقی‌مانده', 'کمبود', 'وضعیت', 'سامانه انبار', 'انبار کارآمد (تعداد)', 'کارآمد به واحد تجارت'];
   saveXlsx(`invoice-check-${(S.inv.inv.heads.map(x => x.doc).join('_').replace(/[^0-9A-Za-z_-]/g, '')) || 'json'}.xlsx`, [['چک فاکتور', h, S.inv.res.map(r => [r.code, r.name, r.unit, r.count, r.stock ?? '', r.rem ?? '', r.lack, r.st, r.qW ?? '', r.nA ?? '', r.convA ?? ''])]]);
 };
 
 /* ---------- unsent invoices (batch) ---------- */
 const BVIEWS = {
-  inv: { note: 'هر ردیف یک فاکتور است، به ترتیبی که بررسی شده (تاریخ، سپس شماره). «به‌تنهایی قابل ارسال» یعنی اگر فقط همین فاکتور فرستاده شود، موجودی کافی است.', filter: 'st',
-    cols: [['seq', 'ردیف', 'n'], ['no', 'شماره صورتحساب', 'code'], ['date', 'تاریخ سند'], ['buyer', 'خریدار', 'wide'], ['lines', 'تعداد کالا', 'n'], ['bad', 'کالای مشکل‌دار', 'n'], ['st', 'وضعیت', 'pill'], ['alone', 'به‌تنهایی قابل ارسال', 'pill'], ['codes', 'کالاهای مانع (نیاز / مانده)', 'note']] },
-  items: { note: 'کالاهایی که در این فاکتورها آمده‌اند. «فاکتورهای متوقف‌شده» یعنی چند فاکتور به‌خاطر این کالا قابل ارسال نیست؛ با درست کردن موجودی یا شناسه کالاهای بالای این فهرست، بیشترین فاکتور آزاد می‌شود. موجودی انبار تامین از تعداد × وزن یا حجم هر عدد به واحد سامانه تجارت تبدیل شده و ممکن است تقریبی باشد.', filter: 'kind',
-    cols: [['code', 'شناسه کالا', 'code'], ['name', 'نام کالا', 'wide'], ['unit', 'واحد'], ['qT', 'موجودی سامانه تجارت', 'n'], ['qA', 'انبار تامین (واحد تجارت)', 'n'], ['qW', 'سامانه انبار', 'n'], ['demand', 'جمع مقدار در فاکتورها', 'n'], ['short', 'کسری کل', 'n'], ['invs', 'تعداد فاکتور', 'n'], ['blocked', 'فاکتورهای متوقف‌شده', 'n'], ['after', 'مانده بعد از ارسال‌ها', 'n'], ['kind', 'وضعیت', 'pill']] },
+  inv: { note: 'هر ردیف یک فاکتور به ترتیب استراتژی انتخابی است. ستون «کنترل ساختاری» خطاهای کدپستی انبار مبدا، شناسه ملی خریدار یا شناسه کالا را پیش از ارسال نشان می‌دهد.', filter: 'st',
+    cols: [['seq', 'ردیف', 'int'], ['no', 'شماره صورتحساب', 'code'], ['date', 'تاریخ سند'], ['buyer', 'خریدار', 'wide'], ['lines', 'اقلام', 'int'], ['value', 'مبلغ تقریبی (ریال)', 'int'], ['st', 'وضعیت ارسال', 'pill'], ['alone', 'به‌تنهایی کافی', 'pill'], ['struct', 'کنترل ساختاری', 'pill'], ['codes', 'کالاهای مانع (نیاز / مانده)', 'note']] },
+  items: { note: 'کالاهای مانع بر اساس بیشترین تعداد فاکتوری که فقط با تأمین همین یک کالا آزاد می‌شوند مرتب شده‌اند. ستون «تحلیل عملیاتی» با مقایسه موجودی انبار کارآمد مشخص می‌کند کسری واقعی است یا خرید/انتقال در جامع تجارت ثبت نشده.', filter: 'kind',
+    cols: [['code', 'شناسه کالا', 'code'], ['name', 'نام کالا', 'wide'], ['unit', 'واحد'], ['qT', 'موجودی تجارت', 'n'], ['qW', 'سامانه انبار', 'n'], ['qA', 'انبار کارآمد (واحد تجارت)', 'n'], ['demand', 'جمع نیاز فاکتورها', 'n'], ['short', 'کسری کل', 'n'], ['blocked', 'کل فاکتورهای متوقف', 'int'], ['unlockAlone', 'آزادسازی فوری (تک‌مانع)', 'int'], ['unlockValue', 'ارزش آزادسازی (ریال)', 'int'], ['diag', 'تحلیل عملیاتی', 'pill'], ['kind', 'دسته‌بندی', 'pill']] },
 };
-/* six months back from the latest invoice date in the file (Jalali yyyy/mm/dd) */
-const jpad = d => String(d).split('/').map((x, i) => i ? x.padStart(2, '0') : x).join('/');
+const jpad = d => String(d || '').split('/').map((x, i) => i ? x.padStart(2, '0') : x).join('/');
 function sixMonthsBefore(last) {
   let [y, m, d] = last.split('/').map(Number); m -= 6; if (m <= 0) { m += 12; y -= 1; }
   d = Math.min(d, m <= 6 ? 31 : m <= 11 ? 30 : 29);
   return `${y}/${String(m).padStart(2, '0')}/${String(d).padStart(2, '0')}`;
 }
 function runBatch() {
-  const B = S.batch; if (!B) return;
+  const B = S.batch;
+  $('#batchDlReady').hidden = true;
+  $('#batchDlBlocked').hidden = true;
+  if (!B) return;
   const last = B.rows.reduce((m, r) => { const d = jpad(r[0]); return /^\d{4}\/\d{2}\/\d{2}$/.test(d) && d > m ? d : m; }, '');
   B.from6 = last ? sixMonthsBefore(last) : ''; B.last = last;
   const from = $('#b6m').checked ? B.from6 : '';
   $('#b6mFrom').innerHTML = B.from6 ? `(<bdi>${B.from6}</bdi> تا <bdi>${last}</bdi>)` : '';
   const rows = from ? B.rows.filter(r => jpad(r[0]) >= from) : B.rows;
   const allInv = new Set(B.rows.map(r => r[1])).size, keptInv = from ? new Set(rows.map(r => r[1])).size : allInv;
-  $('#batchSrc').textContent = `فایل: ${B.fileName} • ${fa(B.rows.length, 0)} سطر`;
-  if (!S.R || !S.data.ntsw) { $('#batchVerdict').innerHTML = '<div class="msg bad">اول فایل NTSW (سامانه جامع تجارت) را بارگذاری کنید؛ بررسی بر اساس موجودی آن انجام می‌شود.</div>'; $('#batchBody').hidden = true; return; }
-  const basis = ['ntsw'];
-  B.res = Logic.checkBatch(S.R, rows, basis);
+  $('#batchSrc').textContent = `فایل: ${B.fileName} • ${fa(B.rows.length, 0)} سطر (${fa(allInv, 0)} فاکتور)`;
+
+  const basis = [];
+  if ($('#bSrcNtsw').checked) basis.push('ntsw');
+  if ($('#bSrcCardex').checked) basis.push('cardex');
+  if (!basis.length) { $('#bSrcNtsw').checked = true; basis.push('ntsw'); }
+
+  if (!S.R || (basis.includes('ntsw') && !S.data.ntsw)) {
+    $('#batchVerdict').innerHTML = `<div class="msg bad">اول فایل NTSW (سامانه جامع تجارت) را برای شعبه ${BRANCH_LABEL[S.branch]} بارگذاری کنید.</div>`;
+    $('#batchBody').hidden = true;
+    return;
+  }
+
+  const ntswMode = $('#bNtswMode').value || 'usable';
+  const order = $('#bOrder').value || 'date_asc';
+  const strictStruct = $('#bStrictStruct').checked;
+  const expectedPostal = S.R.cardexPostal || BRANCH_POSTAL[S.branch] || '';
+
+  B.res = Logic.checkBatch(S.R, rows, { basis, ntswMode, order, strictStruct, expectedPostal });
   const kinds = {}; for (const it of B.res.items) if (it.kind.startsWith('مانع')) kinds[it.kind] = (kinds[it.kind] || 0) + 1;
-  const used = [basis.includes('ntsw') && `NTSW «${S.meta.ntsw?.fileName || '—'}»`, basis.includes('anbar') && `انبار تامین «${S.meta.anbar?.fileName || '—'}»`, basis.includes('cardex') && `کاردکس «${S.meta.cardex?.fileName || '—'}»`].filter(Boolean).join('، ');
+  const used = [
+    basis.includes('ntsw') && `NTSW (${ntswMode === 'real' ? 'واقعی' : 'قابل استفاده'}) «${S.meta.ntsw?.fileName || '—'}»`,
+    basis.includes('cardex') && `سامانه انبار «${S.meta.cardex?.fileName || '—'}»`
+  ].filter(Boolean).join(' + ');
   const miss = basis.filter(k => !S.data[k]).map(k => Logic.KINDS[k].label);
-  const c = B.res.counts, m = S.meta.ntsw;
+  const c = B.res.counts;
+  const orderTxt = $('#bOrder').selectedOptions[0]?.textContent || '';
+
+  $('#batchDlReady').hidden = !(B.rawHeaders && B.res.readyRawIndices.length);
+  $('#batchDlReady').textContent = `دانلود اکسل قابل ارسال — آماده آپلود (${fa(c.ok, 0)} فاکتور)`;
+  $('#batchDlBlocked').hidden = !(B.rawHeaders && B.res.blockedRawIndices.length);
+  $('#batchDlBlocked').textContent = `دانلود فاکتورهای متوقف‌شده (${fa(c.invoices - c.ok, 0)} فاکتور)`;
+
+  const topUnlock = B.res.items.filter(x => x.unlockAlone > 0).slice(0, 3);
+  const topHint = topUnlock.length
+    ? `<div class="msg" style="margin-top:8px"><b>بیشترین آزادسازی فوری:</b> با تأمین فقط ${topUnlock.map(x => `«${esc(x.name)}» (${esc(x.code)}: آزادسازی ${fa(x.unlockAlone, 0)} فاکتور)`).join('، ')} بیشترین تعداد فاکتور متوقف‌شده بلافاصله قابل ارسال می‌شود.</div>`
+    : '';
+
   $('#batchVerdict').innerHTML = `<div class="verdict">
     <span class="big ${c.ok === c.invoices ? 'good' : 'bad'}">${fa(c.ok, 0)} فاکتور از ${fa(c.invoices, 0)} فاکتور قابل ارسال است</span>
-    <span class="pill p-good">${fa(c.aloneOk, 0)} فاکتور به‌تنهایی موجودی کافی دارد</span>
-    <span class="meta">از ${esc(c.dateFrom)} تا ${esc(c.dateTo)} • ${fa(c.lines, 0)} سطر${from ? `<br>فقط ۶ ماه آخر: از ${from} تا آخرین فاکتور (${B.last})؛ ${fa(allInv - keptInv, 0)} فاکتور قدیمی‌تر در محاسبه نیامده` : ''}<br>مبنای موجودی: ${esc(used)}</span>
-  </div>${miss.length ? `<div class="msg bad" style="margin-top:8px">این فایل‌ها بارگذاری نشده و همه کالاها در آن‌ها «تعریف نشده» حساب شده‌اند: ${esc(miss.join('، '))}</div>` : ''}
-  <div class="groups" style="margin-top:10px"><div class="group"><h3>چرا بقیه قابل ارسال نیستند</h3>
-    <button class="row bad" data-f="کالا تعریف نشده"><span>دست‌کم یک کالا در ${esc(B.res.basis.join(' یا '))} تعریف نشده</span><b>${fa(c.notDef, 0)}</b></button>
+    <span class="pill p-good">ارزش قابل ارسال: ${fa(c.okValue, 0)} ریال</span>
+    <span class="pill p-info">${fa(c.aloneOk, 0)} فاکتور به‌تنهایی موجودی دارد</span>
+    ${c.structWarn ? `<span class="pill p-warn">${fa(c.structWarn, 0)} فاکتور دارای هشدار ساختاری (کدپستی/شناسه)</span>` : ''}
+    <span class="meta">بازه: ${esc(c.dateFrom)} تا ${esc(c.dateTo)} • ${fa(c.lines, 0)} سطر • اولویت: ${esc(orderTxt)}${from ? ` • فقط ۶ ماه آخر (${fa(allInv - keptInv, 0)} فاکتور قدیمی‌تر کنار گذاشته شد)` : ''}<br>مبنای کنترل: ${esc(used)}</span>
+  </div>${miss.length ? `<div class="msg bad" style="margin-top:8px">این فایل بارگذاری نشده و کالاها در آن «تعریف‌نشده» حساب شده‌اند: ${esc(miss.join('، '))}</div>` : ''}${topHint}
+  <div class="groups" style="margin-top:10px"><div class="group"><h3>تفکیک وضعیت فاکتورها</h3>
+    <button class="row good" data-f="قابل ارسال"><span>قابل ارسال (همه اقلام موجودی دارد)</span><b>${fa(c.ok, 0)}</b></button>
+    <button class="row bad" data-f="کالا تعریف نشده"><span>کالا در ${esc(B.res.basis.join(' یا '))} تعریف نشده</span><b>${fa(c.notDef, 0)}</b></button>
     <button class="row bad" data-f="موجودی کافی نیست"><span>موجودی یک کالا حتی برای همین فاکتور کافی نیست</span><b>${fa(c.lack, 0)}</b></button>
     <button class="row warn" data-f="کافی نیست به‌خاطر فاکتورهای قبلی"><span>موجودی را فاکتورهای قبلی مصرف کرده‌اند</span><b>${fa(c.lackSeq, 0)}</b></button>
-    <button class="row good" data-f="قابل ارسال"><span>قابل ارسال (همه سطرها موجودی دارد)</span><b>${fa(c.ok, 0)}</b></button>
-  </div><div class="group"><h3>کالاها</h3>
-    ${Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<button class="row bad" data-v="items" data-f="${esc(k)}"><span>کالای ${esc(k.replace('مانع ارسال – ', 'مانع: '))}</span><b>${fa(v, 0)}</b></button>`).join('')}
-    <span class="sheet-note">در فهرست «کالاهای مانع ارسال» ببینید هر کالا چند فاکتور را متوقف کرده و چقدر کسری دارد.</span>
+    ${c.structBlocked ? `<button class="row bad" data-f="خطای ساختاری"><span>حذف‌شده به‌خاطر خطای ساختاری</span><b>${fa(c.structBlocked, 0)}</b></button>` : ''}
+  </div><div class="group"><h3>گلوگاه‌ها و کالاهای مانع</h3>
+    ${Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<button class="row bad" data-v="items" data-f="${esc(k)}"><span>${esc(k.replace('مانع ارسال – ', 'مانع: '))}</span><b>${fa(v, 0)}</b></button>`).join('')}
+    <span class="sheet-note">در تب «کالاهای مانع و رفع گلوگاه» ببینید با شارژ یا ثبت خرید هر کالا در جامع تجارت چند فاکتور و چند ریال آزاد می‌شود.</span>
   </div></div>`;
   $('#batchVerdict').querySelectorAll('.row').forEach(b => b.onclick = () => { setBatchView(b.dataset.v || 'inv', b.dataset.f); $('#batchViews').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   $('#batchBody').hidden = false;
@@ -999,39 +1515,91 @@ function renderBatch() {
     (rows.slice(0, B.shown).map(r => '<tr>' + d.cols.map(c => cell(r, c)).join('') + '</tr>').join('') || `<tr><td class="empty" colspan="${d.cols.length}">ردیفی پیدا نشد.</td></tr>`) + '</tbody>';
   $('#bmore').hidden = rows.length <= B.shown;
 }
+function exportRawInvoicesXlsx(indices, filename) {
+  const B = S.batch;
+  if (!B || !B.rawHeaders || !B.rawRows || !indices.length) return;
+  const idxSet = new Set(indices);
+  const outRows = [];
+  for (let i = 0; i < B.rawRows.length; i++) if (idxSet.has(i)) outRows.push(B.rawRows[i]);
+  const textColNames = new Set(['تاریخ سند', 'شماره صورتحساب', 'کد/شناسه ملی خریدار', 'کد نقش تجاری خریدار', 'تلفن همراه', 'کدپستی انبار مبدا', 'کدپستی انبار مقصد', 'شماره قرارداد بورس', 'شماره بارنامه', 'تاریخ بارنامه', 'سریال بارنامه', 'شناسه کالا']);
+  const textCols = new Set();
+  B.rawHeaders.forEach((h, i) => { if (textColNames.has(Logic.normHead(h))) textCols.add(i); });
+  saveXlsx(filename, [['Sheet', B.rawHeaders, outRows]], { textCols, noFilter: true });
+}
+
 $('#batchViews').querySelectorAll('button').forEach(b => b.onclick = () => setBatchView(b.dataset.v, ''));
 try { $('#b6m').checked = localStorage.getItem('bakhtar-6m') === '1'; } catch (e) {}
-$('#b6m').addEventListener('change', () => { try { localStorage.setItem('bakhtar-6m', $('#b6m').checked ? '1' : '0'); } catch (e) {} if (S.batch) runBatch(); });
-
-$('#bq').addEventListener('input', () => { S.batch.shown = 400; renderBatch(); });
-$('#bflt').addEventListener('change', () => { S.batch.shown = 400; renderBatch(); });
-$('#bmore').onclick = () => { S.batch.shown = Infinity; renderBatch(); };
+for (const id of ['b6m', 'bSrcNtsw', 'bSrcCardex', 'bNtswMode', 'bOrder', 'bStrictStruct']) {
+  $('#' + id).addEventListener('change', () => {
+    if (id === 'b6m') { try { localStorage.setItem('bakhtar-6m', $('#b6m').checked ? '1' : '0'); } catch (e) {} }
+    if (S.batch) runBatch();
+  });
+}
+$('#bq').addEventListener('input', () => { if (!S.batch) return; S.batch.shown = 400; renderBatch(); });
+$('#bflt').addEventListener('change', () => { if (!S.batch) return; S.batch.shown = 400; renderBatch(); });
+$('#bmore').onclick = () => { if (!S.batch) return; S.batch.shown = Infinity; renderBatch(); };
 $('#batchFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   $('#batchSrc').textContent = 'در حال خواندن…';
   const c = await readAoa(f).catch(() => null);
-  if (!c || c.kind !== 'invoices') { $('#batchSrc').textContent = ''; $('#batchVerdict').innerHTML = '<div class="msg bad">این فایل خروجی «فاکتورهای ارسال‌نشده» نیست. ستون‌های «شماره صورتحساب»، «شناسه کالا» و «تعداد/مقدار» باید در آن باشد.</div>'; return; }
-  S.batch = { rows: c.rows, fileName: f.name, at: new Date().toISOString(), view: 'inv', shown: 400 };
+  if (!c || c.kind !== 'invoices') {
+    $('#batchSrc').textContent = '';
+    $('#batchVerdict').innerHTML = '<div class="msg bad">این فایل خروجی «فاکتورهای ارسال‌نشده» نیست. ستون‌های «شماره صورتحساب»، «شناسه کالا» و «تعداد/مقدار» باید در آن باشد.</div>';
+    return;
+  }
+  S.batch = { rows: c.rows, rawHeaders: c.rawHeaders, rawRows: c.rawRows, fileName: f.name, at: new Date().toISOString(), view: 'inv', shown: 400 };
   runBatch();
 });
+$('#batchDlReady').onclick = () => {
+  if (!S.batch?.res) return;
+  const stamp = new Date().toLocaleDateString('fa-IR-u-nu-latn').replace(/\//g, '-');
+  exportRawInvoicesXlsx(S.batch.res.readyRawIndices, `ntsw-ready-to-upload-${S.branch}-${stamp}.xlsx`);
+};
+$('#batchDlBlocked').onclick = () => {
+  if (!S.batch?.res) return;
+  const stamp = new Date().toLocaleDateString('fa-IR-u-nu-latn').replace(/\//g, '-');
+  exportRawInvoicesXlsx(S.batch.res.blockedRawIndices, `ntsw-blocked-invoices-${S.branch}-${stamp}.xlsx`);
+};
 $('#batchDl').onclick = () => {
   const B = S.batch; if (!B || !B.res) return;
   const c = B.res.counts, mk = v => [BVIEWS[v].cols.map(x => x[1]), (v === 'inv' ? B.res.invoices : B.res.items).map(r => BVIEWS[v].cols.map(([k]) => r[k] ?? ''))];
-  const sum = [['مبنای موجودی', B.res.basis.join(' + ')], ['بازه', $('#b6m').checked ? `فقط ۶ ماه آخر (${B.from6} تا ${B.last})` : 'همه فاکتورها'], ['تعداد فاکتور', c.invoices], ['قابل ارسال (به ترتیب تاریخ)', c.ok], ['به‌تنهایی موجودی کافی دارد', c.aloneOk], ['کالای تعریف‌نشده در مبنای موجودی', c.notDef], ['موجودی حتی برای همان فاکتور کافی نیست', c.lack], ['موجودی را فاکتورهای قبلی مصرف کرده‌اند', c.lackSeq], ['کالاهای مانع ارسال', c.blockers], ['فایل NTSW', S.meta.ntsw?.fileName || ''], ['فایل فاکتورها', B.fileName]];
-  const okList = B.res.invoices.filter(x => x.st === 'قابل ارسال').map(x => [x.seq, x.no, x.date, x.buyer, x.lines]);
-  saveXlsx(`unsent-invoices-check.xlsx`, [['خلاصه', ['مورد', 'تعداد'], sum], ['قابل ارسال', ['ردیف', 'شماره صورتحساب', 'تاریخ سند', 'خریدار', 'تعداد کالا'], okList], ['همه فاکتورها', ...mk('inv')], ['کالاهای مانع', ...mk('items')]]);
+  const sum = [
+    ['شعبه', BRANCH_LABEL[S.branch]],
+    ['مبنای موجودی', B.res.basis.join(' + ')],
+    ['اولویت تخصیص', $('#bOrder').selectedOptions[0]?.textContent || ''],
+    ['بازه', $('#b6m').checked ? `فقط ۶ ماه آخر (${B.from6} تا ${B.last})` : 'همه فاکتورها'],
+    ['تعداد کل فاکتورها', c.invoices],
+    ['قابل ارسال', c.ok],
+    ['ارزش ریالی قابل ارسال', c.okValue],
+    ['ارزش ریالی کل فاکتورها', c.totalValue],
+    ['به‌تنهایی موجودی کافی دارد', c.aloneOk],
+    ['کالای تعریف‌نشده', c.notDef],
+    ['موجودی حتی برای همان فاکتور کافی نیست', c.lack],
+    ['موجودی را فاکتورهای قبلی مصرف کرده‌اند', c.lackSeq],
+    ['دارای هشدار ساختاری', c.structWarn],
+    ['کالاهای مانع ارسال', c.blockers],
+    ['فایل NTSW', S.meta.ntsw?.fileName || ''],
+    ['فایل فاکتورها', B.fileName]
+  ];
+  const okList = B.res.invoices.filter(x => x.st === 'قابل ارسال').map(x => [x.seq, x.no, x.date, x.buyer, x.lines, x.value, x.struct]);
+  saveXlsx(`unsent-invoices-analysis-${S.branch}.xlsx`, [
+    ['خلاصه', ['مورد', 'مقدار'], sum],
+    ['قابل ارسال', ['ردیف', 'شماره صورتحساب', 'تاریخ سند', 'خریدار', 'تعداد اقلام', 'مبلغ تقریبی (ریال)', 'کنترل ساختاری'], okList],
+    ['همه فاکتورها', ...mk('inv')],
+    ['کالاهای مانع و گلوگاه', ...mk('items')]
+  ]);
 };
 
 /* ---------- history ---------- */
-const HK = [['neq', 'تجارت≠انبار'], ['onlyAnbar', 'فقط انبار تامین'], ['tradeNotWh', 'نیست در سامانه انبار'], ['emptyUrgent', 'شناسه خالی فوری'], ['short', 'کسری'], ['surplus', 'اضافه']];
+const HK = [['neq', 'تجارت≠انبار'], ['onlyAnbar', 'فقط کارآمد'], ['tradeNotWh', 'نیست در سامانه انبار'], ['emptyUrgent', 'شناسه خالی فوری'], ['short', 'کسری'], ['surplus', 'اضافه']];
 function renderHistory() {
   const h = S.hist;
   if (!h.length) { $('#hist').innerHTML = `<tbody><tr><td class="empty">${S.db ? 'هنوز به‌روزرسانی‌ای ثبت نشده.' : 'تاریخچه در این نما در دسترس نیست.'}</td></tr></tbody>`; return; }
-  const lab = { ntsw: 'NTSW', cardex: 'کاردکس', anbar: 'انبار تامین' };
-  $('#hist').innerHTML = '<thead><tr><th>زمان</th><th>توسط</th><th>فایل‌های به‌روزشده</th>' + HK.map(([, l]) => `<th>${l}</th>`).join('') + '</tr></thead><tbody>' +
+  const lab = { ntsw: 'NTSW', cardex: 'کاردکس', anbar: 'انبار کارآمد', base: 'اطلاعات پایه' };
+  $('#hist').innerHTML = '<thead><tr><th>زمان</th><th>شعبه</th><th>توسط</th><th>فایل‌های به‌روزشده</th>' + HK.map(([, l]) => `<th>${l}</th>`).join('') + '</tr></thead><tbody>' +
     h.map((x, i) => {
       const prev = h[i + 1];
-      return `<tr><td>${jdate(x.at)}</td><td>${esc(x.by ? (S.names[x.by] || '—') : '—')}</td><td style="white-space:normal">${(x.changed || []).map(k => `<span class="pill p-info" title="${esc((x.files || {})[k] || '')}">${lab[k] || k}</span>`).join(' ')}</td>` +
+      return `<tr><td>${jdate(x.at)}</td><td>${esc(BRANCH_LABEL[x.branch] || 'تبریز')}</td><td>${esc(x.by ? (S.names[x.by] || '—') : '—')}</td><td style="white-space:normal">${(x.changed || []).map(k => `<span class="pill p-info" title="${esc((x.files || {})[k] || '')}">${lab[k] || k}</span>`).join(' ')}</td>` +
         HK.map(([k]) => {
           const v = x.counts?.[k], p = prev?.counts?.[k];
           const d = (v != null && p != null) ? v - p : 0;
@@ -1045,21 +1613,21 @@ async function resolveNames(ids) {
 }
 
 /* ---------- live store ---------- */
-S.loaded = {}; S.remote = {};
-async function loadSource(k, meta) {
-  if (S.loading[k] === meta.ver || S.loaded[k] === meta.ver) return;
-  S.loading[k] = meta.ver;
+const KNOWN_STORE_KEYS = new Set(['ntsw', 'cardex', 'anbar', 'base', 'ardabil__ntsw', 'ardabil__cardex', 'ardabil__anbar']);
+async function loadSource(sk, meta) {
+  if (S.loading[sk] === meta.ver || S.loaded[sk] === meta.ver) return;
+  S.loading[sk] = meta.ver;
   try {
-    const parts = await Promise.all(Array.from({ length: meta.chunks }, (_, i) => S.db.doc(`chunks/${k}-${meta.ver}-${i}`).get()));
-    if (parts.some(p => !p.exists)) { S.loading[k] = null; setTimeout(() => S.remote[k] && loadSource(k, S.remote[k]), 3000); return; }
-    if (S.remote[k] && S.remote[k].ver !== meta.ver) return;
-    S.data[k] = parts.flatMap(p => p.data().rows);
-    S.meta[k] = meta; S.loaded[k] = meta.ver;
-    renderSources(); rebuild();
-  } catch (e) { S.loading[k] = null; }
-  finally { if (S.loading[k] === meta.ver) S.loading[k] = null; }
+    const parts = await Promise.all(Array.from({ length: meta.chunks }, (_, i) => S.db.doc(`chunks/${sk}-${meta.ver}-${i}`).get()));
+    if (parts.some(p => !p.exists)) { S.loading[sk] = null; setTimeout(() => S.remote[sk] && loadSource(sk, S.remote[sk]), 3000); return; }
+    if (S.remote[sk] && S.remote[sk].ver !== meta.ver) return;
+    S.storeData[sk] = parts.flatMap(p => p.data().rows);
+    S.storeMeta[sk] = meta; S.loaded[sk] = meta.ver;
+    syncBranchState(); renderSources(); rebuild();
+  } catch (e) { S.loading[sk] = null; }
+  finally { if (S.loading[sk] === meta.ver) S.loading[sk] = null; }
 }
-renderSources(); renderReport(); renderHistory(); runInvoice(false);
+syncBranchState(); renderSources(); renderReport(); renderHistory(); runInvoice(false);
 (async () => {
   const [db, user] = await Promise.all([tkbStore.use('db'), tkbStore.use('user')]);
   S.db = db; S.user = user;
@@ -1072,9 +1640,9 @@ renderSources(); renderReport(); renderHistory(); runInvoice(false);
   db.collection('sources').onSnapshot(snap => {
     const ids = [];
     for (const d of snap.docs) {
-      const k = d.id, m = d.data(); if (!SRC.includes(k) || !m) continue;
-      S.remote[k] = m; if (m.by) ids.push(m.by);
-      if (S.loaded[k] !== m.ver) loadSource(k, m); else { S.meta[k] = m; }
+      const sk = d.id, m = d.data(); if (!KNOWN_STORE_KEYS.has(sk) || !m) continue;
+      S.remote[sk] = m; if (m.by) ids.push(m.by);
+      if (S.loaded[sk] !== m.ver) loadSource(sk, m); else { S.storeMeta[sk] = m; syncBranchState(); }
     }
     renderSources(); resolveNames([...new Set(ids)].filter(id => !(id in S.names)));
   }, e => { $('#live').classList.remove('on'); $('#liveText').textContent = 'اتصال قطع شد – صفحه را دوباره باز کنید'; });
