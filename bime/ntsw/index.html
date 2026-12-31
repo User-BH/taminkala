@@ -123,7 +123,7 @@
             </div>
             <div class="tol-inline">
               <label for="tol">حد مجاز اختلاف ریالی:</label>
-              <input type="number" id="tol" value="0" min="0" step="1">
+              <input type="number" id="tol" value="100" min="0" step="1">
               <span class="muted small">ریال</span>
             </div>
           </div>
@@ -163,7 +163,7 @@
 
       <div class="panel">
         <h3>نگاشت تأمین‌کنندگان</h3>
-        <p class="muted small">تأمین‌کنندگان به‌طور خودکار با شناسه ملی تطبیق داده می‌شوند. برای تأمین‌کنندگانی که شناسه ملی در کارآمد ندارند، کد کارآمد را وارد کنید (چند کد با کاما جدا شود).</p>
+        <p class="muted small">تأمین‌کنندگان به‌طور خودکار با شناسه ملی یا شباهت نام تطبیق داده می‌شوند. در صورت نیاز می‌توانید کد کارآمد را دستی وارد کنید (چند کد با کاما جدا شود).</p>
         <div id="supplierRules" class="scroll"></div>
       </div>
 
@@ -182,12 +182,12 @@
       </div>
 
       <div class="panel info-card">
-        <h3>قواعد تطبیق شماره فاکتور</h3>
+        <h3>قواعد تطبیق هوشمند فاکتور</h3>
         <ul class="rule-list">
-          <li><strong>دستکش حریر ایران:</strong> شماره پایه پیش از نقطه در شماره صورتحساب</li>
+          <li><strong>شماره فاکتور و پیشوندها:</strong> تطبیق مستقیم، حذف پیشوند سال (مثل <code>1405-321</code>)، حذف پیشوند تاریخ (مثل <code>20261220376298</code>) و شماره پایه پیش از نقطه (دستکش حریر ایران)</li>
           <li><strong>زرین پخش تهران:</strong> شماره سفارش <code>DS_OR</code> در شرح سند تجارت معادل کد <code>س</code> در توضیحات فاکتور کارآمد</li>
           <li><strong>محصولات بین‌المللی پارس:</strong> شماره پس از خط تیره در شرح سند تجارت</li>
-          <li><strong>سایر تأمین‌کنندگان:</strong> تطبیق مستقیم شماره صورتحساب با ستون فاکتور تأمین‌کننده</li>
+          <li><strong>صورتحساب‌های با شماره مالیاتی یا شماره‌گذاری متفاوت (مثل شکوفا بهداشت و بهشت قندیل):</strong> تطبیق هوشمند یک‌به‌یک بر اساس هم‌خوانی مبلغ، شناسه کالاها و نزدیکی تاریخ سند</li>
         </ul>
       </div>
     </section>
@@ -195,7 +195,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=101"></script>
+  <script src="app.js?v=102"></script>
   <script src="/assets/js/systems.js"></script>
 </body>
 </html>

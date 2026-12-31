@@ -153,6 +153,7 @@ button:disabled{cursor:not-allowed;opacity:.46}
 .camp-table td.txt-right{text-align:right;white-space:normal;min-width:128px;max-width:220px}
 .camp-table td.txt-right b{display:block;color:#1f2a35;font-size:11.5px;line-height:1.45}
 .camp-table td.txt-right small{display:block;color:#78848d;font-size:10px;margin-top:2px;line-height:1.4}
+.camp-table td.camp-inv-cell{white-space:normal;min-width:96px;max-width:170px;line-height:1.5;font-size:10.5px}
 .camp-table tbody tr:hover td{background:#faf8f6}
 .camp-table tfoot td{background:#1b2733;color:#fff;font-weight:800;padding:8px 6px;border-top:2px solid #1b2733}
 .camp-num{direction:ltr;unicode-bidi:isolate;display:inline-block}
@@ -193,7 +194,7 @@ button:disabled{cursor:not-allowed;opacity:.46}
   body[data-print-mode="campaign"] .camp-scroll{overflow:visible!important;border:0!important}
   body[data-print-mode="campaign"] .camp-table{font-size:6.3pt!important;width:100%}
   body[data-print-mode="campaign"] .camp-table th,body[data-print-mode="campaign"] .camp-table td{border:0.5pt solid #444!important;padding:2.5px 2px!important;white-space:normal!important;line-height:1.35!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-  body[data-print-mode="campaign"] .camp-table td.txt-right{min-width:0!important;max-width:none!important}
+  body[data-print-mode="campaign"] .camp-table td.txt-right,body[data-print-mode="campaign"] .camp-table td.camp-inv-cell{min-width:0!important;max-width:none!important}
   body[data-print-mode="campaign"] .camp-table td.txt-right b{font-size:6.5pt!important}
   body[data-print-mode="campaign"] .camp-table td.txt-right small,body[data-print-mode="campaign"] .camp-sub{font-size:5.8pt!important}
   .paper{width:100%!important;max-width:none!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;display:block!important;color:#000!important}
@@ -301,6 +302,7 @@ button:disabled{cursor:not-allowed;opacity:.46}
           <div><div class="section-kicker">پیش‌نمایش زنده</div><h2>جدول آماده چاپ</h2><p>اردبیل و تبریز در یک برگه A4 افقی</p></div>
           <div class="toolbar-actions">
             <button class="secondary-button" id="reset-button" type="button">پاک‌کردن گزارش</button>
+            <button class="secondary-button" id="sellers-xlsx-btn" type="button" disabled>خروجی اکسل (.xlsx)</button>
             <button class="primary-button" id="print-button" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 15h12v6H6zM18 12h.01"/></svg> چاپ / ذخیره PDF</button>
           </div>
         </div>
@@ -525,10 +527,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     return integerFormatter.format(value);
   }
 
-  function formatShrinks(value) {
+  function roundShrinks(value) {
     // Excel ROUND-style rounding: halves go away from zero, not to even.
-    const rounded = Math.sign(value) * Math.floor(Math.abs(value) + 0.5 + Number.EPSILON);
-    return integerFormatter.format(rounded || 0);
+    return (Math.sign(value) * Math.floor(Math.abs(value) + 0.5 + Number.EPSILON)) || 0;
+  }
+
+  function formatShrinks(value) {
+    return integerFormatter.format(roundShrinks(value));
   }
 
   function basisOf(row) {
@@ -898,6 +903,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const combinedRows = active.flatMap(({ id }) => state.datasets[id].rows);
     const printEnabled = active.length > 0 && !Object.values(state.loading).some(Boolean);
     $("print-button").disabled = !printEnabled;
+    $("sellers-xlsx-btn").disabled = !printEnabled;
 
     $("stats-grid").hidden = !active.length;
     $("stat-cities").textContent = formatCount(active.length);
@@ -1231,6 +1237,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           branches: new Set(),
           sellers: new Set(),
           invoices: new Set(),
+          invoiceRecords: new Map(),
           plainShrinks: 0,
           plainQty: 0,
           plainAmount: 0,
@@ -1244,7 +1251,15 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       const g = groups.get(groupKey);
       g.branches.add(branch);
       g.sellers.add(seller);
-      if (row.invoiceNo) g.invoices.add(row.invoiceNo);
+      const cleanInvNo = cleanText(row.invoiceNo);
+      const cleanInvDate = cleanText(row.date);
+      if (cleanInvNo) g.invoices.add(cleanInvNo);
+      if (cleanInvNo || cleanInvDate) {
+        const invRecKey = `${cleanInvNo}|${cleanInvDate}`;
+        if (!g.invoiceRecords.has(invRecKey)) {
+          g.invoiceRecords.set(invRecKey, { no: cleanInvNo, date: cleanInvDate });
+        }
+      }
 
       const qty = quantityOf(row);
       const sh = shrinksOf(row);
@@ -1277,8 +1292,34 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       sku.amount += amt;
     }
 
+    const normDateSortKey = (d) => {
+      const latin = digitsToLatin(d || "");
+      const m = latin.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
+      return m ? `${m[1]}/${m[2].padStart(2, "0")}/${m[3].padStart(2, "0")}` : latin;
+    };
+
     const entries = [];
     for (const g of groups.values()) {
+      const sortedInvRecs = Array.from(g.invoiceRecords.values()).sort((a, b) => {
+        const da = normDateSortKey(a.date);
+        const db = normDateSortKey(b.date);
+        if (da !== db) return da.localeCompare(db);
+        const na = asNumber(a.no);
+        const nb = asNumber(b.no);
+        if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) return na - nb;
+        return a.no.localeCompare(b.no, "fa");
+      });
+      const uniqueInvNos = [];
+      const uniqueInvDates = [];
+      const seenNo = new Set();
+      const seenDate = new Set();
+      for (const rec of sortedInvRecs) {
+        if (rec.no && !seenNo.has(rec.no)) { seenNo.add(rec.no); uniqueInvNos.push(rec.no); }
+        if (rec.date && !seenDate.has(rec.date)) { seenDate.add(rec.date); uniqueInvDates.push(rec.date); }
+      }
+      const invoiceNosLabel = uniqueInvNos.join("، ");
+      const invoiceDatesLabel = uniqueInvDates.join("، ");
+
       const tier = matchCampaignTier(g.plainShrinks, g.flavMixShrinks, sortedTiers);
       const plainPct = tier ? tier.plainPct : 0;
       const flavMixPct = tier ? tier.flavMixPct : 0;
@@ -1298,6 +1339,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         sellerList: Array.from(g.sellers),
         branchLabel: Array.from(g.branches).join("، "),
         sellerLabel: Array.from(g.sellers).join("، "),
+        invoiceNos: uniqueInvNos,
+        invoiceDates: uniqueInvDates,
+        invoiceNosLabel,
+        invoiceDatesLabel,
         totalShrinks: g.plainShrinks + g.flavMixShrinks,
         totalQty: g.plainQty + g.flavMixQty,
         totalAmount: g.plainAmount + g.flavMixAmount,
@@ -1495,7 +1540,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       if (campaignState.filters.branch && !e.branchList.includes(campaignState.filters.branch)) return false;
       if (campaignState.filters.seller && !e.sellerList.includes(campaignState.filters.seller)) return false;
       if (q) {
-        const hay = cleanText(`${e.customerName} ${e.customerCode} ${e.sellerLabel} ${e.branchLabel} ${e.invoiceNo}`).toLowerCase();
+        const hay = cleanText(`${e.customerName} ${e.customerCode} ${e.sellerLabel} ${e.branchLabel} ${e.invoiceNosLabel} ${e.invoiceDatesLabel}`).toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -1694,14 +1739,15 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       custWrap.innerHTML = `<div class="camp-empty">مشتری‌ای با این فیلتر پیدا نشد.</div>`;
     } else {
       const custTable = createElement("table", "camp-table");
-      const invCol = campaignState.config.scope === "invoice" ? "<th>شماره فاکتور</th>" : "";
+      const isInvScope = campaignState.config.scope === "invoice";
       custTable.innerHTML = `
         <thead>
           <tr>
             <th>#</th>
             <th>مشتری</th>
             <th>شعبه / فروشنده</th>
-            ${invCol}
+            <th>${isInvScope ? "شماره فاکتور" : "شماره فاکتورها"}</th>
+            <th>${isInvScope ? "تاریخ فاکتور" : "تاریخ فاکتورها"}</th>
             <th class="sub-plain">تعداد کارتن ساده</th>
             <th class="sub-flav">تعداد کارتن ترکیبی/طعم‌دار</th>
             <th class="sub-plain">ریالی ساده (${curName})</th>
@@ -1742,12 +1788,16 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         tdMeta.appendChild(createElement("small", "", e.sellerLabel));
         tr.appendChild(tdMeta);
 
-        if (campaignState.config.scope === "invoice") {
-          const tdInv = createElement("td");
-          tdInv.appendChild(createElement("span", "camp-num", e.invoiceNo || "—"));
-          if (e.date) tdInv.appendChild(createElement("span", "camp-sub", e.date));
-          tr.appendChild(tdInv);
+        const tdInvNos = createElement("td", "camp-inv-cell");
+        tdInvNos.appendChild(createElement("span", "camp-num", e.invoiceNosLabel || "—"));
+        if (!isInvScope && e.invoiceNos.length > 1) {
+          tdInvNos.appendChild(createElement("span", "camp-sub", `${formatCount(e.invoiceNos.length)} فاکتور`));
         }
+        tr.appendChild(tdInvNos);
+
+        const tdInvDates = createElement("td", "camp-inv-cell");
+        tdInvDates.appendChild(createElement("span", "camp-num", e.invoiceDatesLabel || "—"));
+        tr.appendChild(tdInvDates);
 
         const tierHtml = e.tier
           ? `<span class="tier-badge t${Math.min(6, e.tierIndex)}">پله ${formatCount(e.tierIndex)}</span><span class="camp-sub">${formatPctFa(e.plainPct)}${e.plainPct !== e.flavMixPct ? ` / ${formatPctFa(e.flavMixPct)}` : ""}</span>`
@@ -1769,10 +1819,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         cTbody.appendChild(tr);
       });
 
-      const footSpan = campaignState.config.scope === "invoice" ? 4 : 3;
       custTable.querySelector("tfoot").innerHTML = `
         <tr>
-          <td colspan="${footSpan}">جمع کل (${formatCount(displayEntries.length)} ردیف)</td>
+          <td colspan="5">جمع کل (${formatCount(displayEntries.length)} ردیف)</td>
           <td><span class="camp-num">${formatShrinkDec(cPlain)}</span></td>
           <td><span class="camp-num">${formatShrinkDec(cFlav)}</span></td>
           <td><span class="camp-num">${formatMoney(cPlainAmt, cur)}</span></td>
@@ -1966,7 +2015,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     // شیت ۱: مشتریان مشمول
     const custHeaders = [
       "ردیف", "کد مشتری", "نام مشتری", "شعبه", "فروشنده",
-      ...(isInv ? ["شماره فاکتور", "تاریخ"] : []),
+      isInv ? "شماره فاکتور" : "شماره فاکتورها",
+      isInv ? "تاریخ فاکتور" : "تاریخ فاکتورها",
       "تعداد کارتن ساده",
       "تعداد کارتن ترکیبی / طعم‌دار",
       `ریالی ساده (${curName})`,
@@ -2006,7 +2056,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         { v: e.customerName, s: 2 },
         { v: e.branchLabel, s: 3 },
         { v: e.sellerLabel, s: 2 },
-        ...(isInv ? [{ v: e.invoiceNo, s: 3 }, { v: e.date, s: 3 }] : []),
+        { v: e.invoiceNosLabel || "—", s: 3 },
+        { v: e.invoiceDatesLabel || "—", s: 3 },
         { v: pSh, s: 5 },
         { v: fSh, s: 5 },
         { v: pAmt, s: 4 },
@@ -2026,7 +2077,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     });
     const custTotals = [
       { v: "", s: 7 }, { v: "", s: 7 }, { v: "جمع کل", s: 7 }, { v: "", s: 7 }, { v: "", s: 7 },
-      ...(isInv ? [{ v: "", s: 7 }, { v: "", s: 7 }] : []),
+      { v: "", s: 7 }, { v: "", s: 7 },
       { v: Number(cPlain.toFixed(2)), s: 9 },
       { v: Number(cFlav.toFixed(2)), s: 9 },
       { v: cPlainAmt, s: 8 },
@@ -2137,6 +2188,120 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     ];
   }
 
+  function buildSellersWorkbookSheets() {
+    const active = REGIONS.filter(({ id }) => state.datasets[id]?.rows?.length);
+    if (!active.length) return [];
+    const baseHeaders = [
+      "نام فروشنده",
+      "تعداد مشتری خریدار تحفه",
+      "شرینگ فروش‌رفته تحفه کل",
+      "تعداد مشتری خریدار تن ماهی ساده",
+      "تعداد شرینگ تن ماهی ساده",
+      "تعداد مشتری خریدار تن ماهی طعم‌دار",
+      "تعداد شرینگ تن ماهی طعم‌دار",
+      "تعداد مشتری خریدار تن ماهی ترکیبی",
+      "تعداد شرینگ تن ماهی ترکیبی",
+    ];
+
+    const sheets = [];
+    const combinedRows = [];
+    const grand = { cust: 0, sh: 0, pCust: 0, pSh: 0, fCust: 0, fSh: 0, mCust: 0, mSh: 0 };
+
+    for (const region of active) {
+      const summary = summarizeRows(state.datasets[region.id].rows);
+      const tot = { cust: 0, sh: 0, pCust: 0, pSh: 0, fCust: 0, fSh: 0, mCust: 0, mSh: 0 };
+      const rows = summary.sellers.map((seller) => {
+        const cust = seller.customers.size;
+        const sh = roundShrinks(seller.totalShrinks);
+        const pCust = seller.categories.plain.customers.size;
+        const pSh = roundShrinks(seller.categories.plain.shrinks);
+        const fCust = seller.categories.flavored.customers.size;
+        const fSh = roundShrinks(seller.categories.flavored.shrinks);
+        const mCust = seller.categories.mixed.customers.size;
+        const mSh = roundShrinks(seller.categories.mixed.shrinks);
+        tot.cust += cust; tot.sh += seller.totalShrinks;
+        tot.pCust += pCust; tot.pSh += seller.categories.plain.shrinks;
+        tot.fCust += fCust; tot.fSh += seller.categories.flavored.shrinks;
+        tot.mCust += mCust; tot.mSh += seller.categories.mixed.shrinks;
+
+        const cells = [
+          { v: seller.name, s: 2 },
+          { v: cust, s: 4 },
+          { v: sh, s: 4 },
+          { v: pCust, s: 4 },
+          { v: pSh, s: 4 },
+          { v: fCust, s: 4 },
+          { v: fSh, s: 4 },
+          { v: mCust, s: 4 },
+          { v: mSh, s: 4 },
+        ];
+        combinedRows.push([{ v: region.name, s: 3 }, ...cells]);
+        return cells;
+      });
+
+      grand.cust += tot.cust; grand.sh += tot.sh;
+      grand.pCust += tot.pCust; grand.pSh += tot.pSh;
+      grand.fCust += tot.fCust; grand.fSh += tot.fSh;
+      grand.mCust += tot.mCust; grand.mSh += tot.mSh;
+
+      const totals = [
+        { v: "جمع فروشنده‌ها", s: 7 },
+        { v: tot.cust, s: 8 },
+        { v: roundShrinks(tot.sh), s: 8 },
+        { v: tot.pCust, s: 8 },
+        { v: roundShrinks(tot.pSh), s: 8 },
+        { v: tot.fCust, s: 8 },
+        { v: roundShrinks(tot.fSh), s: 8 },
+        { v: tot.mCust, s: 8 },
+        { v: roundShrinks(tot.mSh), s: 8 },
+      ];
+      sheets.push({
+        name: `فروشنده‌های ${region.name}`,
+        headers: baseHeaders,
+        rows,
+        totals,
+      });
+    }
+
+    if (active.length > 1) {
+      sheets.unshift({
+        name: "جمع کل فروشنده‌ها",
+        headers: ["منطقه", ...baseHeaders],
+        rows: combinedRows,
+        totals: [
+          { v: "کل مناطق", s: 7 },
+          { v: "جمع کل فروشنده‌ها", s: 7 },
+          { v: grand.cust, s: 8 },
+          { v: roundShrinks(grand.sh), s: 8 },
+          { v: grand.pCust, s: 8 },
+          { v: roundShrinks(grand.pSh), s: 8 },
+          { v: grand.fCust, s: 8 },
+          { v: roundShrinks(grand.fSh), s: 8 },
+          { v: grand.mCust, s: 8 },
+          { v: roundShrinks(grand.mSh), s: 8 },
+        ],
+      });
+    }
+    return sheets;
+  }
+
+  async function exportSellersXlsx() {
+    const sheets = buildSellersWorkbookSheets();
+    if (!sheets.length) { toast("ابتدا فایل اکسل اردبیل یا تبریز را بارگذاری کنید."); return; }
+    try {
+      const blob = await buildXlsxWorkbook(sheets);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "tohfe-sellers-report.xlsx";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+      toast(`فایل اکسل گزارش فروشنده‌ها (.xlsx) با ${formatCount(sheets.length)} شیت ذخیره شد.`);
+    } catch (err) {
+      toast(`خطا در ساخت فایل اکسل: ${err.message || "خطای ناشناخته"}`);
+    }
+  }
+
   async function exportCampaignXlsx() {
     const res = campaignState.lastResult;
     if (!res || !res.displayEntries.length) { toast("ردیفی برای خروجی اکسل وجود ندارد."); return; }
@@ -2203,6 +2368,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   $("camp-filter-tier").addEventListener("change", (e) => { campaignState.filters.tier = e.target.value; renderCampaign(); });
   $("camp-search").addEventListener("input", (e) => { campaignState.filters.search = e.target.value; renderCampaign(); });
 
+  $("sellers-xlsx-btn").addEventListener("click", exportSellersXlsx);
   $("camp-xlsx-btn").addEventListener("click", exportCampaignXlsx);
   $("camp-print-btn").addEventListener("click", () => {
     if ($("camp-print-btn").disabled) return;
@@ -2224,8 +2390,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
   // Expose read-only calculation hooks for local verification; never stores or transmits source data.
   window.BakhtarReport = {
-    cleanText, defaultCategory, summarizeRows, asNumber, formatShrinks, shrinksOf,
+    cleanText, defaultCategory, summarizeRows, asNumber, roundShrinks, formatShrinks, shrinksOf,
     computeCampaign, matchCampaignTier, DEFAULT_CAMPAIGN_TIERS,
+    buildSellersWorkbookSheets, buildCampaignWorkbookSheets, buildXlsxWorkbook,
   };
 })();
 

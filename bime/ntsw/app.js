@@ -20,7 +20,19 @@
   ];
 
   const REQUIRED = ['trade', 'items', 'suppliers', 'headers', 'buy'];
-  const SEEDS = { '14007334673': ['402007', '402011'], '10100373846': ['401024'] };
+  const SEEDS = {
+    '14007334673': ['402007', '402011'],
+    '10100373846': ['401024'],
+    '10101699066': ['402009'],
+    '10861985899': ['401005'],
+    '10570016773': ['401057']
+  };
+  const NAME_STOP = new Set([
+    'شرکت', 'تولیدی', 'صنایع', 'غذایی', 'پخش', 'بین', 'المللی', 'بینالمللی',
+    'توسعه', 'سهامی', 'خاص', 'عام', 'منطقه', 'آزاد', 'تجاری', 'بازرگانی',
+    'گروه', 'کارخانجات', 'تعاونی', 'موسسه', 'صنعتی', 'بهداشتی', 'شیمیایی',
+    'تهران', 'ایران', 'نوین', 'گستر', 'آریان', 'چابهار'
+  ]);
 
   const STATUS_TEXT = {
     ok: 'تطبیق کامل',
@@ -187,6 +199,7 @@
           : t === 'b' ? val === '1'
           : (t === 'str' || t === 'e') ? val
           : val === '' ? ''
+          : (val.length >= 15 && /^\d+$/.test(val)) ? val
           : Number.isFinite(Number(val)) ? Number(val) : val;
       }
       return a;
@@ -295,11 +308,78 @@
     ).join('');
   }
 
-  function getSupplierCodes(s, suppliers) {
+  const stripZeros = v => norm(v).replace(/^0+(?=\d)/, '');
+
+  function jalaliToDayNum(s) {
+    const m = norm(s).match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
+    if (!m) return NaN;
+    const y = Number(m[1]);
+    const mo = Number(m[2]);
+    const d = Number(m[3]);
+    return y * 365 + (mo <= 6 ? (mo - 1) * 31 : 186 + (mo - 7) * 30) + d;
+  }
+
+  function tokenizeName(s) {
+    return norm(s)
+      .replace(/[()\-_.,/\\«»]/g, ' ')
+      .split(/\s+/)
+      .filter(w => w.length >= 2 && !NAME_STOP.has(w) && !/^\d+$/.test(w));
+  }
+
+  function nameOverlapScore(a, b) {
+    const ta = new Set(tokenizeName(a));
+    const tb = new Set(tokenizeName(b));
+    if (!ta.size || !tb.size) return 0;
+    let hits = 0;
+    for (const w of ta) {
+      if (tb.has(w)) hits++;
+      else {
+        for (const u of tb) {
+          if (w.length >= 4 && u.length >= 4 && (w.includes(u) || u.includes(w))) {
+            hits += 0.8;
+            break;
+          }
+        }
+      }
+    }
+    return hits;
+  }
+
+  function getSupplierCodes(s, suppliers, sname, headers) {
     if (supplierMaps[s] && supplierMaps[s].length) return supplierMaps[s];
     const exact = (suppliers || []).filter(r => norm(r[2]) === s).map(r => norm(r[0]));
     if (exact.length) return exact;
-    return SEEDS[s] || [];
+    if (SEEDS[s] && SEEDS[s].length) return SEEDS[s];
+    if (sname) {
+      const dir = new Map();
+      for (const r of (suppliers || [])) {
+        const c = norm(r[0]);
+        if (c) dir.set(c, norm(r[1]));
+      }
+      for (const h of (headers || [])) {
+        const c = norm(h[5]);
+        if (c && !dir.has(c)) dir.set(c, norm(h[6]));
+      }
+      let best = [];
+      let bestScore = 0;
+      let secondScore = 0;
+      for (const [code, name] of dir) {
+        const sc = nameOverlapScore(sname, name);
+        if (sc > bestScore + 1e-6) {
+          secondScore = bestScore;
+          bestScore = sc;
+          best = [code];
+        } else if (sc > 0 && Math.abs(sc - bestScore) <= 1e-6) {
+          best.push(code);
+        } else if (sc > secondScore) {
+          secondScore = sc;
+        }
+      }
+      if (best.length && (bestScore >= 1.5 || (bestScore >= 1 && secondScore === 0))) {
+        return best;
+      }
+    }
+    return [];
   }
 
   function orderTrade(t) {
@@ -308,6 +388,63 @@
 
   function orderBuy(h) {
     return norm(h[8]).match(/(?:^|\s)س\s*0*(\d+)/)?.[1] || '';
+  }
+
+  function addRefToken(set, raw) {
+    const v = norm(raw);
+    if (!v || v.length < 2) return;
+    set.add(v);
+    const sz = stripZeros(v);
+    if (sz.length >= 2) set.add(sz);
+  }
+
+  function extractTradeRefs(rows) {
+    const refs = new Set();
+    for (const t of rows) {
+      const inv = norm(t[1]);
+      if (inv) {
+        addRefToken(refs, inv);
+        const baseDot = inv.split('.')[0].trim();
+        if (baseDot && baseDot !== inv) addRefToken(refs, baseDot);
+        const parts = inv.split(/[\/\-–]/).map(x => x.trim()).filter(Boolean);
+        if (parts.length > 1) {
+          const last = parts[parts.length - 1];
+          if (/^\d{2,}$/.test(last)) addRefToken(refs, last);
+        }
+        const datePref = inv.match(/^(?:20\d{6}|14\d{6})(\d{4,})$/);
+        if (datePref) addRefToken(refs, datePref[1]);
+      }
+      const desc = norm(t[5]);
+      const dsOr = desc.match(/DS_OR_0*(\d+)/i);
+      if (dsOr) refs.add('ORD:' + dsOr[1]);
+      const pars = desc.match(/[-–]\s*0*(\d{2,})\s*(?:,|،|$)/);
+      if (pars) addRefToken(refs, pars[1]);
+      const shF1 = desc.match(/(?:^|\s|[:])0*(\d{2,})\s*ش\s*ف(?:\s|$|[,،])/);
+      if (shF1) addRefToken(refs, shF1[1]);
+      const shF2 = desc.match(/ش\s*ف\s*[:\-]?\s*0*(\d{2,})/);
+      if (shF2) addRefToken(refs, shF2[1]);
+    }
+    return refs;
+  }
+
+  function extractHeaderRefs(h) {
+    const refs = new Set();
+    const supInv = norm(h[3]);
+    if (supInv) {
+      addRefToken(refs, supInv);
+      const noSub = supInv.replace(/\s*sub$/i, '').trim();
+      if (noSub && noSub !== supInv) addRefToken(refs, noSub);
+      const noPref = supInv.replace(/^(?:سند|فاکتور|ح)\s*/i, '').trim();
+      if (noPref && noPref !== supInv) addRefToken(refs, noPref);
+      const parts = supInv.split(/[\/\-–]/).map(x => x.trim()).filter(Boolean);
+      if (parts.length > 1) {
+        const last = parts[parts.length - 1];
+        if (/^\d{2,}$/.test(last)) addRefToken(refs, last);
+      }
+    }
+    const ord = orderBuy(h);
+    if (ord) refs.add('ORD:' + ord);
+    return refs;
   }
 
   function tradeRef(t) {
@@ -328,7 +465,13 @@
   }
 
   function nearAmount(a, b) {
-    return Number.isFinite(a) && Number.isFinite(b) && a > 0 && b > 0 && Math.abs(a - b) <= Math.max(10, Math.abs(a) * 0.00001);
+    return Number.isFinite(a) && Number.isFinite(b) && a > 0 && b > 0 && Math.abs(a - b) <= Math.max(50, Math.abs(a) * 0.0005);
+  }
+
+  function isRoundedWeightMatch(bq, tq) {
+    return Number.isFinite(bq) && Number.isFinite(tq) && Number.isInteger(tq) && tq >= 10
+      && Math.abs(bq - tq) <= 0.5 && Math.round(bq) === tq
+      && (Math.abs(bq - tq) / tq) <= 0.005;
   }
 
   function effectiveItemInfo(code, it) {
@@ -460,9 +603,18 @@
         ba = NaN;
 
         const singleHint = unreservedBuy.filter(b => nearAmount(ta, numVal(b[15])));
+        const dupSharedHint = !singleHint.length
+          ? bs.filter(b => {
+              const owners = exactOwner.get(b) || [];
+              if (owners.length !== 1) return false;
+              const siblings = exactByGroup.get(owners[0]) || [];
+              return siblings.length > 1 && nearAmount(ta, numVal(b[15]));
+            })
+          : [];
+        const pickedHint = singleHint.length === 1 ? singleHint[0] : (dupSharedHint.length === 1 ? dupSharedHint[0] : null);
         let hintText = '';
-        if (singleHint.length === 1) {
-          const b = singleHint[0];
+        if (pickedHint) {
+          const b = pickedHint;
           const code = norm(b[7]);
           const it = items.get(code);
           const curId = norm(it?.[7]);
@@ -470,7 +622,7 @@
           const q = numVal(b[14]);
           const ratio = good(q) && good(tq) ? tq / q : NaN;
           hintText = curId
-            ? `احتمالاً متناظر با کد ${code} (${b[8]}) است که شناسه آن در کارآمد ${curId} ثبت شده.`
+            ? `احتمالاً متناظر با کد ${code} (${b[8]}) است که شناسه آن در کارآمد اشتباهاً ${curId} ثبت شده.`
             : `احتمالاً متناظر با کد ${code} (${b[8]}) است که فاقد شناسه جامع تجارت در کارآمد است.`;
           itemFixes.push({
             type: 'missing_id',
@@ -513,7 +665,11 @@
         if (hintText) diag.push(['amber', hintText]);
       } else if (!factorMissing) {
         const diff = cleanFloat(bq - tq);
-        if (Math.abs(diff) > 1e-4) {
+        if (Math.abs(diff) <= 1e-4) {
+          diag.push(['green', 'مقدار با ضریب کارآمد کاملاً منطبق است.']);
+        } else if (isRoundedWeightMatch(bq, tq)) {
+          diag.push(['green', `مقدار با گردشدن عدد صحیح در سند تجارت منطبق است (${fmt(bq)} ← ${fmt(tq)} ${unit}).`]);
+        } else {
           hasDiff = true;
           const totalBuyQty = sum(raw, x => x.qty);
           const groupRatio = good(totalBuyQty) && good(tq) ? tq / totalBuyQty : NaN;
@@ -538,8 +694,6 @@
               });
             }
           }
-        } else {
-          diag.push(['green', 'مقدار با ضریب کارآمد کاملاً منطبق است.']);
         }
       }
 
@@ -640,64 +794,211 @@
       return s + '|' + (s === '10100756864' && ref ? ref : norm(t[0]));
     });
 
-    results = [];
+    const headerMeta = new Map();
+    for (const h of allHeaders) {
+      const hKey = invKey(h[1], h[2], h[5]);
+      const lines = bu.get(hKey) || [];
+      const tids = new Set();
+      const tidQty = new Map();
+      for (const b of lines) {
+        const code = norm(b[7]);
+        const info = effectiveItemInfo(code, items.get(code));
+        if (validId(info.tradeId)) {
+          tids.add(info.tradeId);
+          const q = numVal(b[14]);
+          if (good(info.factor) && Number.isFinite(q)) {
+            tidQty.set(info.tradeId, (tidQty.get(info.tradeId) || 0) + q * info.factor);
+          }
+        }
+      }
+      headerMeta.set(hKey, {
+        h,
+        hKey,
+        branch: norm(h[1]),
+        invNoNum: Number(norm(h[2]).replace(/\D/g, '')) || 0,
+        supInvNum: Number(norm(h[3]).replace(/\D/g, '')) || 0,
+        amt: numVal(h[7]),
+        dayNum: jalaliToDayNum(h[4]),
+        refs: extractHeaderRefs(h),
+        tids,
+        tidQty
+      });
+    }
+
+    const work = [];
     for (const [gid, rows] of groups) {
       const t0 = rows[0];
       const s = sellerId(t0[3]);
+      const sname = sellerName(t0[3]);
       const ref = tradeRef(t0);
-      const codes = getSupplierCodes(s, data.suppliers);
+      const codes = getSupplierCodes(s, data.suppliers, sname, allHeaders);
       const docs = [...new Set(rows.map(r => norm(r[0])))];
+      const tRefs = extractTradeRefs(rows);
+      const tDay = jalaliToDayNum(t0[2]);
+      const destRaw = norm(t0[4]);
+      const destBranch = destRaw.includes('اردبیل') ? 'اردبیل' : (destRaw.includes('تبریز') ? 'تبریز' : '');
+      const tidQty = new Map();
+      for (const r of rows) {
+        const tid = norm(r[7]);
+        if (validId(tid)) {
+          const q = numVal(r[10]);
+          tidQty.set(tid, (tidQty.get(tid) || 0) + (Number.isFinite(q) ? q : 0));
+        }
+      }
+      const tidSet = new Set(tidQty.keys());
       const g = {
         gid,
         rows,
         s,
-        sname: sellerName(t0[3]),
+        sname,
         ref,
         docs,
         invoice: [...new Set(rows.map(r => norm(r[1])))].filter(Boolean).join('، '),
         date: t0[2],
-        amount: sum(rows, r => numVal(r[11]))
+        dayNum: tDay,
+        docNum: Number(docs[0]?.replace(/\D/g, '')) || 0,
+        amount: sum(rows, r => numVal(r[11])),
+        refs: tRefs,
+        tidSet,
+        tidQty,
+        destBranch
       };
 
       const pool = allHeaders.filter(h => codes.includes(norm(h[5])));
-      const matchesRef = h => ref && (s === '14007334673' ? orderBuy(h) === ref : norm(h[3]) === ref);
-      const direct = pool.filter(matchesRef);
-      const exact = direct.length === 1 ? direct[0] : null;
+      const ordRefs = [...tRefs].filter(x => x.startsWith('ORD:'));
+      const nonOrdRefs = [...tRefs].filter(x => !x.startsWith('ORD:'));
 
-      const ranked = pool.map(h => {
-        const lines = bu.get(invKey(h[1], h[2], h[5])) || [];
-        const ids = new Set(lines.map(b => effectiveItemInfo(norm(b[7]), items.get(norm(b[7]))).tradeId));
-        const matchCount = rows.filter(t => ids.has(norm(t[7]))).length;
-        const rel = Math.abs(numVal(h[7]) - g.amount) / Math.max(1, Math.abs(g.amount));
-        const exactAmt = good(g.amount) && Number.isFinite(numVal(h[7])) && Math.abs(numVal(h[7]) - g.amount) <= 10;
-        return {
-          h,
-          matchCount,
-          rel,
-          exactAmt,
-          score: (matchCount / rows.length) * 4 + Math.max(0, 1 - rel) * 2 + (norm(h[4]) === norm(t0[2]) ? 1 : 0)
-        };
-      }).filter(x => x.matchCount > 0 || x.rel < 0.03 || x.exactAmt)
-        .sort((a, b) => Number(b.exactAmt) - Number(a.exactAmt) || b.score - a.score);
+      const evals = pool.map(h => {
+        const m = headerMeta.get(invKey(h[1], h[2], h[5]));
+        let refHit = false;
+        if (s === '14007334673' && ordRefs.length) {
+          refHit = ordRefs.some(tok => m.refs.has(tok));
+        } else {
+          refHit = ordRefs.some(tok => m.refs.has(tok)) || nonOrdRefs.some(tok => m.refs.has(tok));
+        }
+        let tidOverlap = 0;
+        for (const tid of tidSet) if (m.tids.has(tid)) tidOverlap++;
+        const overlapRatio = tidSet.size ? tidOverlap / tidSet.size : 0;
+        const matchCount = rows.filter(t => m.tids.has(norm(t[7]))).length;
+        let qtyExact = tidSet.size > 0 && m.tids.size === tidSet.size;
+        if (qtyExact) {
+          for (const [tid, tq] of tidQty) {
+            const bq = m.tidQty.get(tid);
+            if (!Number.isFinite(bq) || (Math.abs(bq - tq) > 1e-3 && !isRoundedWeightMatch(bq, tq))) {
+              qtyExact = false;
+              break;
+            }
+          }
+        }
+        const amtDiff = Number.isFinite(m.amt) && Number.isFinite(g.amount) ? Math.abs(m.amt - g.amount) : Infinity;
+        const rel = amtDiff / Math.max(1, Math.abs(g.amount));
+        const amtClose = good(g.amount) && good(m.amt) && (amtDiff <= 50 || rel <= 0.0005);
+        const exactAmt = good(g.amount) && good(m.amt) && amtDiff <= 10;
+        const dayDiff = Number.isFinite(m.dayNum) && Number.isFinite(tDay) ? Math.abs(m.dayNum - tDay) : 999;
+        const branchBonus = destBranch && m.branch === destBranch ? 1 : 0;
+        const autoEligible = amtClose && dayDiff <= 15 && (overlapRatio >= 0.5 || (tidSet.size === 0 && exactAmt));
+        const score = (refHit ? 10 : 0) + (qtyExact ? 5 : 0) + overlapRatio * 4 + (amtClose ? 3 : Math.max(0, 1 - rel) * 2) + (dayDiff <= 3 ? 1.5 : dayDiff <= 7 ? 0.7 : 0) + branchBonus * 0.5;
+        return { h, m, refHit, tidOverlap, overlapRatio, matchCount, qtyExact, amtDiff, rel, amtClose, exactAmt, dayDiff, branchBonus, autoEligible, score };
+      });
 
-      const chosen = manualLinks[gid] !== undefined
-        ? pool.find(h => invKey(h[1], h[2], h[5]) === manualLinks[gid])
-        : exact;
+      const direct = evals.filter(x => x.refHit).sort((a, b) =>
+        Number(b.amtClose) - Number(a.amtClose) ||
+        Number(b.qtyExact) - Number(a.qtyExact) ||
+        a.dayDiff - b.dayDiff ||
+        a.amtDiff - b.amtDiff
+      );
+      const ranked = evals
+        .filter(x => x.refHit || x.matchCount > 0 || x.rel < 0.03 || x.amtClose)
+        .sort((a, b) => Number(b.refHit) - Number(a.refHit) || Number(b.autoEligible) - Number(a.autoEligible) || b.score - a.score || a.dayDiff - b.dayDiff || a.amtDiff - b.amtDiff);
 
+      work.push({ g, pool, evals, direct, ranked, chosen: null, matchType: '' });
+    }
+
+    const usedHeaders = new Set();
+
+    // مرحله ۱: اتصالات دستی کاربر
+    for (const w of work) {
+      if (manualLinks[w.g.gid] !== undefined) {
+        const found = w.pool.find(h => invKey(h[1], h[2], h[5]) === manualLinks[w.g.gid]);
+        if (found) {
+          w.chosen = found;
+          w.matchType = 'دستی';
+          usedHeaders.add(invKey(found[1], found[2], found[5]));
+        }
+      }
+    }
+
+    // مرحله ۲: تطبیق مستقیم بر اساس شماره فاکتور / کد سفارش (ابتدا موارد یکتا)
+    const refQueue = work
+      .filter(w => !w.chosen && w.direct.length > 0)
+      .sort((a, b) => a.direct.length - b.direct.length || (a.g.dayNum || 0) - (b.g.dayNum || 0) || a.g.docNum - b.g.docNum);
+    for (const w of refQueue) {
+      const avail = w.direct.filter(x => !usedHeaders.has(x.m.hKey));
+      const pick = avail[0] || (w.direct.length === 1 ? w.direct[0] : null);
+      if (pick) {
+        w.chosen = pick.h;
+        w.matchType = 'شماره فاکتور';
+        usedHeaders.add(pick.m.hKey);
+      }
+    }
+
+    // مرحله ۳: تطبیق هوشمند یک‌به‌یک با مبلغ، اقلام و تاریخ (برای اسناد با شماره مالیاتی یا شماره‌گذاری متفاوت)
+    let progress = true;
+    while (progress) {
+      progress = false;
+      for (const w of work) {
+        if (w.chosen) continue;
+        const avail = w.evals.filter(x => x.autoEligible && !usedHeaders.has(x.m.hKey));
+        if (avail.length === 1) {
+          w.chosen = avail[0].h;
+          w.matchType = 'مبلغ و اقلام';
+          usedHeaders.add(avail[0].m.hKey);
+          progress = true;
+        }
+      }
+    }
+
+    // حل موارد هم‌مبلغ و هم‌قلم به‌ترتیب زمانی و شماره سند (تضمین تطبیق یک‌به‌یک)
+    const tieQueue = work
+      .filter(w => !w.chosen && w.evals.some(x => x.autoEligible && !usedHeaders.has(x.m.hKey)))
+      .sort((a, b) => (a.g.dayNum || 0) - (b.g.dayNum || 0) || a.g.docNum - b.g.docNum);
+    for (const w of tieQueue) {
+      const avail = w.evals
+        .filter(x => x.autoEligible && !usedHeaders.has(x.m.hKey))
+        .sort((a, b) =>
+          Number(b.qtyExact) - Number(a.qtyExact) ||
+          b.overlapRatio - a.overlapRatio ||
+          a.dayDiff - b.dayDiff ||
+          a.amtDiff - b.amtDiff ||
+          b.branchBonus - a.branchBonus ||
+          (a.m.dayNum || 0) - (b.m.dayNum || 0) ||
+          a.m.supInvNum - b.m.supInvNum ||
+          a.m.invNoNum - b.m.invNoNum
+        );
+      if (avail.length) {
+        w.chosen = avail[0].h;
+        w.matchType = 'مبلغ و اقلام';
+        usedHeaders.add(avail[0].m.hKey);
+      }
+    }
+
+    results = [];
+    for (const w of work) {
       const r = {
-        ...g,
-        candidates: ranked.slice(0, 5),
-        direct,
-        chosen,
-        manual: manualLinks[gid] !== undefined,
+        ...w.g,
+        candidates: w.ranked.slice(0, 6),
+        direct: w.direct.map(x => x.h),
+        chosen: w.chosen,
+        matchType: w.matchType,
+        manual: manualLinks[w.g.gid] !== undefined,
         status: 'unmatched',
         delta: NaN,
         buyAmount: NaN
       };
 
-      if (chosen) {
-        Object.assign(r, compareGroup(g, chosen, bu, items));
-        r.accountingIssue = postingIssue(chosen);
+      if (w.chosen) {
+        Object.assign(r, compareGroup(w.g, w.chosen, bu, items));
+        r.accountingIssue = postingIssue(w.chosen);
         if (r.accountingIssue) {
           r.innerStatus = r.status;
           r.status = 'unposted';
@@ -872,7 +1173,7 @@
             const idx = results.indexOf(r);
             const isOpen = openRows.has(idx);
             const invCell = r.chosen
-              ? `<b>${esc(r.chosen[1])} / <span class="num">${esc(r.chosen[2])}</span></b><br><span class="muted small">تاریخ: ${esc(r.chosen[4])}</span>`
+              ? `<b>${esc(r.chosen[1])} / <span class="num">${esc(r.chosen[2])}</span></b><br><span class="muted small">تاریخ: ${esc(r.chosen[4])}${r.matchType ? ` · ${esc(r.matchType)}` : ''}</span>`
               : '<span class="muted">—</span>';
             const deltaHtml = Number.isFinite(r.delta)
               ? `<span class="num" style="color:${Math.abs(r.delta) > Math.max(0, numVal($('tol').value) || 0) ? 'var(--bad)' : 'var(--green)'};font-weight:800">${fmt(r.delta, 2)}</span>`
@@ -1147,7 +1448,7 @@
       ? tableHtml(
           ['تأمین‌کننده', 'شناسه ملی', 'کدهای کارآمد'],
           sellers.map(([s, n]) => {
-            const codes = getSupplierCodes(s, data.suppliers);
+            const codes = getSupplierCodes(s, data.suppliers, n, quality.headers || data.headers);
             return [
               `<b>${esc(n)}</b>`,
               `<span class="num">${esc(s)}</span>`,
@@ -1257,9 +1558,9 @@
 
   function exportResultsCsv() {
     const rows = [
-      ['تأمین‌کننده', 'اسناد تجارت', 'صورتحساب', 'مرجع', 'شعبه', 'شماره فاکتور کارآمد', 'تاریخ خرید', 'فاکتور تأمین‌کننده', 'مبلغ تجارت', 'مبلغ کارآمد', 'اختلاف ریالی', 'وضعیت', 'وضعیت سند حسابداری'],
+      ['تأمین‌کننده', 'اسناد تجارت', 'صورتحساب', 'مرجع', 'روش تطبیق', 'شعبه', 'شماره فاکتور کارآمد', 'تاریخ خرید', 'فاکتور تأمین‌کننده', 'مبلغ تجارت', 'مبلغ کارآمد', 'اختلاف ریالی', 'وضعیت', 'وضعیت سند حسابداری'],
       ...filteredResults().map(r => [
-        r.sname, r.docs.join(' '), r.invoice, r.ref,
+        r.sname, r.docs.join(' '), r.invoice, r.ref, r.matchType || '—',
         r.chosen?.[1], r.chosen?.[2], r.chosen?.[4], r.chosen?.[3],
         r.amount, r.buyAmount, r.delta,
         STATUS_TEXT[r.status] || r.status,
